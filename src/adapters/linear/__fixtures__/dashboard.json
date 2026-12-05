@@ -1,0 +1,51 @@
+{
+  "data": {
+    "issues": {
+      "pageInfo": { "hasNextPage": false },
+      "nodes": [
+        {
+          "identifier": "SAL-22",
+          "title": "Linear adapter: read missions, agent labels and activity",
+          "url": "https://linear.app/saltylvn/issue/SAL-22",
+          "updatedAt": "2026-12-05T00:16:30.465Z",
+          "state": { "name": "In Progress", "type": "started" },
+          "project": { "name": "War Room" },
+          "assignee": { "name": "Tyler" },
+          "labels": {
+            "nodes": [
+              { "name": "Breacher", "parent": { "name": "Agent" } },
+              { "name": "agent-ok", "parent": null },
+              { "name": "Feature", "parent": null }
+            ]
+          }
+        },
+        {
+          "identifier": "SAL-18",
+          "title": "Create read-only Linear and GitHub tokens",
+          "url": "https://linear.app/saltylvn/issue/SAL-18",
+          "updatedAt": "2026-12-04T21:59:10.000Z",
+          "state": { "name": "Backlog", "type": "backlog" },
+          "project": null,
+          "assignee": null,
+          "labels": { "nodes": [{ "name": "human", "parent": null }] }
+        }
+      ]
+    },
+    "comments": {
+      "nodes": [
+        {
+          "body": "Breacher on mission.\n\nBranch `saltylvn/sal-22-linear-adapter-read-missions-agent-labels`.",
+          "createdAt": "2026-12-05T00:16:31.000Z",
+          "user": { "name": "Tyler" },
+          "issue": { "identifier": "SAL-22" }
+        },
+        {
+          "body": "Synced from GitHub.",
+          "createdAt": "2026-12-04T23:00:00.000Z",
+          "user": null,
+          "issue": { "identifier": "SAL-20" }
+        }
+      ]
+    }
+  }
+}
