@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { agentStatus, describeActivity, type AgentActivity } from "./agents";
+import { BACKLOG, comment, DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, TODO } from "./__fixtures__/builders";
+
+const breacher = (id: string, state: [string, string], updatedAt = hoursAgo(1)) => mission(id, state, { agent: "Breacher", updatedAt });
+const activityOf = (callSign: string, ms: ReturnType<typeof mission>[]) =>
+  agentStatus(ms, [], NOW).agents.find((a) => a.callSign === callSign)!.activity;
+
+describe("agentStatus: activity per call sign", () => {
+  it.each<[string, ReturnType<typeof mission>[], AgentActivity]>([
+    ["idle with no missions", [], { kind: "idle" }],
+    ["on mission when In Progress", [breacher("SLTY-24", IN_PROGRESS)], { kind: "on_mission", missions: ["SLTY-24"] }],
+    [
+      "on mission beats reviewing, newest first",
+      [breacher("SLTY-1", IN_REVIEW), breacher("SLTY-2", IN_PROGRESS, hoursAgo(3)), breacher("SLTY-3", IN_PROGRESS, hoursAgo(2))],
+      { kind: "on_mission", missions: ["SLTY-3", "SLTY-2"] },
+    ],
+    ["reviewing when only In Review", [breacher("SLTY-5", IN_REVIEW)], { kind: "reviewing", missions: ["SLTY-5"] }],
+    ["Needs Commander is not active work", [breacher("SLTY-6", NEEDS_COMMANDER)], { kind: "idle" }],
+    ["recent Backlog mission is planned", [breacher("SLTY-7", BACKLOG, hoursAgo(23))], { kind: "planned", missions: ["SLTY-7"] }],
+    ["recent Todo mission is planned", [breacher("SLTY-8", TODO, hoursAgo(1))], { kind: "planned", missions: ["SLTY-8"] }],
+    ["old Backlog mission is idle", [breacher("SLTY-9", BACKLOG, hoursAgo(25))], { kind: "idle" }],
+    ["Done missions are idle", [breacher("SLTY-10", DONE)], { kind: "idle" }],
+    ["other agents' missions don't count", [mission("SLTY-11", IN_PROGRESS, { agent: "Planner" })], { kind: "idle" }],
+  ])("%s", (_, missions, expected) => {
+    expect(activityOf("Breacher", missions)).toEqual(expected);
+  });
+
+  it("lists all five call signs in order", () => {
+    expect(agentStatus([], [], NOW).agents.map((a) => a.callSign)).toEqual(["Overwatch", "Planner", "Breacher", "Sentinel", "Recon"]);
+  });
+});
+
+describe("agentStatus: last seen from signed comments", () => {
+  it("takes the newest comment signed with the call sign, ignoring unsigned and other signs", () => {
+    const activity = [
+      comment("[Breacher] On mission.", hoursAgo(5)),
+      comment("[Breacher] PR ready.", hoursAgo(2)),
+      comment("Breacher looks good", hoursAgo(1)),
+      comment("[Planner] Planned.", hoursAgo(1)),
+    ];
+    const agents = agentStatus([], activity, NOW).agents;
+    expect(agents.find((a) => a.callSign === "Breacher")!.lastSeen).toBe(hoursAgo(2));
+    expect(agents.find((a) => a.callSign === "Planner")!.lastSeen).toBe(hoursAgo(1));
+    expect(agents.find((a) => a.callSign === "Recon")!.lastSeen).toBeNull();
+  });
+});
+
+describe("agentStatus: Commander queue and stand-down", () => {
+  it("queues human Todo missions and Needs Commander, newest first", () => {
+    const ms = [
+      mission("SLTY-18", TODO, { labels: ["human"], updatedAt: hoursAgo(3) }),
+      mission("SLTY-19", BACKLOG, { labels: ["human"] }),
+      mission("SLTY-20", TODO, { labels: ["agent-ok"] }),
+      mission("SLTY-21", NEEDS_COMMANDER, { agent: "Breacher", updatedAt: hoursAgo(1) }),
+    ];
+    const roster = agentStatus(ms, [], NOW);
+    expect(roster.commanderQueue.map((m) => m.id)).toEqual(["SLTY-21", "SLTY-18"]);
+    expect(roster.standDown).toBe("unknown");
+  });
+});
+
+describe("describeActivity", () => {
+  it.each<[AgentActivity, string]>([
+    [{ kind: "idle" }, "idle"],
+    [{ kind: "on_mission", missions: ["SLTY-24"] }, "on mission SLTY-24"],
+    [{ kind: "reviewing", missions: ["SLTY-5"] }, "reviewing SLTY-5"],
+    [{ kind: "planned", missions: ["SLTY-29", "SLTY-30"] }, "planned SLTY-29, SLTY-30"],
+  ])("%j → %s", (activity, label) => {
+    expect(describeActivity(activity)).toBe(label);
+  });
+});
