@@ -18,14 +18,14 @@ async function failure(adapter: LinearAdapter): Promise<LinearError> {
 }
 
 describe("LinearAdapter.getDashboard", () => {
-  it("returns validated missions and activity for team SAL", async () => {
+  it("returns validated missions and activity for team SLTY", async () => {
     const fetchFn = respond(dashboard);
     const result = await new LinearAdapter({ apiKey: KEY, fetch: fetchFn }).getDashboard();
 
     expect(result.truncated).toBe(false);
     expect(result.missions).toHaveLength(2);
     expect(result.missions[0]).toEqual({
-      id: "SAL-22",
+      id: "SLTY-22",
       title: "Linear adapter: read missions, agent labels and activity",
       state: { name: "In Progress", type: "started" },
       project: "War Room",
@@ -33,12 +33,12 @@ describe("LinearAdapter.getDashboard", () => {
       agent: "Breacher",
       assignee: "Tyler",
       updatedAt: "2026-12-05T00:16:30.465Z",
-      url: "https://linear.app/saltylvn/issue/SAL-22",
+      url: "https://linear.app/saltylvn/issue/SLTY-22",
     });
     expect(result.missions[1]).toMatchObject({ project: null, assignee: null, agent: null });
 
     expect(result.activity[0]).toEqual({
-      issue: "SAL-22",
+      issue: "SLTY-22",
       author: "Tyler",
       excerpt: "Breacher on mission. Branch `saltylvn/sal-22-linear-adapter-read-missions-agent-labels`.",
       createdAt: "2026-12-05T00:16:31.000Z",
@@ -46,7 +46,7 @@ describe("LinearAdapter.getDashboard", () => {
     expect(result.activity[1]?.author).toBe("Integration");
   });
 
-  it("sends the key as a raw Authorization header to Linear's GraphQL endpoint, scoped to SAL", async () => {
+  it("sends the key as a raw Authorization header to Linear's GraphQL endpoint, scoped to SLTY", async () => {
     const fetchFn = respond(dashboard);
     await new LinearAdapter({ apiKey: KEY, fetch: fetchFn }).getDashboard();
 
@@ -55,7 +55,7 @@ describe("LinearAdapter.getDashboard", () => {
     expect(init?.method).toBe("POST");
     expect(new Headers(init?.headers).get("authorization")).toBe(KEY);
     const body = JSON.parse(String(init?.body)) as { query: string; variables: Record<string, unknown> };
-    expect(body.variables).toEqual({ team: "SAL", comments: 20 });
+    expect(body.variables).toEqual({ team: "SLTY", comments: 20 });
     expect(body.query).toContain("comments(first: $comments");
   });
 

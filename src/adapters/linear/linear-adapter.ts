@@ -4,7 +4,7 @@ import "server-only";
 import { dashboardResponse, errorResponse } from "./schema";
 
 const ENDPOINT = "https://api.linear.app/graphql";
-const TEAM = "SAL";
+const TEAM = "SLTY";
 const COMMENTS = 20;
 const EXCERPT_MAX = 200;
 const TIMEOUT_MS = 10_000;
