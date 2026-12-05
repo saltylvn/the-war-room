@@ -1,0 +1,18 @@
+[
+  {
+    "number": 7,
+    "title": "Add the GitHub adapter",
+    "html_url": "https://github.com/saltylvn/war-room/pull/7",
+    "draft": false,
+    "user": { "login": "saltylvn59", "type": "User" },
+    "head": { "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+  },
+  {
+    "number": 8,
+    "title": "Bump next from 16.5.0 to 16.5.1",
+    "html_url": "https://github.com/saltylvn/war-room/pull/8",
+    "draft": true,
+    "user": { "login": "dependabot[bot]", "type": "Bot" },
+    "head": { "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+  }
+]
