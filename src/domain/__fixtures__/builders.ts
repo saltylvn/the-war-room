@@ -28,7 +28,12 @@ export const NEEDS_COMMANDER: [string, string] = ["Needs Commander", "started"];
 export const DONE: [string, string] = ["Done", "completed"];
 export const CANCELED: [string, string] = ["Canceled", "canceled"];
 
-export const comment = (excerpt: string, createdAt: string): ActivityItem => ({ issue: "SLTY-1", author: "Tyler", excerpt, createdAt });
+export const comment = (excerpt: string, createdAt: string, issue: string | null = "SLTY-1"): ActivityItem => ({
+  issue,
+  author: "Tyler",
+  excerpt,
+  createdAt,
+});
 
 export function pr(repo: string, number: number, ci: PullRequestSummary["ci"], bot = false): PullRequestSummary {
   return { repo, number, title: `PR ${number}`, url: `https://github.com/${repo}/pull/${number}`, draft: false, bot, ci };
