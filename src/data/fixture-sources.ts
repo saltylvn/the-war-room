@@ -1,0 +1,41 @@
+// Fixture mode (WAR_ROOM_FIXTURES=1): the real adapters read the committed test fixtures
+// through a fake fetch, so the page renders without Linear or GitHub tokens or network.
+// Used by the Playwright smoke test (npm run test:ui). Never on in a Vercel deployment.
+import "server-only";
+import { GitHubAdapter } from "@/src/adapters/github/github-adapter";
+import pulls from "@/src/adapters/github/__fixtures__/pulls.json";
+import runsPass from "@/src/adapters/github/__fixtures__/runs-pass.json";
+import statusEmpty from "@/src/adapters/github/__fixtures__/status-empty.json";
+import { LinearAdapter } from "@/src/adapters/linear/linear-adapter";
+import linearDashboard from "@/src/adapters/linear/__fixtures__/dashboard.json";
+
+/** The one repo with fixture PRs; every other watched repo has none. */
+const FIXTURE_REPO = "saltylvn/war-room";
+/** Placeholder credential: the fake fetch never sends it anywhere. */
+const FAKE_TOKEN = "fixture";
+
+export function fixturesEnabled(env: Record<string, string | undefined>): boolean {
+  return env.WAR_ROOM_FIXTURES === "1" && !env.VERCEL;
+}
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+/** Serves the fixtures by URL; anything unexpected is a 404 so it fails loudly in the adapter, never reaches the network. */
+const fixtureFetch: typeof fetch = async (input) => {
+  const url = new URL(input instanceof Request ? input.url : input.toString());
+  if (url.hostname === "api.linear.app") return json(linearDashboard);
+  if (url.hostname === "api.github.com") {
+    const path = url.pathname;
+    if (path.endsWith("/pulls")) return json(path === `/repos/${FIXTURE_REPO}/pulls` ? pulls : []);
+    if (path.endsWith("/actions/runs")) return json(runsPass);
+    if (/\/commits\/[^/]+\/status$/.test(path)) return json(statusEmpty);
+  }
+  return json({ message: "Not Found" }, 404);
+};
+
+export function fixtureSources() {
+  return {
+    linear: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getDashboard(),
+    github: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getOpenPullRequests(),
+  };
+}
