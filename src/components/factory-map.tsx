@@ -66,7 +66,7 @@ const shortIds = (missions: string[]) => (missions.length > 1 ? `${missions[0]} 
 const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
 
 const NODE_STYLE: Record<NodeState, { fill: string; stroke: string; ink: string; sub: string }> = {
-  active: { fill: "var(--green)", stroke: "var(--green)", ink: "var(--on-green)", sub: "var(--on-green)" },
+  active: { fill: "var(--blue)", stroke: "var(--blue)", ink: "var(--on-color)", sub: "var(--on-color)" },
   idle: { fill: "var(--surface)", stroke: "var(--line-strong)", ink: "var(--ink)", sub: "var(--ink-3)" },
   planned: { fill: "var(--surface)", stroke: "var(--line-strong)", ink: "var(--ink)", sub: "var(--ink-3)" },
 };
@@ -77,13 +77,23 @@ function Box({ x, y, fill, stroke }: { x: number; y: number; fill: string; strok
   return <rect x={x} y={y} width={NODE_W} height={NODE_H} rx={12} fill={fill} stroke={stroke} {...HAIRLINE} />;
 }
 
-/** Node name (Manrope) and an optional mono sub-line (ids, notes). */
+/** DM Mono glyphs are 0.6em wide; the sub-line keeps 6px padding on each side of the node. */
+const SUB_MAX = NODE_W - 12;
+
+/** Mono sub-line; squeezed (never clipped) when it would overflow the node. */
+function SubLine({ x, y, text, fill }: { x: number; y: number; text: string; fill: string }) {
+  const size = text.length > 12 ? 9 : 10;
+  const fit = text.length * size * 0.6 > SUB_MAX ? { textLength: SUB_MAX, lengthAdjust: "spacingAndGlyphs" as const } : {};
+  return <text x={x} y={y} textAnchor="middle" fontSize={size} fill={fill} className="font-mono" {...fit}>{text}</text>;
+}
+
+/** Node name (Aspekta) and an optional mono sub-line (ids, notes). */
 function Label({ x, y, name, sub, ink, subInk }: { x: number; y: number; name: string; sub?: string; ink: string; subInk: string }) {
   const cx = x + NODE_W / 2;
   return (
     <>
       <text x={cx} y={sub ? y + 21 : y + 29} textAnchor="middle" fontSize={13} fill={ink} className="font-display">{name}</text>
-      {sub && <text x={cx} y={y + 37} textAnchor="middle" fontSize={sub.length > 12 ? 9 : 10} fill={subInk} className="font-mono">{sub}</text>}
+      {sub && <SubLine x={cx} y={y + 37} text={sub} fill={subInk} />}
     </>
   );
 }
@@ -141,8 +151,8 @@ export function FactoryMap({ agents, commanderCount }: { agents: AgentStatus[]; 
           {waiting > 0 && (
             <>
               {/* On the top-right corner, low enough to stay inside the viewBox. */}
-              <circle cx={c.x + NODE_W} cy={c.y + 12} r={11} fill="var(--orange-ink)" />
-              <text x={c.x + NODE_W} y={c.y + 15.5} textAnchor="middle" fontSize={waiting > 99 ? 8 : 10} fill="var(--on-orange)" className="font-mono">{badgeText(waiting)}</text>
+              <circle cx={c.x + NODE_W} cy={c.y + 12} r={11} fill="var(--red)" />
+              <text x={c.x + NODE_W} y={c.y + 15.5} textAnchor="middle" fontSize={waiting > 99 ? 8 : 10} fill="var(--on-color)" className="font-mono">{badgeText(waiting)}</text>
             </>
           )}
         </g>

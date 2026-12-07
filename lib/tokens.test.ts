@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contrastRatio, NON_TEXT_ON_LIGHT, TEXT_PAIRS, THEMES, type Theme } from "./tokens";
+import { contrastRatio, FILLS, NON_TEXT_ON_LIGHT, TEXT_PAIRS, THEMES, type Theme } from "./tokens";
 
 const AA = 4.5;
 
@@ -12,7 +12,7 @@ describe("contrastRatio", () => {
   });
 
   it("rejects a malformed colour", () => {
-    expect(() => contrastRatio("olive", "#ffffff")).toThrow(/hex/);
+    expect(() => contrastRatio("yellow", "#ffffff")).toThrow(/hex/);
   });
 });
 
@@ -24,12 +24,17 @@ describe.each(Object.keys(THEMES) as Theme[])("%s theme", (theme) => {
   });
 });
 
-describe("Commander's palette", () => {
-  it("keeps tan and orange out of small text on light surfaces", () => {
+describe("Factory palette", () => {
+  it("has the four fills, each with on-color text that meets AA in both themes", () => {
+    for (const fill of FILLS) expect(TEXT_PAIRS).toContainEqual(["on-color", fill]);
+  });
+
+  it("lists yellow and blue (and every fill) as never-text on light surfaces", () => {
+    expect(NON_TEXT_ON_LIGHT).toEqual(expect.arrayContaining(["yellow", "blue", ...FILLS]));
     for (const [text] of TEXT_PAIRS) expect(NON_TEXT_ON_LIGHT).not.toContain(text);
   });
 
-  it("would fail AA if tan or orange were used as text on light", () => {
+  it("would fail AA if a fill were used as text on light", () => {
     // Guards the rule above: these hues really are too light for small text.
     for (const token of NON_TEXT_ON_LIGHT) {
       expect(contrastRatio(THEMES.light[token], THEMES.light.surface)).toBeLessThan(AA);

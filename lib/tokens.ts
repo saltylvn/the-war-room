@@ -1,4 +1,4 @@
-// Design tokens: the Atlas look (neutral greys, hairlines) plus the Commander's palette.
+// Design tokens: the Factory look (Atlas greys and hairlines plus four stage fills).
 // Source of truth for the contrast test; app/globals.css must declare the same values
 // (lib/tokens.test.ts fails on any drift).
 
@@ -8,56 +8,59 @@ const light = {
   "surface-2": "#f4f4f4",
   line: "#e6e6e6",
   "line-strong": "#d4d4d4",
-  ink: "#171717",
+  ink: "#1d1d1d",
   "ink-2": "#525252",
   "ink-3": "#6b6e7d",
-  /** Military green (olive drab): brand text, icons, button fill. */
-  green: "#4b5320",
-  /** Text on a green fill. */
-  "on-green": "#fcfcfc",
-  /** Military tan (khaki): fills, borders, badges. Never small text on light. */
-  tan: "#c3b091",
-  /** Orange accent: focus ring, highlights, fills. Never small text on light. */
-  orange: "#f76b15",
-  /** Orange for text: dark enough for AA on light surfaces. */
-  "orange-ink": "#9a3f07",
-  /** Text on an orange-ink fill (e.g. the Commander badge). */
-  "on-orange": "#fcfcfc",
+  /** Plan and approval: work waiting to start. Fill only. */
+  yellow: "#ffac00",
+  /** Build: an agent is working. Fill only. */
+  blue: "#78afd7",
+  /** Decide: needs the Commander, red CI. Fill only; use red-ink for text. */
+  red: "#e94826",
+  /** Done, CI pass, all clear. Fill only. */
+  green: "#629c5b",
+  /** Text on any of the four fills. */
+  "on-color": "#0b0b0b",
+  /** Red for alert text: dark enough for AA on light surfaces. */
+  "red-ink": "#b8361a",
 } as const;
 
 export type Token = keyof typeof light;
 
+/** Dark: same four fills on the charcoal range (#050807 to #283336). */
 const dark: Record<Token, string> = {
-  canvas: "#141414",
-  surface: "#1a1a1a",
-  "surface-2": "#232323",
-  line: "#2a2a2a",
-  "line-strong": "#3a3a3a",
+  canvas: "#050807",
+  surface: "#0e1414",
+  "surface-2": "#172022",
+  line: "#283336",
+  "line-strong": "#38464a",
   ink: "#ededed",
-  "ink-2": "#a1a1a1",
-  "ink-3": "#9a9dba",
-  green: "#a3b56b",
-  "on-green": "#141414",
-  tan: "#c3b091",
-  orange: "#ff801f",
-  "orange-ink": "#ffa057",
-  "on-orange": "#141414",
+  "ink-2": "#a9b3b5",
+  "ink-3": "#8f9a9d",
+  yellow: "#ffac00",
+  blue: "#78afd7",
+  red: "#e94826",
+  green: "#629c5b",
+  "on-color": "#0b0b0b",
+  "red-ink": "#ff8a70",
 };
 
 export const THEMES: Record<"light" | "dark", Record<Token, string>> = { light, dark };
 export type Theme = keyof typeof THEMES;
 
+/** The four stage fills. Each carries on-color text and is never text itself on light. */
+export const FILLS = ["yellow", "blue", "red", "green"] as const satisfies readonly Token[];
+
 /** Every [text, background] pair the UI uses for text. Each must meet WCAG AA in both themes. */
 export const TEXT_PAIRS: ReadonlyArray<readonly [Token, Token]> = [
-  ...(["ink", "ink-2", "ink-3", "green", "orange-ink"] as const).flatMap((text) =>
+  ...(["ink", "ink-2", "ink-3", "red-ink"] as const).flatMap((text) =>
     (["canvas", "surface", "surface-2"] as const).map((bg) => [text, bg] as const),
   ),
-  ["on-green", "green"],
-  ["on-orange", "orange-ink"],
+  ...FILLS.map((fill) => ["on-color", fill] as const),
 ];
 
-/** Hues too light for small text on light surfaces: decoration only. */
-export const NON_TEXT_ON_LIGHT: readonly Token[] = ["tan", "orange"];
+/** Hues too light for small text on light surfaces: fills and decoration only. */
+export const NON_TEXT_ON_LIGHT: readonly Token[] = [...FILLS];
 
 function luminance(hex: string): number {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);

@@ -1,13 +1,14 @@
 # War Room
 
-Private, one-page mission control for the Factory's Special Ops agents. Design: the OPORD in Linear (project War Room).
+**Factory · Agentic Build System.** War Room is the Commander's personal, for-fun build: one page that shows how the Factory is built, how it runs and everything involved (agents, tickets, PRs, CI). It is for oversight and learning, not a product. Design docs live in Linear (project War Room).
 Defaults: `~/Builder/playbook/stack/default-stack.md`. Record only what differs here.
 
 ## Differences from the defaults
 - No database, no auth library, no AI: read-only Linear and GitHub data, server-side tokens only.
 - GitHub CI comes from Actions workflow runs (fine-grained tokens can't read check runs). Token permissions: README "Tokens".
-- Palette: the Atlas look plus military green, military tan and an orange accent. Tokens live in `lib/tokens.ts` and `app/globals.css`; `lib/tokens.test.ts` checks contrast (WCAG AA) and that the two match.
-- Tan and orange are never small text on light surfaces; use `--orange-ink` for orange text.
+- Look: the Factory images (`~/Builder/projects/_sandbox/linkedin/`, e.g. `factory.png`). Atlas greys and hairlines on a dot-grid canvas, plus four stage fills: yellow (plan, approval), blue (build), red (decide), green (done); review stays neutral. Fonts: Aspekta (text, headings 300/500) and DM Mono (ids, labels), self-hosted in `app/fonts`.
+- Tokens live in `lib/tokens.ts` and `app/globals.css`; `lib/tokens.test.ts` checks contrast (WCAG AA) and that the two match. Stage → color is one function, `src/domain/stage-color.ts`.
+- Fills are never text on light surfaces: text on a fill uses `--on-color`; alert text uses `--red-ink`.
 
 ## Checks
 `npm run check` (lint, typecheck, tests) and `npm run build`. CI runs all four on every PR.

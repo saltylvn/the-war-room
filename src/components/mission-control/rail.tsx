@@ -23,7 +23,7 @@ export function NeedsCommander({ queue, now }: { queue: Mission[]; now: Date }) 
   );
 }
 
-const CI_TONE: Record<CiState, Tone> = { FAIL: "orange", pending: "neutral", none: "neutral", pass: "green" };
+const CI_TONE: Record<CiState, Tone> = { FAIL: "red", pending: "neutral", none: "neutral", pass: "green" };
 
 function PrRow({ p, now }: { p: PullRequestSummary; now: Date }) {
   return (

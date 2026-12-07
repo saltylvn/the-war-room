@@ -140,6 +140,16 @@ describe("Dashboard: loop lanes", () => {
     expect(review).toContain("R?");
   });
 
+  it("each lane header is a solid block in its stage color; decide is red, review stays neutral", () => {
+    const head = (stage: string) => /<h3[^>]*class="([^"]*)"/.exec(region(html, `lane-${stage}`))![1]!;
+    expect(head("decide")).toContain("bg-red");
+    expect(head("decide")).toContain("text-on-color");
+    expect(head("build")).toContain("bg-blue");
+    expect(head("plan")).toContain("bg-yellow");
+    expect(head("done")).toContain("bg-green");
+    expect(head("review")).not.toMatch(/bg-(red|blue|yellow|green)/);
+  });
+
   it("an empty lane shows a quiet dash", () => {
     const plan = region(html, "lane-plan");
     expect(plan).toContain("—");

@@ -19,19 +19,21 @@ export function Region({ id, title, className = "", children }: { id: string; ti
 export function Notice({ source, reason, announce = true }: { source: string; reason: string; announce?: boolean }) {
   return (
     <p role={announce ? "status" : undefined} className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-2">
-      <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-orange" />
+      <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-red" />
       {source} unavailable: {reason}
     </p>
   );
 }
 
-export type Tone = "green" | "orange" | "neutral";
+export type Tone = "yellow" | "blue" | "green" | "red" | "neutral";
 
-/** Atlas badge: hue at 13% fill, 35% border, text 70% hue mixed with ink (AA in both themes). */
+/** Factory badge: a solid stage fill with on-color text (AA), or neutral hairline. */
 const TONE: Record<Tone, string> = {
-  green: "border-green/35 bg-green/13 text-[color-mix(in_oklab,var(--green)_70%,var(--ink))]",
-  orange: "border-orange-ink/35 bg-orange-ink/13 text-[color-mix(in_oklab,var(--orange-ink)_70%,var(--ink))]",
-  neutral: "border-line-strong bg-surface-2 text-ink-2",
+  yellow: "border-yellow bg-yellow text-on-color",
+  blue: "border-blue bg-blue text-on-color",
+  green: "border-green bg-green text-on-color",
+  red: "border-red bg-red text-on-color",
+  neutral: "border-line-strong bg-surface text-ink-2",
 };
 
 export function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
@@ -39,4 +41,4 @@ export function Badge({ tone, children }: { tone: Tone; children: React.ReactNod
 }
 
 /** A link the keyboard can reach, with the 2px focus ring from globals.css. */
-export const linkClass = "text-green underline-offset-2 hover:underline";
+export const linkClass = "text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
