@@ -23,10 +23,10 @@ describe("buildLoop: lanes", () => {
     const lanes = buildLoop([], [], NOW);
     expect(lanes.map((l) => [l.stage, l.label])).toEqual([
       ["plan", "Plan"],
-      ["green_light", "Green light"],
+      ["green_light", "Approve"],
       ["build", "Build"],
       ["review", "Review"],
-      ["decide", "Decide"],
+      ["decide", "Merge"],
       ["done", "Done"],
     ]);
     expect(lanes.map((l) => l.stage)).toEqual([...LOOP_STAGES]);

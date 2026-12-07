@@ -123,7 +123,7 @@ describe("Dashboard: loop lanes", () => {
     const ids = [...html.matchAll(/<section[^>]*aria-labelledby="(lane-[^"]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(stages.map((s) => `lane-${s}`));
     expect(region(html, "lane-done")).toContain("Done 7d");
-    expect(region(html, "lane-green_light")).toContain("Green light");
+    expect(region(html, "lane-green_light")).toContain("Approve");
   });
 
   it("a card shows the mono id linking to Linear, the title and an agent badge", () => {
