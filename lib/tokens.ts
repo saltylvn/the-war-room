@@ -21,6 +21,8 @@ const light = {
   orange: "#f76b15",
   /** Orange for text: dark enough for AA on light surfaces. */
   "orange-ink": "#9a3f07",
+  /** Text on an orange-ink fill (e.g. the Commander badge). */
+  "on-orange": "#fcfcfc",
 } as const;
 
 export type Token = keyof typeof light;
@@ -39,6 +41,7 @@ const dark: Record<Token, string> = {
   tan: "#c3b091",
   orange: "#ff801f",
   "orange-ink": "#ffa057",
+  "on-orange": "#141414",
 };
 
 export const THEMES: Record<"light" | "dark", Record<Token, string>> = { light, dark };
@@ -50,6 +53,7 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [Token, Token]> = [
     (["canvas", "surface", "surface-2"] as const).map((bg) => [text, bg] as const),
   ),
   ["on-green", "green"],
+  ["on-orange", "orange-ink"],
 ];
 
 /** Hues too light for small text on light surfaces: decoration only. */

@@ -36,5 +36,5 @@ export const comment = (excerpt: string, createdAt: string, issue: string | null
 });
 
 export function pr(repo: string, number: number, ci: PullRequestSummary["ci"], bot = false): PullRequestSummary {
-  return { repo, number, title: `PR ${number}`, url: `https://github.com/${repo}/pull/${number}`, draft: false, bot, ci };
+  return { repo, number, title: `PR ${number}`, url: `https://github.com/${repo}/pull/${number}`, draft: false, bot, ci, createdAt: hoursAgo(2) };
 }

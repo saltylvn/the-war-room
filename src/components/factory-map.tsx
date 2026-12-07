@@ -38,7 +38,7 @@ const EDGES: readonly Edge[] = [
   { from: [228, 224], to: [256, 224] },
   { from: [88, 320], to: [148, 248], label: { text: "intel", x: 110, y: 280, anchor: "end" } },
   { from: [180, 248], to: [180, 320] },
-  { from: [212, 320], to: [272, 248], label: { text: "PR", x: 236, y: 296, anchor: "end" } },
+  { from: [212, 320], to: [272, 248], label: { text: "PR", x: 224, y: 292, anchor: "end" } },
   { from: [304, 320], to: [304, 248], label: { text: "review", x: 310, y: 288, anchor: "start" } },
 ];
 
@@ -140,8 +140,9 @@ export function FactoryMap({ agents, commanderCount }: { agents: AgentStatus[]; 
           <Label x={c.x} y={c.y} name="Commander" ink="var(--ink)" subInk="var(--ink-3)" />
           {waiting > 0 && (
             <>
-              <circle cx={c.x + NODE_W - 2} cy={c.y + 2} r={11} fill="var(--orange-ink)" />
-              <text x={c.x + NODE_W - 2} y={c.y + 5.5} textAnchor="middle" fontSize={waiting > 99 ? 8 : 10} fill="var(--on-green)" className="font-mono">{badgeText(waiting)}</text>
+              {/* On the top-right corner, low enough to stay inside the viewBox. */}
+              <circle cx={c.x + NODE_W} cy={c.y + 12} r={11} fill="var(--orange-ink)" />
+              <text x={c.x + NODE_W} y={c.y + 15.5} textAnchor="middle" fontSize={waiting > 99 ? 8 : 10} fill="var(--on-orange)" className="font-mono">{badgeText(waiting)}</text>
             </>
           )}
         </g>

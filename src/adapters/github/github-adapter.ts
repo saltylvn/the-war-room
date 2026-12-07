@@ -20,6 +20,8 @@ export interface PullRequestSummary {
   /** Opened by Dependabot, Renovate or another bot account. */
   bot: boolean;
   ci: CiState;
+  /** When the PR was opened (ISO), for its age. */
+  createdAt: string;
 }
 
 export type RepoPullRequests =
@@ -108,6 +110,7 @@ export class GitHubAdapter {
             draft: pr.draft,
             bot: pr.user ? pr.user.type === "Bot" || BOTS.has(pr.user.login) : false,
             ci: await this.#ci(repo, pr.head.sha),
+            createdAt: pr.created_at,
           };
         }),
       );
