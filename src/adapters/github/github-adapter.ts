@@ -3,7 +3,7 @@
 import "server-only";
 import type { z } from "zod";
 import { WATCHED_REPOS } from "@/src/config/repos";
-import { checkRuns, combinedStatus, pullRequests, type CheckRun, type CommitStatus } from "./schema";
+import { combinedStatus, pullRequests, workflowRuns, type CommitStatus, type RunState, type WorkflowRun } from "./schema";
 
 const API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
@@ -44,7 +44,17 @@ class RepoUnavailable extends Error {}
 const FAILED = /^(failure|timed_out|cancelled|action_required|startup_failure|stale)$/;
 
 /** CI rollup, same rules as the Factory's sitrep-github.sh: any failure → FAIL; else anything unfinished → pending; else pass; nothing → none. */
-export function ciState(runs: CheckRun[], statuses: CommitStatus[]): CiState {
+/** Newest run of each workflow, so a passing re-run replaces the failure it fixed. */
+export function latestPerWorkflow(runs: WorkflowRun[]): WorkflowRun[] {
+  const latest = new Map<number, WorkflowRun>();
+  for (const r of runs) {
+    const seen = latest.get(r.workflow_id);
+    if (!seen || r.created_at > seen.created_at) latest.set(r.workflow_id, r);
+  }
+  return [...latest.values()];
+}
+
+export function ciState(runs: RunState[], statuses: CommitStatus[]): CiState {
   const states = [
     ...runs.map((r): CiState => {
       if (r.conclusion && FAILED.test(r.conclusion)) return "FAIL";
@@ -90,10 +100,6 @@ export class GitHubAdapter {
       const prs = await this.#get(`/repos/${repo}/pulls?state=open&per_page=50`, pullRequests);
       const pullRequestsWithCi = await Promise.all(
         prs.map(async (pr): Promise<PullRequestSummary> => {
-          const [runs, status] = await Promise.all([
-            this.#get(`/repos/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`, checkRuns),
-            this.#get(`/repos/${repo}/commits/${pr.head.sha}/status`, combinedStatus),
-          ]);
           return {
             repo,
             number: pr.number,
@@ -101,13 +107,31 @@ export class GitHubAdapter {
             url: pr.html_url,
             draft: pr.draft,
             bot: pr.user ? pr.user.type === "Bot" || BOTS.has(pr.user.login) : false,
-            ci: ciState(runs.check_runs, status.statuses),
+            ci: await this.#ci(repo, pr.head.sha),
           };
         }),
       );
       return { repo, status: "ok", pullRequests: pullRequestsWithCi };
     } catch (e) {
       if (e instanceof RepoUnavailable) return { repo, status: "unavailable", reason: e.message };
+      throw e;
+    }
+  }
+
+  /** CI for one commit. Each source the token can't read (403/404) counts as empty, not an unavailable repo. */
+  async #ci(repo: string, sha: string): Promise<CiState> {
+    const [runs, statuses] = await Promise.all([
+      this.#readable(async () => (await this.#get(`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`, workflowRuns)).workflow_runs),
+      this.#readable(async () => (await this.#get(`/repos/${repo}/commits/${sha}/status`, combinedStatus)).statuses),
+    ]);
+    return ciState(latestPerWorkflow(runs), statuses);
+  }
+
+  async #readable<T>(read: () => Promise<T[]>): Promise<T[]> {
+    try {
+      return await read();
+    } catch (e) {
+      if (e instanceof RepoUnavailable) return [];
       throw e;
     }
   }
