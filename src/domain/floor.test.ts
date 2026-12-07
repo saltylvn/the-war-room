@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { PROJECTS } from "@/src/config/projects";
+import { floorCounts, FLOOR_STAGES, groupByProject, UNASSIGNED, type FloorRow } from "./floor";
+import { buildLoop, type LoopLane } from "./loop";
+import { BACKLOG, DONE, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, TODO } from "./__fixtures__/builders";
+
+const row = (rows: FloorRow[], project: string) => rows.find((r) => r.project === project)!;
+const lanesOf = (...ms: Parameters<typeof buildLoop>[0]): LoopLane[] => buildLoop(ms, [], NOW);
+
+describe("floor stages", () => {
+  it("are the six loop stages in order with the floor labels", () => {
+    const lanes = lanesOf();
+    expect(FLOOR_STAGES).toEqual(["plan", "green_light", "build", "review", "decide", "done"]);
+    expect(lanes.map((l) => l.label)).toEqual(["Plan", "Approve", "Build", "Review", "Merge", "Done"]);
+  });
+
+  it("keeps approval its own stage, not folded into Plan", () => {
+    const rows = groupByProject(lanesOf(mission("SLTY-1", BACKLOG), mission("SLTY-2", TODO)));
+    const wr = row(rows, "War Room");
+    expect(wr.cells.plan.map((c) => c.id)).toEqual(["SLTY-1"]);
+    expect(wr.cells.green_light.map((c) => c.id)).toEqual(["SLTY-2"]);
+  });
+});
+
+describe("groupByProject", () => {
+  it("gives every registry project a row with its repo and all six cells", () => {
+    const rows = groupByProject(lanesOf());
+    expect(rows.map((r) => r.project).sort()).toEqual(PROJECTS.map((p) => p.project).sort());
+    for (const r of rows) {
+      expect(Object.keys(r.cells)).toEqual([...FLOOR_STAGES]);
+      expect(r.total).toBe(0);
+      expect(r.quiet).toBe(true);
+    }
+    expect(row(rows, "atlas").repo).toBe("saltylvn/atlas-optim");
+  });
+
+  it("puts tickets with an unknown or missing project in an Unassigned row, last", () => {
+    const rows = groupByProject(
+      lanesOf(
+        mission("SLTY-1", IN_PROGRESS, { project: null }),
+        mission("SLTY-2", IN_PROGRESS, { project: "Somewhere else" }),
+        mission("SLTY-3", IN_PROGRESS, { project: "frisco" }),
+      ),
+    );
+    const last = rows.at(-1)!;
+    expect(last.project).toBe(UNASSIGNED);
+    expect(last.repo).toBeNull();
+    expect(last.cells.build.map((c) => c.id).sort()).toEqual(["SLTY-1", "SLTY-2"]);
+    expect(last.total).toBe(2);
+    expect(row(rows, "frisco").cells.build.map((c) => c.id)).toEqual(["SLTY-3"]);
+  });
+
+  it("omits the Unassigned row when every ticket has a known project", () => {
+    const rows = groupByProject(lanesOf(mission("SLTY-1", TODO)));
+    expect(rows.some((r) => r.project === UNASSIGNED)).toBe(false);
+  });
+
+  it("marks rows with only Done (or nothing) quiet, and rows with open work not quiet", () => {
+    const rows = groupByProject(
+      lanesOf(mission("SLTY-1", DONE, { project: "mesa" }), mission("SLTY-2", TODO, { project: "scope" })),
+    );
+    expect(row(rows, "mesa").quiet).toBe(true);
+    expect(row(rows, "mesa").total).toBe(1);
+    expect(row(rows, "scope").quiet).toBe(false);
+    expect(row(rows, "handoff").quiet).toBe(true);
+  });
+
+  it("sorts busiest first by open work, then total, then name; Unassigned stays last", () => {
+    const rows = groupByProject(
+      lanesOf(
+        mission("SLTY-1", IN_PROGRESS, { project: "scope" }),
+        mission("SLTY-2", TODO, { project: "frisco" }),
+        mission("SLTY-3", IN_REVIEW, { project: "frisco" }),
+        mission("SLTY-4", DONE, { project: "mesa" }),
+        mission("SLTY-5", DONE, { project: "mesa" }),
+        mission("SLTY-6", BACKLOG, { project: "benchmark" }),
+        mission("SLTY-7", IN_PROGRESS, { project: null }),
+        mission("SLTY-8", TODO, { project: null }),
+        mission("SLTY-9", BACKLOG, { project: null }),
+      ),
+    );
+    expect(rows.map((r) => r.project)).toEqual([
+      "frisco",
+      "benchmark",
+      "scope",
+      "mesa",
+      "atlas",
+      "Factory",
+      "handoff",
+      "War Room",
+      UNASSIGNED,
+    ]);
+  });
+
+  it("keeps the lane order of cards within a cell", () => {
+    const lanes = lanesOf(
+      mission("SLTY-1", IN_PROGRESS, { updatedAt: "2026-12-05T10:00:00.000Z" }),
+      mission("SLTY-2", IN_PROGRESS, { updatedAt: "2026-12-05T08:00:00.000Z" }),
+    );
+    const wr = row(groupByProject(lanes), "War Room");
+    expect(wr.cells.build.map((c) => c.id)).toEqual(lanes.find((l) => l.stage === "build")!.cards.map((c) => c.id));
+  });
+});
+
+describe("floorCounts", () => {
+  const rows = groupByProject(
+    lanesOf(
+      mission("SLTY-1", BACKLOG),
+      mission("SLTY-2", TODO, { project: "mesa" }),
+      mission("SLTY-3", IN_PROGRESS, { project: null }),
+      mission("SLTY-4", IN_REVIEW),
+      mission("SLTY-5", NEEDS_COMMANDER, { project: "frisco" }),
+      mission("SLTY-6", NEEDS_COMMANDER),
+      mission("SLTY-7", DONE),
+    ),
+  );
+  const counts = floorCounts(rows);
+
+  it("gives per-stage totals that match the sum of the cells", () => {
+    for (const s of FLOOR_STAGES) {
+      expect(counts.stages[s]).toBe(rows.reduce((n, r) => n + r.cells[s].length, 0));
+    }
+    expect(counts.stages).toEqual({ plan: 1, green_light: 1, build: 1, review: 1, decide: 2, done: 1 });
+    expect(Object.values(counts.stages).reduce((a, b) => a + b, 0)).toBe(rows.reduce((n, r) => n + r.total, 0));
+  });
+
+  it("sets needsYou to the Merge (decide) count", () => {
+    expect(counts.needsYou).toBe(2);
+    expect(floorCounts(groupByProject(lanesOf())).needsYou).toBe(0);
+  });
+});

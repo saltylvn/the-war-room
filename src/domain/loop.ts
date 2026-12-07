@@ -5,12 +5,13 @@ import { DONE_WINDOW_MS } from "./ops-board";
 export const LOOP_STAGES = ["plan", "green_light", "build", "review", "decide", "done"] as const;
 export type LoopStage = (typeof LOOP_STAGES)[number];
 
+/** Display names (the floor's SDLC wording); keys stay. */
 const LABELS: Record<LoopStage, string> = {
   plan: "Plan",
-  green_light: "Green light",
+  green_light: "Approve",
   build: "Build",
   review: "Review",
-  decide: "Decide",
+  decide: "Merge",
   done: "Done",
 };
 
