@@ -11,4 +11,4 @@ Defaults: `~/Builder/playbook/stack/default-stack.md`. Record only what differs 
 - Fills are never text on light surfaces: text on a fill uses `--on-color`; alert text uses `--red-ink`.
 
 ## Checks
-`npm run check` is the one check command (lint, typecheck, tests); CI runs it, then `npm run build`, on every PR.
+`npm run check` is the one check command (lint, typecheck, tests); CI runs it, then `npm run build`, on every PR. `npm run test:ui` is the Playwright smoke test (Chromium headless shell, `e2e/*.spec.ts`), served with fixture data via `WAR_ROOM_FIXTURES=1` (never on in Vercel); CI runs it in the `ui` job.
