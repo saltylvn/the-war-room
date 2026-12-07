@@ -56,7 +56,6 @@ describe("agentStatus: Commander queue and stand-down", () => {
     ];
     const roster = agentStatus(ms, [], NOW);
     expect(roster.commanderQueue.map((m) => m.id)).toEqual(["SLTY-21", "SLTY-18"]);
-    expect(roster.standDown).toBe("unknown");
   });
 });
 

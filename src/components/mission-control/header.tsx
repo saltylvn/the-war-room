@@ -32,7 +32,7 @@ export function Header({ counts, fetchedAt }: { counts: HeaderCounts; fetchedAt:
         ))}
       </dl>
       <p className="font-mono text-xs text-ink-3">
-        Stand-down: unknown · Updated <Time iso={fetchedAt} />
+        Updated <Time iso={fetchedAt} />
       </p>
     </header>
   );
