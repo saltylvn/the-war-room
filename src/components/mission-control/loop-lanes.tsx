@@ -42,7 +42,7 @@ function Lane({ lane }: { lane: LoopLane }) {
 export function LoopLanes({ lanes, truncated }: { lanes: LoopLane[]; truncated: boolean }) {
   return (
     <>
-      <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
+      <div className="-mx-1 flex items-start snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 md:mx-0 md:grid md:grid-cols-3 md:items-stretch md:overflow-visible md:px-0 md:pb-0">
         {lanes.map((l) => <Lane key={l.stage} lane={l} />)}
       </div>
       {truncated && <p className="mt-2 text-xs text-ink-3">Showing the 250 most recently updated missions.</p>}
