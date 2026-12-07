@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /*
-  Tokens: the Factory look. Atlas greys and 1px hairlines, no shadows, plus four stage fills:
-  yellow (plan, approval), blue (build), red (decide), green (done). Fills carry --on-color
+  Tokens: the Factory look. Atlas greys and 1px hairlines, no shadows, plus one fill per agent:
+  Commander green, Overwatch ink, Planner yellow, Recon purple, Breacher blue, Sentinel red,
+  Operators pink; Teams take their lead's tint (blue-tint, red-tint). Fills carry --on-color
   text and are never text on light surfaces; use --red-ink for alert text. Values mirror
   lib/tokens.ts; lib/tokens.test.ts fails if they drift. Dark follows the system setting.
 */
@@ -19,6 +20,10 @@
   --blue: #78afd7;
   --red: #e94826;
   --green: #629c5b;
+  --purple: #a98bd9;
+  --pink: #e58fb5;
+  --blue-tint: #cfe3f2;
+  --red-tint: #f8c8bc;
   --on-color: #0b0b0b;
   --red-ink: #b8361a;
   --radius: 16px;
@@ -39,6 +44,10 @@
     --blue: #78afd7;
     --red: #e94826;
     --green: #629c5b;
+    --purple: #a98bd9;
+    --pink: #e58fb5;
+    --blue-tint: #cfe3f2;
+    --red-tint: #f8c8bc;
     --on-color: #0b0b0b;
     --red-ink: #ff8a70;
     color-scheme: dark;
@@ -58,6 +67,10 @@
   --color-blue: var(--blue);
   --color-red: var(--red);
   --color-green: var(--green);
+  --color-purple: var(--purple);
+  --color-pink: var(--pink);
+  --color-blue-tint: var(--blue-tint);
+  --color-red-tint: var(--red-tint);
   --color-on-color: var(--on-color);
   --color-red-ink: var(--red-ink);
   --font-sans: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;

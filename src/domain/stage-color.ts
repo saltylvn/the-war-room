@@ -1,22 +1,26 @@
-// Stage colors of the Factory look: one meaning per color, the same as in the Factory images.
-// Pure: the view maps the name to a token.
-import type { LoopStage } from "./loop";
+// Agent colours: one colour per agent, so a colour always names who is working
+// (design doc "War Room factory floor", agent colour table; decision 2026-12-07-agent-colors).
+// Stages are neutral. Pure: the view maps the name to a token.
 
-export type StageColor = "yellow" | "blue" | "red" | "green" | "neutral";
+export type AgentColor = "green" | "ink" | "yellow" | "purple" | "blue" | "red" | "pink" | "blue-tint" | "red-tint" | "neutral";
 
-const COLOR: Record<LoopStage, StageColor> = {
-  plan: "yellow",
-  green_light: "yellow",
-  build: "blue",
-  review: "neutral",
-  decide: "red",
-  done: "green",
+/** Each agent's own colour. Teams are not listed: they take their lead's tint (agentColor). */
+export const AGENT_COLORS: Readonly<Record<string, AgentColor>> = {
+  Commander: "green",
+  Overwatch: "ink",
+  Planner: "yellow",
+  Recon: "purple",
+  Breacher: "blue",
+  Sentinel: "red",
+  Operators: "pink",
 };
 
-export const stageColor = (stage: LoopStage): StageColor => COLOR[stage];
+/** Team Alpha and Team Bravo wear a lighter tint of the agent leading them. */
+const TEAM_TINT: Readonly<Record<string, AgentColor>> = { Breacher: "blue-tint", Sentinel: "red-tint" };
 
-/** Each agent wears the color of the stage it works in: Planner and Recon plan, Breacher builds,
- *  Sentinel reviews and Overwatch dispatches (both neutral). Unknown names are neutral. */
-const AGENT: Readonly<Record<string, StageColor>> = { Planner: "yellow", Recon: "yellow", Breacher: "blue" };
+const pick = (table: Readonly<Record<string, AgentColor>>, key: string | undefined): AgentColor =>
+  key !== undefined && Object.hasOwn(table, key) ? table[key]! : "neutral";
 
-export const agentColor = (agent: string): StageColor => (Object.hasOwn(AGENT, agent) ? AGENT[agent]! : "neutral");
+/** An agent's colour; `agentColor("Teams", lead)` for a Team. Unknown names are neutral. */
+export const agentColor = (agent: string, lead?: string): AgentColor =>
+  agent === "Teams" ? pick(TEAM_TINT, lead) : pick(AGENT_COLORS, agent);

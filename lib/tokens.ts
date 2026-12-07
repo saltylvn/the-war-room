@@ -1,4 +1,4 @@
-// Design tokens: the Factory look (Atlas greys and hairlines plus four stage fills).
+// Design tokens: the Factory look (Atlas greys and hairlines plus one fill per agent).
 // Source of truth for the contrast test; app/globals.css must declare the same values
 // (lib/tokens.test.ts fails on any drift).
 
@@ -11,15 +11,23 @@ const light = {
   ink: "#1d1d1d",
   "ink-2": "#525252",
   "ink-3": "#6b6e7d",
-  /** Plan and approval: work waiting to start. Fill only. */
+  /** Planner. Fill only. */
   yellow: "#ffac00",
-  /** Build: an agent is working. Fill only. */
+  /** Breacher. Fill only. */
   blue: "#78afd7",
-  /** Decide: needs the Commander, red CI. Fill only; use red-ink for text. */
+  /** Sentinel; also red CI. Fill only; use red-ink for text. */
   red: "#e94826",
-  /** Done, CI pass, all clear. Fill only. */
+  /** Commander; also CI pass, all clear. Fill only. */
   green: "#629c5b",
-  /** Text on any of the four fills. */
+  /** Recon. Fill only. */
+  purple: "#a98bd9",
+  /** Operators. Fill only. */
+  pink: "#e58fb5",
+  /** Teams led by Breacher. Fill only. */
+  "blue-tint": "#cfe3f2",
+  /** Teams led by Sentinel. Fill only. */
+  "red-tint": "#f8c8bc",
+  /** Text on any fill. */
   "on-color": "#0b0b0b",
   /** Red for alert text: dark enough for AA on light surfaces. */
   "red-ink": "#b8361a",
@@ -27,7 +35,7 @@ const light = {
 
 export type Token = keyof typeof light;
 
-/** Dark: same four fills on the charcoal range (#050807 to #283336). */
+/** Dark: the same agent fills on the charcoal range (#050807 to #283336). */
 const dark: Record<Token, string> = {
   canvas: "#050807",
   surface: "#0e1414",
@@ -41,6 +49,10 @@ const dark: Record<Token, string> = {
   blue: "#78afd7",
   red: "#e94826",
   green: "#629c5b",
+  purple: "#a98bd9",
+  pink: "#e58fb5",
+  "blue-tint": "#cfe3f2",
+  "red-tint": "#f8c8bc",
   "on-color": "#0b0b0b",
   "red-ink": "#ff8a70",
 };
@@ -48,8 +60,8 @@ const dark: Record<Token, string> = {
 export const THEMES: Record<"light" | "dark", Record<Token, string>> = { light, dark };
 export type Theme = keyof typeof THEMES;
 
-/** The four stage fills. Each carries on-color text and is never text itself on light. */
-export const FILLS = ["yellow", "blue", "red", "green"] as const satisfies readonly Token[];
+/** The agent fills. Each carries on-color text and is never text itself on light. */
+export const FILLS = ["yellow", "blue", "red", "green", "purple", "pink", "blue-tint", "red-tint"] as const satisfies readonly Token[];
 
 /** Every [text, background] pair the UI uses for text. Each must meet WCAG AA in both themes. */
 export const TEXT_PAIRS: ReadonlyArray<readonly [Token, Token]> = [

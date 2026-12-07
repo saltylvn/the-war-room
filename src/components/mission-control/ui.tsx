@@ -1,5 +1,6 @@
 // Shared building blocks for the mission-control view. React escapes all text, so Linear and
 // GitHub content is always plain text; never use the raw-HTML escape hatch here.
+import { agentColor, type AgentColor } from "@/src/domain/stage-color";
 
 const time = (iso: string) => `${iso.slice(11, 16)} UTC`;
 export const Time = ({ iso }: { iso: string }) => <time dateTime={iso}>{time(iso)}</time>;
@@ -42,3 +43,28 @@ export function Badge({ tone, children }: { tone: Tone; children: React.ReactNod
 
 /** A link the keyboard can reach, with the 2px focus ring from globals.css. */
 export const linkClass = "text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
+
+const SWATCH: Record<AgentColor, string> = {
+  green: "bg-green",
+  ink: "bg-ink",
+  yellow: "bg-yellow",
+  purple: "bg-purple",
+  blue: "bg-blue",
+  red: "bg-red",
+  pink: "bg-pink",
+  "blue-tint": "bg-blue-tint",
+  "red-tint": "bg-red-tint",
+  neutral: "bg-line-strong",
+};
+
+/** An agent: a dot in its own colour and its name in ink (works for every colour, ink included). */
+export function AgentChip({ agent, name, lead, children }: { agent: string; name?: string; lead?: string; children?: React.ReactNode }) {
+  const color = agentColor(lead ? "Teams" : agent, lead);
+  return (
+    <span data-agent={agent} data-color={color} className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2 py-0.5 text-xs text-ink">
+      <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong ${SWATCH[color]}`} />
+      {name ?? agent}
+      {children}
+    </span>
+  );
+}
