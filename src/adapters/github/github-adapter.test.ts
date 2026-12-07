@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import runsPass from "./__fixtures__/check-runs-pass.json";
-import runsRunning from "./__fixtures__/check-runs-running.json";
+import runsPass from "./__fixtures__/runs-pass.json";
+import runsRunning from "./__fixtures__/runs-running.json";
 import notFound from "./__fixtures__/not-found.json";
 import pulls from "./__fixtures__/pulls.json";
 import statusEmpty from "./__fixtures__/status-empty.json";
-import { ciState, GitHubAdapter, GitHubError } from "./github-adapter";
+import { ciState, GitHubAdapter, GitHubError, latestPerWorkflow } from "./github-adapter";
 
 const TOKEN = "github_pat_test_secret_value";
 type Route = { status?: number; body: unknown; headers?: Record<string, string> };
@@ -22,6 +22,15 @@ function router(routes: Record<string, Route>) {
 
 const run = (status: string, conclusion: string | null) => ({ name: "c", status, conclusion });
 const st = (state: string) => ({ context: "ci", state });
+
+describe("latestPerWorkflow", () => {
+  it("keeps only the newest run of each workflow (re-runs replace older results)", () => {
+    const wr = (id: number, conclusion: string, at: string) => ({ workflow_id: id, status: "completed", conclusion, created_at: at });
+    expect(
+      latestPerWorkflow([wr(1, "failure", "2026-12-05T18:00:00Z"), wr(1, "success", "2026-12-05T18:05:00Z"), wr(2, "skipped", "2026-12-05T18:00:00Z")]),
+    ).toEqual([wr(1, "success", "2026-12-05T18:05:00Z"), wr(2, "skipped", "2026-12-05T18:00:00Z")]);
+  });
+});
 
 describe("ciState (same rules as sitrep-github.sh)", () => {
   it.each([
@@ -43,9 +52,9 @@ describe("ciState (same rules as sitrep-github.sh)", () => {
 describe("GitHubAdapter.getOpenPullRequests", () => {
   const happy = {
     "/repos/saltylvn/war-room/pulls?state=open&per_page=50": { body: pulls },
-    "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?per_page=100": { body: runsPass },
+    "/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100": { body: runsPass },
     "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status": { body: statusEmpty },
-    "/commits/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/check-runs?per_page=100": { body: runsRunning },
+    "/actions/runs?head_sha=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&per_page=100": { body: runsRunning },
     "/commits/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/status": { body: statusEmpty },
     "/repos/saltylvn/gone/pulls?state=open&per_page=50": { status: 404, body: notFound },
   } satisfies Record<string, Route>;
@@ -77,6 +86,23 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
     expect(headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
     expect(headers.get("x-github-api-version")).toBe("2022-11-28");
     expect(headers.get("accept")).toBe("application/vnd.github+json");
+  });
+
+  it("degrades a PR to ci none when the token can't read CI (403), keeping the repo available", async () => {
+    const fetchFn = router({
+      ...happy,
+      "/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100": { status: 403, body: { message: "Resource not accessible by personal access token" } },
+      "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status": { status: 403, body: { message: "Resource not accessible by personal access token" } },
+    });
+    const [repo] = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests();
+    expect(repo?.status).toBe("ok");
+    expect(repo?.status === "ok" && repo.pullRequests.map((p) => p.ci)).toEqual(["none", "pending"]);
+  });
+
+  it("still uses workflow runs when only the legacy status call is forbidden", async () => {
+    const fetchFn = router({ ...happy, "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status": { status: 403, body: { message: "nope" } } });
+    const [repo] = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests();
+    expect(repo?.status === "ok" && repo.pullRequests[0]?.ci).toBe("pass");
   });
 
   it("defaults to the Factory repo list", async () => {
