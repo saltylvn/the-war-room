@@ -20,6 +20,7 @@
   --tan: #c3b091;
   --orange: #f76b15;
   --orange-ink: #9a3f07;
+  --on-orange: #fcfcfc;
   --radius: 12px;
   color-scheme: light;
 }
@@ -39,6 +40,7 @@
     --tan: #c3b091;
     --orange: #ff801f;
     --orange-ink: #ffa057;
+    --on-orange: #141414;
     color-scheme: dark;
   }
 }
@@ -57,6 +59,7 @@
   --color-tan: var(--tan);
   --color-orange: var(--orange);
   --color-orange-ink: var(--orange-ink);
+  --color-on-orange: var(--on-orange);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-source-code), ui-monospace, monospace;

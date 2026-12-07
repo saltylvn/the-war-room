@@ -110,6 +110,42 @@ describe("FactoryMap", () => {
     for (const cs of ["Overwatch", "Recon"]) expect(items).toContain(`${cs}: idle`);
   });
 
+  it("edge labels keep clear of every edge line (mono 10px ≈ 6px per character)", () => {
+    const edges = /<g data-layer="edges">([\s\S]*?)<\/g>/.exec(html)![1]!;
+    const num = (tag: string, attr: string) => Number(new RegExp(`${attr}="([^"]+)"`).exec(tag)![1]);
+    const lines = (edges.match(/<line[^>]*>/g) ?? []).map((l) => ({ x1: num(l, "x1"), y1: num(l, "y1"), x2: num(l, "x2"), y2: num(l, "y2") }));
+    const labels = [...edges.matchAll(/<text([^>]*)>([^<]+)<\/text>/g)];
+    expect(labels.length).toBeGreaterThan(0);
+    for (const [, attrs, text] of labels) {
+      const x = num(attrs!, "x");
+      const y = num(attrs!, "y");
+      const w = text!.length * 6;
+      const anchor = /text-anchor="([^"]+)"/.exec(attrs!)![1];
+      const [left, right] = anchor === "end" ? [x - w, x] : anchor === "middle" ? [x - w / 2, x + w / 2] : [x, x + w];
+      for (const l of lines) {
+        // Sample the line across the label's text box (baseline up to cap height, 2px margin).
+        for (let ty = y - 9; ty <= y + 2; ty++) {
+          if (ty < Math.min(l.y1, l.y2) || ty > Math.max(l.y1, l.y2)) continue;
+          const lx = l.y1 === l.y2 ? null : l.x1 + ((ty - l.y1) / (l.y2 - l.y1)) * (l.x2 - l.x1);
+          if (lx === null) continue;
+          expect(lx < left - 2 || lx > right + 2, `"${text}" overlaps the line ${JSON.stringify(l)}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("Commander badge sits inside the viewBox, its count on --on-orange", () => {
+    const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(html)!.map(Number) as [number, number, number];
+    const c = node(render(agents, 150), "commander");
+    const circle = /<circle([^>]*)>/.exec(c)![1]!;
+    const n = (a: string) => Number(new RegExp(`${a}="([^"]+)"`).exec(circle)![1]);
+    expect(n("cy") - n("r")).toBeGreaterThanOrEqual(0);
+    expect(n("cx") - n("r")).toBeGreaterThanOrEqual(0);
+    expect(n("cx") + n("r")).toBeLessThanOrEqual(w);
+    expect(n("cy") + n("r")).toBeLessThanOrEqual(h);
+    expect(c).toMatch(/<text[^>]*fill="var\(--on-orange\)"[^>]*>99\+<\/text>/);
+  });
+
   it("Atlas look: hairlines, no shadows, no hex literals, no motion", () => {
     const s = svg(html);
     expect(s).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
