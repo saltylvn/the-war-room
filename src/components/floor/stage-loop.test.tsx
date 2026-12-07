@@ -82,6 +82,15 @@ describe("StageLoop", () => {
     expect(renderToStaticMarkup(<StageLoop counts={counts(0)} />)).not.toContain("need you");
   });
 
+  it("names the SDLC phase each stage carries out", () => {
+    expect(stage(html, "plan")).toContain("SDLC: Planning · Requirements · Design");
+    expect(stage(html, "build")).toContain("SDLC: Implementation");
+    expect(stage(html, "review")).toContain("SDLC: Testing · Code review");
+    expect(stage(html, "decide")).toContain("SDLC: Release (deploy)");
+    expect(stage(html, "done")).toContain("SDLC: Maintenance · Monitoring");
+    expect(html).toContain("software development life cycle (SDLC)");
+  });
+
   it("Overwatch sits in the centre: dispatches and watches every stage", () => {
     expect(html).toContain("dispatches every 20 min · watches all stages");
   });

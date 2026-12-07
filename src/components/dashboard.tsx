@@ -34,7 +34,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
       </a>
       <Header counts={headerCounts(roster, health)} fetchedAt={data.fetchedAt} />
       <div className="mx-auto max-w-screen-2xl px-4 pt-4 sm:px-6 sm:pt-6">
-        <Region id="build-loop" title="Build loop">
+        <Region id="build-loop" title="Build loop · SDLC">
           {lanes ? <StageLoop counts={floorCounts(groupByProject(lanes))} /> : linearDown()}
         </Region>
       </div>

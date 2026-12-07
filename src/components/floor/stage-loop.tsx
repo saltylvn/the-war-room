@@ -14,6 +14,16 @@ const LABEL: Record<FloorStage, string> = {
   done: "Done",
 };
 
+/** The SDLC phase each stage carries out: the Factory's build loop is the software development life cycle. */
+export const SDLC_PHASE: Record<FloorStage, string> = {
+  plan: "Planning · Requirements · Design",
+  green_light: "Approval (sign-off)",
+  build: "Implementation",
+  review: "Testing · Code review",
+  decide: "Release (deploy)",
+  done: "Maintenance · Monitoring",
+};
+
 /** Clockwise on a 3-column grid: 1 2 3 on top, 6 5 4 below, Overwatch in the middle row. */
 const PLACE: Record<FloorStage, string> = {
   plan: "md:col-start-1 md:row-start-1",
@@ -72,6 +82,7 @@ function Stage({ stage, n, count, needsYou }: { stage: FloorStage; n: number; co
         <span aria-hidden="true" data-count={count} className="font-mono text-lg text-ink">{count}</span>
         <span className="sr-only">{ticketText(count)}</span>
       </div>
+      <p data-sdlc className="-mt-2 font-mono text-[0.6875rem] uppercase tracking-wide text-ink-3">SDLC: {SDLC_PHASE[stage]}</p>
       {stage === "decide" && needsYou > 0 && (
         <a href="#stage-merge" className="self-start rounded-full bg-green px-2 py-0.5 font-mono text-xs text-on-color">
           {needsYou} need you
@@ -94,7 +105,7 @@ export function StageLoop({ counts }: { counts: FloorCounts }) {
   return (
     <div className="relative">
       <p className="sr-only">
-        {`The build loop runs Plan, Approve, Build, Review, Merge, Done, then back to Plan. Review sends fixes back to Build for up to 3 rounds. Overwatch dispatches every 20 minutes and watches all stages. ${counts.needsYou} waiting on you at Merge.`}
+        {`The build loop is the software development life cycle (SDLC). It runs Plan, Approve, Build, Review, Merge, Done, then back to Plan. Review sends fixes back to Build for up to 3 rounds. Overwatch dispatches every 20 minutes and watches all stages. ${counts.needsYou} waiting on you at Merge.`}
       </p>
       <ol aria-label="Build loop" className="grid gap-3 md:grid-cols-3 md:grid-rows-[auto_4.5rem_auto]">
         {FLOOR_STAGES.map((s, i) => (
