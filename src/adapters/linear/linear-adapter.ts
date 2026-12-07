@@ -4,7 +4,8 @@ import "server-only";
 import { dashboardResponse, errorResponse } from "./schema";
 
 const ENDPOINT = "https://api.linear.app/graphql";
-const TEAM = "SLTY";
+/** The Linear team's ID. Never its key: the key was renamed (SAL → SLTY → OPS), the ID never changes. */
+const TEAM = "1efec575-6135-407b-8d49-464ddfd09230";
 const COMMENTS = 20;
 const EXCERPT_MAX = 200;
 const TIMEOUT_MS = 10_000;
@@ -12,8 +13,8 @@ const TIMEOUT_MS = 10_000;
 const AGENT_GROUP = "Agent";
 
 const QUERY = /* GraphQL */ `
-  query WarRoomDashboard($team: String!, $comments: Int!) {
-    issues(first: 250, orderBy: updatedAt, filter: { team: { key: { eq: $team } } }) {
+  query WarRoomDashboard($team: ID!, $comments: Int!) {
+    issues(first: 250, orderBy: updatedAt, filter: { team: { id: { eq: $team } } }) {
       pageInfo { hasNextPage }
       nodes {
         identifier title url updatedAt
@@ -23,7 +24,7 @@ const QUERY = /* GraphQL */ `
         labels { nodes { name parent { name } } }
       }
     }
-    comments(first: $comments, orderBy: createdAt, filter: { issue: { team: { key: { eq: $team } } } }) {
+    comments(first: $comments, orderBy: createdAt, filter: { issue: { team: { id: { eq: $team } } } }) {
       nodes { body createdAt user { name } issue { identifier } }
     }
   }
