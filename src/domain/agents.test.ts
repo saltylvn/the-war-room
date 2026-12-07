@@ -69,3 +69,16 @@ describe("describeActivity", () => {
     expect(describeActivity(activity)).toBe(label);
   });
 });
+
+describe("LOOP_AGENTS", () => {
+  it("names the Commander in Plan, Approve and Merge, and Teams under Breacher and Sentinel", async () => {
+    const { LOOP_AGENTS } = await import("./agents");
+    const who = (s: keyof typeof LOOP_AGENTS) => LOOP_AGENTS[s].map((a) => a.agent);
+    expect(who("plan")).toEqual(["Commander", "Planner", "Recon"]);
+    expect(who("green_light")).toEqual(["Commander"]);
+    expect(who("decide")).toEqual(["Commander"]);
+    expect(LOOP_AGENTS.build[0]!.teams).toBe("parallel subtask");
+    expect(LOOP_AGENTS.review[0]!.teams).toBe("parallel review check");
+    for (const s of Object.values(LOOP_AGENTS)) for (const a of s) expect(a.role.length).toBeGreaterThan(0);
+  });
+});

@@ -13,10 +13,10 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
 
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "War Room" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Factory map" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Build loop" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Needs Commander" })).toBeVisible();
-  // Fixture data, not the "unavailable" notice: the map draws the agents.
-  await expect(page.getByRole("region", { name: "Factory map" }).getByRole("img")).toBeVisible();
+  // Fixture data, not the "unavailable" notice: the loop lists its six stages.
+  await expect(page.getByRole("list", { name: "Build loop" }).locator("> li")).toHaveCount(6);
   await expect(page.getByText(/unavailable/)).toHaveCount(0);
 
   await page.waitForLoadState("networkidle");
