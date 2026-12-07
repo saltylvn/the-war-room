@@ -11,4 +11,4 @@ Defaults: `~/Builder/playbook/stack/default-stack.md`. Record only what differs 
 - Fills are never text on light surfaces: text on a fill uses `--on-color`; alert text uses `--red-ink`.
 
 ## Checks
-`npm run check` (lint, typecheck, tests) and `npm run build`. CI runs all four on every PR.
+`npm run check` is the one check command (lint, typecheck, tests); CI runs it, then `npm run build`, on every PR.
