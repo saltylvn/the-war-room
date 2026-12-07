@@ -18,7 +18,7 @@ async function failure(adapter: LinearAdapter): Promise<LinearError> {
 }
 
 describe("LinearAdapter.getDashboard", () => {
-  it("returns validated missions and activity for team SLTY", async () => {
+  it("returns validated missions and activity for the Factory team", async () => {
     const fetchFn = respond(dashboard);
     const result = await new LinearAdapter({ apiKey: KEY, fetch: fetchFn }).getDashboard();
 
@@ -46,7 +46,7 @@ describe("LinearAdapter.getDashboard", () => {
     expect(result.activity[1]?.author).toBe("Integration");
   });
 
-  it("sends the key as a raw Authorization header to Linear's GraphQL endpoint, scoped to SLTY", async () => {
+  it("sends the key as a raw Authorization header to Linear's GraphQL endpoint, scoped to the team ID (not its renameable key)", async () => {
     const fetchFn = respond(dashboard);
     await new LinearAdapter({ apiKey: KEY, fetch: fetchFn }).getDashboard();
 
@@ -55,7 +55,9 @@ describe("LinearAdapter.getDashboard", () => {
     expect(init?.method).toBe("POST");
     expect(new Headers(init?.headers).get("authorization")).toBe(KEY);
     const body = JSON.parse(String(init?.body)) as { query: string; variables: Record<string, unknown> };
-    expect(body.variables).toEqual({ team: "SLTY", comments: 20 });
+    expect(body.variables).toEqual({ team: "1efec575-6135-407b-8d49-464ddfd09230", comments: 20 });
+    expect(body.query).toContain("team: { id: { eq: $team } }");
+    expect(body.query).not.toContain("key:");
     expect(body.query).toContain("comments(first: $comments");
   });
 
