@@ -1,5 +1,6 @@
 // Agent roster: who is doing what, derived from the ops board. Pure: no I/O.
 import type { ActivityItem, Mission } from "@/src/adapters/linear/linear-adapter";
+import type { LoopStage } from "./loop";
 
 export const CALL_SIGNS = ["Overwatch", "Planner", "Breacher", "Sentinel", "Recon"] as const;
 export type CallSign = (typeof CALL_SIGNS)[number];
@@ -76,3 +77,34 @@ export function describeActivity(a: AgentActivity): string {
       return `planned ${a.missions.join(", ")}`;
   }
 }
+
+/** Who works in each build-loop stage, in the order shown (design doc "Build loop" table). */
+export interface LoopAgent {
+  /** Agent key: names its colour (stage-color.ts). */
+  agent: string;
+  /** Shown name, e.g. "Commander (you)". */
+  name: string;
+  role: string;
+  /** Team Alpha and Team Bravo work in parallel under this agent. */
+  teams?: string;
+}
+
+const COMMANDER = { agent: "Commander", name: "Commander (you)" } as const;
+
+export const TEAMS = ["Team Alpha", "Team Bravo"] as const;
+
+export const LOOP_AGENTS: Readonly<Record<LoopStage, readonly LoopAgent[]>> = {
+  plan: [
+    { ...COMMANDER, role: "brings the idea, answers questions" },
+    { agent: "Planner", name: "Planner", role: "writes the design doc and tickets" },
+    { agent: "Recon", name: "Recon", role: "researches open questions" },
+  ],
+  green_light: [{ ...COMMANDER, role: "approves tickets: Backlog → Todo" }],
+  build: [{ agent: "Breacher", name: "Breacher", role: "builds test-first, opens the PR", teams: "parallel subtask" }],
+  review: [
+    { agent: "Sentinel", name: "Sentinel", role: "reviews against the criteria", teams: "parallel review check" },
+    { agent: "Breacher", name: "Breacher", role: "fixes the findings" },
+  ],
+  decide: [{ ...COMMANDER, role: "merges, or decides" }],
+  done: [{ agent: "Overwatch", name: "Overwatch", role: "closes the ticket, reports status" }],
+};

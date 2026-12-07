@@ -6,8 +6,8 @@ Defaults: `~/Builder/playbook/stack/default-stack.md`. Record only what differs 
 ## Differences from the defaults
 - No database, no auth library, no AI: read-only Linear and GitHub data, server-side tokens only.
 - GitHub CI comes from Actions workflow runs (fine-grained tokens can't read check runs). Token permissions: README "Tokens".
-- Look: the Factory images (`~/Builder/projects/_sandbox/linkedin/`, e.g. `factory.png`). Atlas greys and hairlines on a dot-grid canvas, plus four stage fills: yellow (plan, approval), blue (build), red (decide), green (done); review stays neutral. Fonts: Aspekta (text, headings 300/500) and DM Mono (ids, labels), self-hosted in `app/fonts`.
-- Tokens live in `lib/tokens.ts` and `app/globals.css`; `lib/tokens.test.ts` checks contrast (WCAG AA) and that the two match. Stage → color is one function, `src/domain/stage-color.ts`.
+- Look: the Factory images (`~/Builder/projects/_sandbox/linkedin/`, e.g. `factory.png`). Atlas greys and hairlines on a dot-grid canvas, plus one colour per agent: Commander green, Overwatch ink, Planner yellow, Recon purple, Breacher blue, Sentinel red, Operators pink; Teams take a lighter tint of their lead (blue-tint under Breacher, red-tint under Sentinel). Stages are neutral. Fonts: Aspekta (text, headings 300/500) and DM Mono (ids, labels), self-hosted in `app/fonts`.
+- Tokens live in `lib/tokens.ts` and `app/globals.css`; `lib/tokens.test.ts` checks contrast (WCAG AA) and that the two match. Agent → colour is one function, `agentColor` in `src/domain/stage-color.ts`.
 - Fills are never text on light surfaces: text on a fill uses `--on-color`; alert text uses `--red-ink`.
 
 ## Checks

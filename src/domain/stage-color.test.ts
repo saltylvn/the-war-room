@@ -1,32 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { LOOP_STAGES } from "./loop";
-import { agentColor, stageColor } from "./stage-color";
-
-describe("stageColor", () => {
-  it("maps each stage to its Factory color (same meanings as the Factory images)", () => {
-    expect(stageColor("plan")).toBe("yellow");
-    expect(stageColor("green_light")).toBe("yellow");
-    expect(stageColor("build")).toBe("blue");
-    expect(stageColor("review")).toBe("neutral");
-    expect(stageColor("decide")).toBe("red");
-    expect(stageColor("done")).toBe("green");
-  });
-
-  it.each(LOOP_STAGES)("gives %s a color (a new stage without one fails here)", (stage) => {
-    expect(["yellow", "blue", "red", "green", "neutral"]).toContain(stageColor(stage));
-  });
-});
+import { AGENT_COLORS, agentColor } from "./stage-color";
 
 describe("agentColor", () => {
-  it("gives each agent the color of the stage it works in", () => {
+  it("gives each agent its own colour (design doc table, Commander-approved)", () => {
+    expect(agentColor("Commander")).toBe("green");
+    expect(agentColor("Overwatch")).toBe("ink");
     expect(agentColor("Planner")).toBe("yellow");
-    expect(agentColor("Recon")).toBe("yellow");
+    expect(agentColor("Recon")).toBe("purple");
     expect(agentColor("Breacher")).toBe("blue");
-    expect(agentColor("Sentinel")).toBe("neutral");
-    expect(agentColor("Overwatch")).toBe("neutral");
+    expect(agentColor("Sentinel")).toBe("red");
+    expect(agentColor("Operators")).toBe("pink");
+  });
+
+  it("Teams take the tint of the agent leading them", () => {
+    expect(agentColor("Teams", "Breacher")).toBe("blue-tint");
+    expect(agentColor("Teams", "Sentinel")).toBe("red-tint");
+    expect(agentColor("Teams", "Planner")).toBe("neutral");
+    expect(agentColor("Teams")).toBe("neutral");
+  });
+
+  it("every colour names exactly one agent", () => {
+    const colors = Object.values(AGENT_COLORS);
+    expect(new Set(colors).size).toBe(colors.length);
   });
 
   it("is neutral for a name it doesn't know (agent names come from Linear text)", () => {
     expect(agentColor("Someone")).toBe("neutral");
+    expect(agentColor("__proto__")).toBe("neutral");
   });
 });

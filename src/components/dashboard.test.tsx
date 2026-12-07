@@ -50,12 +50,14 @@ const openTag = (h: string, tag: string, attr: string) => {
 };
 const header = (h: string) => /<header[\s\S]*?<\/header>/.exec(h)![0];
 /** The <dd> following a <dt> label in the header counts. */
-const count = (h: string, label: string) => new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>([\\s\\S]*?)</dd>`).exec(header(h))?.[1];
+const count = (h: string, label: string) =>
+  new RegExp(`<dt[^>]*>${label}</dt><dd[^>]*>([\\s\\S]*?)</dd>`).exec(header(h))?.[1]?.replace(/<a [^>]*>|<\/a>/g, "").trim();
 
 describe("Dashboard: header", () => {
-  it("wordmark, attention, stand-down state, last refresh; one h1 and a skip link", () => {
+  it("Factory label, wordmark, attention, last refresh; one h1 and a skip link", () => {
     const hd = header(html);
     expect(hd).toMatch(/<h1[^>]*>War Room<\/h1>/);
+    expect(hd).toMatch(/class="eyebrow"[^>]*>Factory · Agentic Build System</);
     expect(hd).toContain("Needs attention");
     expect(hd).not.toContain("Stand-down"); // local-only flag: Vercel cannot read it, so the header does not show it
     expect(hd).toContain(`dateTime="${NOW.toISOString()}"`);
@@ -68,6 +70,11 @@ describe("Dashboard: header", () => {
     expect(count(html, "Open PRs")).toBe("2");
     expect(count(html, "Red CI")).toBe("1");
     expect(count(html, "Needs Commander")).toBe("2");
+  });
+
+  it("Needs Commander links to the Merge stage of the build loop", () => {
+    expect(header(html)).toMatch(/<dt[^>]*>Needs Commander<\/dt><dd[^>]*>\s*<a href="#stage-merge"[^>]*>2<\/a>/);
+    expect(html).toMatch(/<li[^>]*id="stage-merge"/);
   });
 
   it("all clear when nothing waits", () => {
@@ -87,26 +94,28 @@ describe("Dashboard: layout and semantics", () => {
     for (const a of asides) expect(a).toMatch(/aria-label(ledby)?="[^"]+"/);
   });
 
-  it("DOM (mobile and keyboard) order: header, Needs Commander, loop, map, PRs, activity", () => {
+  it("DOM (mobile and keyboard) order: header, build loop, Needs Commander, lanes, PRs, activity", () => {
     const at = (s: string) => {
       const i = html.indexOf(s);
       expect(i, s).toBeGreaterThanOrEqual(0);
       return i;
     };
-    const order = ["<header", 'aria-labelledby="needs-commander"', 'aria-labelledby="agent-loop"', 'aria-labelledby="factory-map"', 'aria-labelledby="pr-health"', 'aria-labelledby="activity"'].map(at);
+    const order = ["<header", 'aria-labelledby="build-loop"', 'aria-labelledby="needs-commander"', 'aria-labelledby="agent-loop"', 'aria-labelledby="pr-health"', 'aria-labelledby="activity"'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("desktop (xl): main spans two columns, the rail sits in the third, map moves above the loop", () => {
+  it("desktop (xl): main spans two columns, the rail sits in the third", () => {
     expect(openTag(html, "main", 'id="main"')).toContain("xl:col-span-2");
     for (const a of html.match(/<aside[^>]*>/g)!) expect(a).toContain("xl:col-start-3");
-    expect(openTag(html, "section", 'aria-labelledby="factory-map"')).toContain("xl:order-first");
   });
 
-  it("renders the factory map with the Commander count", () => {
-    const r = region(html, "factory-map");
-    expect(r).toContain('role="img"');
-    expect(r).toContain('data-badge="2"');
+  it("the build loop comes first, with live counts from the tickets and the need-you badge", () => {
+    const loop = /aria-labelledby="build-loop"[\s\S]*?<\/ol>/.exec(html)![0];
+    expect(loop).toMatch(/<ol[^>]*aria-label="Build loop"/);
+    expect(loop).toMatch(/data-stage="build"[\s\S]*?data-count="1"/);
+    expect(loop).toMatch(/data-stage="review"[\s\S]*?data-count="2"/);
+    expect(loop).toMatch(/data-stage="decide"[\s\S]*?data-count="1"/);
+    expect(loop).toContain("1 need you");
   });
 
   it("no dangerouslySetInnerHTML anywhere in the view", () => {
@@ -140,14 +149,13 @@ describe("Dashboard: loop lanes", () => {
     expect(review).toContain("R?");
   });
 
-  it("each lane header is a solid block in its stage color; decide is red, review stays neutral", () => {
-    const head = (stage: string) => /<h3[^>]*class="([^"]*)"/.exec(region(html, `lane-${stage}`))![1]!;
-    expect(head("decide")).toContain("bg-red");
-    expect(head("decide")).toContain("text-on-color");
-    expect(head("build")).toContain("bg-blue");
-    expect(head("plan")).toContain("bg-yellow");
-    expect(head("done")).toContain("bg-green");
-    expect(head("review")).not.toMatch(/bg-(red|blue|yellow|green)/);
+  it("lane headers are neutral: colour belongs to agents, shown on each card's agent chip", () => {
+    for (const stage of stages) {
+      const head = /<h3[^>]*class="([^"]*)"/.exec(region(html, `lane-${stage}`))![1]!;
+      expect(head).not.toMatch(/bg-(red|blue|yellow|green|purple|pink)/);
+    }
+    expect(region(html, "lane-build")).toMatch(/data-agent="Breacher" data-color="blue"/);
+    expect(region(html, "lane-review")).toMatch(/data-agent="Sentinel" data-color="red"/);
   });
 
   it("an empty lane shows a quiet dash", () => {
@@ -212,7 +220,8 @@ describe("Dashboard: degraded sources", () => {
 
   it("Linear down: inline notices, unknown counts, GitHub still renders", () => {
     const h = render({ ...data, linear: { status: "unavailable", reason: "token missing or rejected" } });
-    for (const id of ["needs-commander", "factory-map", "activity"]) expect(region(h, id)).toContain("Linear unavailable: token missing or rejected");
+    for (const id of ["needs-commander", "activity"]) expect(region(h, id)).toContain("Linear unavailable: token missing or rejected");
+    expect(h).toMatch(/aria-labelledby="build-loop"[\s\S]*?Linear unavailable/);
     expect(h).toMatch(/aria-labelledby="agent-loop"[\s\S]*?Linear unavailable/);
     expect(region(h, "pr-health")).toContain("#7");
     expect(count(h, "Active agents")).toContain("unknown");
@@ -227,5 +236,25 @@ describe("Dashboard: degraded sources", () => {
     expect(count(h, "Open PRs")).toContain("unknown");
     expect(count(h, "Red CI")).toContain("unknown");
     expect(region(h, "lane-build")).toContain("SLTY-25");
+  });
+});
+
+describe("Dashboard: SDLC wording", () => {
+  it("renders none of the old Factory terms (agent names and Needs Commander stay)", () => {
+    const clean: DashboardData = {
+      ...data,
+      linear: {
+        status: "ok",
+        data: {
+          truncated: true,
+          // Default fixture titles say "Mission …" (Linear data, not UI text): retitle them.
+          missions: (data.linear.status === "ok" ? data.linear.data.missions : []).map((m) => ({ ...m, title: `Ticket ${m.id}` })),
+          activity: [{ issue: "SLTY-40", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(2) }],
+        },
+      },
+    };
+    const visible = render(clean).replace(/<[^>]*>/g, " ");
+    expect(visible).not.toMatch(/\b(green[ -]?light(s|ing)?|missions?|sitrep|intel|opord|ops board|stand[ -]down)\b/i);
+    expect(visible).toContain("Needs Commander");
   });
 });
