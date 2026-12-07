@@ -8,3 +8,9 @@ next-env.d.ts
 # Secrets: every env file except the committed example.
 .env*
 !.env.example
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
