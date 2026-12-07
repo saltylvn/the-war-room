@@ -69,8 +69,8 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
         repo: "saltylvn/war-room",
         status: "ok",
         pullRequests: [
-          { repo: "saltylvn/war-room", number: 7, title: "Add the GitHub adapter", url: "https://github.com/saltylvn/war-room/pull/7", draft: false, bot: false, ci: "pass" },
-          { repo: "saltylvn/war-room", number: 8, title: "Bump next from 16.5.0 to 16.5.1", url: "https://github.com/saltylvn/war-room/pull/8", draft: true, bot: true, ci: "pending" },
+          { repo: "saltylvn/war-room", number: 7, title: "Add the GitHub adapter", url: "https://github.com/saltylvn/war-room/pull/7", draft: false, bot: false, ci: "pass", createdAt: "2026-12-05T09:00:00Z" },
+          { repo: "saltylvn/war-room", number: 8, title: "Bump next from 16.5.0 to 16.5.1", url: "https://github.com/saltylvn/war-room/pull/8", draft: true, bot: true, ci: "pending", createdAt: "2026-12-03T12:00:00Z" },
         ],
       },
       { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },

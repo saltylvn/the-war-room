@@ -6,6 +6,7 @@ export const pullRequest = z.object({
   title: z.string(),
   html_url: z.url(),
   draft: z.boolean().optional().default(false),
+  created_at: z.iso.datetime(),
   user: z.object({ login: z.string(), type: z.string() }).nullable(),
   head: z.object({ sha: z.string() }),
 });
