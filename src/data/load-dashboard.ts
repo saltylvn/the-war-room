@@ -3,6 +3,7 @@
 import "server-only";
 import { GitHubAdapter, GitHubError, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
+import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
 export type Source<T> = { status: "ok"; data: T } | { status: "unavailable"; reason: string };
 
@@ -57,7 +58,11 @@ export function createLoader({ linear, github, now = Date.now, ttlMs = 30_000, l
   };
 }
 
-export const loadDashboard = createLoader({
-  linear: () => new LinearAdapter().getDashboard(),
-  github: () => new GitHubAdapter().getOpenPullRequests(),
-});
+export const loadDashboard = createLoader(
+  fixturesEnabled(process.env)
+    ? fixtureSources()
+    : {
+        linear: () => new LinearAdapter().getDashboard(),
+        github: () => new GitHubAdapter().getOpenPullRequests(),
+      },
+);

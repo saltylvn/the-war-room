@@ -33,3 +33,29 @@ jobs:
         run: npm run check
       - name: Build
         run: npm run build
+
+  # Browser smoke test (Playwright, Chromium headless shell) against a production build
+  # served with fixture data: no Linear or GitHub token in CI.
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The browser is keyed on the lockfile, so a Playwright bump downloads its matching build once.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium headless shell
+        run: npx playwright install chromium --only-shell
+      - name: Build
+        run: npm run build
+      - name: UI smoke test
+        run: npm run test:ui

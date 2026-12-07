@@ -1,0 +1,24 @@
+// Smoke test: the page loads, its landmarks render, and the browser logs no errors.
+import { expect, test } from "@playwright/test";
+
+test("War Room loads with its landmarks and no console errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("pageerror", (err) => errors.push(err.message));
+
+  const res = await page.goto("/");
+  expect(res?.status()).toBe(200);
+
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "War Room" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Factory map" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Needs Commander" })).toBeVisible();
+  // Fixture data, not the "unavailable" notice: the map draws the agents.
+  await expect(page.getByRole("region", { name: "Factory map" }).getByRole("img")).toBeVisible();
+  await expect(page.getByText(/unavailable/)).toHaveCount(0);
+
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
+});

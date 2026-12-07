@@ -16,6 +16,8 @@ npm run dev
 ```bash
 npm run check   # lint, typecheck, tests
 npm run build
+npx playwright install chromium --only-shell   # once
+npm run test:ui # browser smoke test: builds, serves fixture data (WAR_ROOM_FIXTURES=1), no tokens
 ```
 
 ## Tokens (read-only)

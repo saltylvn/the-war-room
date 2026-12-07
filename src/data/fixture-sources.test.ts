@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { fixtureSources, fixturesEnabled } from "./fixture-sources";
+
+describe("fixturesEnabled", () => {
+  it("is on only when WAR_ROOM_FIXTURES=1", () => {
+    expect(fixturesEnabled({ WAR_ROOM_FIXTURES: "1" })).toBe(true);
+    expect(fixturesEnabled({})).toBe(false);
+    expect(fixturesEnabled({ WAR_ROOM_FIXTURES: "true" })).toBe(false);
+    expect(fixturesEnabled({ WAR_ROOM_FIXTURES: "0" })).toBe(false);
+  });
+
+  it("is never on in a Vercel deployment, even when set", () => {
+    expect(fixturesEnabled({ WAR_ROOM_FIXTURES: "1", VERCEL: "1" })).toBe(false);
+  });
+});
+
+describe("fixtureSources", () => {
+  it("reads Linear fixtures through the real adapter, without a key in the env", async () => {
+    const linear = await fixtureSources().linear();
+    expect(linear.missions.map((m) => m.id)).toEqual(["SLTY-22", "SLTY-18"]);
+    expect(linear.missions[0]?.agent).toBe("Breacher");
+    expect(linear.activity.length).toBeGreaterThan(0);
+  });
+
+  it("reads GitHub fixtures through the real adapter: PRs on war-room, none elsewhere", async () => {
+    const repos = await fixtureSources().github();
+    const warRoom = repos.find((r) => r.repo === "saltylvn/war-room");
+    expect(warRoom?.status).toBe("ok");
+    if (warRoom?.status !== "ok") return;
+    expect(warRoom.pullRequests.map((p) => [p.number, p.ci])).toEqual([
+      [7, "pass"],
+      [8, "pass"],
+    ]);
+    const others = repos.filter((r) => r.repo !== "saltylvn/war-room");
+    expect(others.length).toBeGreaterThan(0);
+    for (const r of others) expect(r).toEqual({ repo: r.repo, status: "ok", pullRequests: [] });
+  });
+});
