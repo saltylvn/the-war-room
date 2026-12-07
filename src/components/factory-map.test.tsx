@@ -51,17 +51,17 @@ describe("FactoryMap", () => {
     for (const flow of ["green light", "PR", "review", "intel", "sitrep"]) expect(s).toContain(`>${flow}</text>`);
   });
 
-  it("active node (on mission): olive style and short mission id in mono", () => {
+  it("active node (on mission): blue Build style and short mission id in mono", () => {
     const b = node(html, "breacher");
     expect(b).toContain('data-state="active"');
-    expect(b).toMatch(/<rect[^>]*fill="var\(--green\)"/);
+    expect(b).toMatch(/<rect[^>]*fill="var\(--blue\)"/);
     expect(b).toMatch(/<text[^>]*class="[^"]*font-mono[^"]*"[^>]*>SLTY-36 \+1<\/text>/);
   });
 
-  it("active node (reviewing): olive style and its mission id", () => {
+  it("active node (reviewing): blue Build style and its mission id", () => {
     const s = node(html, "sentinel");
     expect(s).toContain('data-state="active"');
-    expect(s).toMatch(/<rect[^>]*fill="var\(--green\)"/);
+    expect(s).toMatch(/<rect[^>]*fill="var\(--blue\)"/);
     expect(s).toContain(">SLTY-35</text>");
   });
 
@@ -69,7 +69,7 @@ describe("FactoryMap", () => {
     const o = node(html, "overwatch");
     expect(o).toContain('data-state="idle"');
     expect(o).toMatch(/<rect[^>]*fill="var\(--surface\)"/);
-    expect(o).not.toContain("var(--green)");
+    expect(o).not.toContain("var(--blue)");
     expect(o).not.toContain("SLTY-");
   });
 
@@ -80,6 +80,12 @@ describe("FactoryMap", () => {
     expect(p).toContain(">planned SLTY-38</text>");
   });
 
+  it("a long sub-line is squeezed to fit inside its node (DM Mono is wide)", () => {
+    const many = agents.map((a) => (a.callSign === "Planner" ? { ...a, activity: { kind: "planned" as const, missions: Array.from({ length: 35 }, (_, i) => `OPS-${76 + i}`) } } : a));
+    const p = node(render(many, 0), "planner");
+    expect(p).toMatch(/<text[^>]*textLength="84"[^>]*lengthAdjust="spacingAndGlyphs"[^>]*>planned OPS-76 \+34<\/text>/);
+  });
+
   it("an agent missing from the roster renders idle", () => {
     expect(node(render([], 0), "recon")).toContain('data-state="idle"');
   });
@@ -87,7 +93,7 @@ describe("FactoryMap", () => {
   it("Commander badge shows the Needs Commander count", () => {
     const c = node(html, "commander");
     expect(c).toContain('data-badge="3"');
-    expect(c).toMatch(/<circle[^>]*fill="var\(--orange-ink\)"/);
+    expect(c).toMatch(/<circle[^>]*fill="var\(--red\)"/);
     expect(c).toContain(">3</text>");
   });
 
@@ -134,7 +140,7 @@ describe("FactoryMap", () => {
     }
   });
 
-  it("Commander badge sits inside the viewBox, its count on --on-orange", () => {
+  it("Commander badge sits inside the viewBox, its count on --on-color", () => {
     const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(html)!.map(Number) as [number, number, number];
     const c = node(render(agents, 150), "commander");
     const circle = /<circle([^>]*)>/.exec(c)![1]!;
@@ -143,7 +149,7 @@ describe("FactoryMap", () => {
     expect(n("cx") - n("r")).toBeGreaterThanOrEqual(0);
     expect(n("cx") + n("r")).toBeLessThanOrEqual(w);
     expect(n("cy") + n("r")).toBeLessThanOrEqual(h);
-    expect(c).toMatch(/<text[^>]*fill="var\(--on-orange\)"[^>]*>99\+<\/text>/);
+    expect(c).toMatch(/<text[^>]*fill="var\(--on-color\)"[^>]*>99\+<\/text>/);
   });
 
   it("Atlas look: hairlines, no shadows, no hex literals, no motion", () => {

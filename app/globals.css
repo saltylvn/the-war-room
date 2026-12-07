@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /*
-  Tokens: the Atlas look (neutral greys, 1px hairlines, no shadows) plus the Commander's
-  palette: military green, military tan, orange accent. Values mirror lib/tokens.ts;
-  lib/tokens.test.ts fails if they drift. Tan and orange are decoration on light
-  surfaces; use --orange-ink for orange text. Dark follows the system setting.
+  Tokens: the Factory look. Atlas greys and 1px hairlines, no shadows, plus four stage fills:
+  yellow (plan, approval), blue (build), red (decide), green (done). Fills carry --on-color
+  text and are never text on light surfaces; use --red-ink for alert text. Values mirror
+  lib/tokens.ts; lib/tokens.test.ts fails if they drift. Dark follows the system setting.
 */
 :root {
   --canvas: #fcfcfc;
@@ -12,35 +12,35 @@
   --surface-2: #f4f4f4;
   --line: #e6e6e6;
   --line-strong: #d4d4d4;
-  --ink: #171717;
+  --ink: #1d1d1d;
   --ink-2: #525252;
   --ink-3: #6b6e7d;
-  --green: #4b5320;
-  --on-green: #fcfcfc;
-  --tan: #c3b091;
-  --orange: #f76b15;
-  --orange-ink: #9a3f07;
-  --on-orange: #fcfcfc;
-  --radius: 12px;
+  --yellow: #ffac00;
+  --blue: #78afd7;
+  --red: #e94826;
+  --green: #629c5b;
+  --on-color: #0b0b0b;
+  --red-ink: #b8361a;
+  --radius: 16px;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #141414;
-    --surface: #1a1a1a;
-    --surface-2: #232323;
-    --line: #2a2a2a;
-    --line-strong: #3a3a3a;
+    --canvas: #050807;
+    --surface: #0e1414;
+    --surface-2: #172022;
+    --line: #283336;
+    --line-strong: #38464a;
     --ink: #ededed;
-    --ink-2: #a1a1a1;
-    --ink-3: #9a9dba;
-    --green: #a3b56b;
-    --on-green: #141414;
-    --tan: #c3b091;
-    --orange: #ff801f;
-    --orange-ink: #ffa057;
-    --on-orange: #141414;
+    --ink-2: #a9b3b5;
+    --ink-3: #8f9a9d;
+    --yellow: #ffac00;
+    --blue: #78afd7;
+    --red: #e94826;
+    --green: #629c5b;
+    --on-color: #0b0b0b;
+    --red-ink: #ff8a70;
     color-scheme: dark;
   }
 }
@@ -54,20 +54,23 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  --color-yellow: var(--yellow);
+  --color-blue: var(--blue);
+  --color-red: var(--red);
   --color-green: var(--green);
-  --color-on-green: var(--on-green);
-  --color-tan: var(--tan);
-  --color-orange: var(--orange);
-  --color-orange-ink: var(--orange-ink);
-  --color-on-orange: var(--on-orange);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, sans-serif;
-  --font-mono: var(--font-source-code), ui-monospace, monospace;
+  --color-on-color: var(--on-color);
+  --color-red-ink: var(--red-ink);
+  --font-sans: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
 }
 
 @layer base {
+  /* Decorative dot grid on the canvas, as in the Factory images. Static: nothing animates. */
   body {
-    background: var(--canvas);
+    background-color: var(--canvas);
+    background-image: radial-gradient(var(--line-strong) 1.2px, transparent 1.2px);
+    background-size: 28px 28px;
     color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -75,11 +78,11 @@
   h1, h2, h3 {
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.03em;
   }
-  /* Visible 2px focus ring in the orange accent, for keyboard users only. */
+  /* Visible 2px focus ring in ink (AA on every surface), for keyboard users only. */
   :focus-visible {
-    outline: 2px solid var(--orange);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -91,17 +94,15 @@
 @layer components {
   .card {
     background: var(--surface);
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius);
   }
-  /* Small uppercase label: tan rule underneath, ink text (tan is never text on light). */
+  /* Small uppercase label: DM Mono, wide tracking, quiet ink (the images' section labels). */
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-2);
-    border-bottom: 2px solid var(--tan);
-    padding-bottom: 0.25rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
   }
 }
