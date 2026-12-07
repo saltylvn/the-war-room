@@ -10,8 +10,9 @@ const roundText = (round: LoopCard["round"]) => (round ? `R${round}/3` : "R?");
 
 function Card({ card, stage }: { card: LoopCard; stage: LoopStage }) {
   return (
-    <li className="card p-3">
-      <a href={card.url} className={`font-mono text-xs ${linkClass}`}>{card.id}</a>
+    // The id link stretches over the card (after:inset-0): the whole card is a 44px+ tap target.
+    <li className="card relative p-3">
+      <a href={card.url} className={`font-mono text-xs ${linkClass} after:absolute after:inset-0 after:rounded-[inherit]`}>{card.id}</a>
       <p className="mt-1 break-words text-ink">{card.title}</p>
       {(card.agent || stage === "review") && (
         <p className="mt-2 flex flex-wrap gap-1.5">

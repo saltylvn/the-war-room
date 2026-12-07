@@ -27,9 +27,9 @@ const CI_TONE: Record<CiState, Tone> = { FAIL: "orange", pending: "neutral", non
 
 function PrRow({ p, now }: { p: PullRequestSummary; now: Date }) {
   return (
-    <li className="flex items-baseline justify-between gap-2 py-1.5">
+    <li className="relative flex items-baseline justify-between gap-2 py-1.5">
       <span className="min-w-0 break-words">
-        <a href={p.url} className={`font-mono text-xs ${linkClass}`}>{p.repo.split("/")[1]}#{p.number}</a>{" "}
+        <a href={p.url} className={`font-mono text-xs ${linkClass} after:absolute after:inset-0 after:rounded-[inherit]`}>{p.repo.split("/")[1]}#{p.number}</a>{" "}
         <span className="text-ink-2">{p.title}</span>
         {p.draft && <span className="ml-1 text-xs text-ink-3">draft</span>}
       </span>

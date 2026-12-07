@@ -15,9 +15,10 @@ export function Region({ id, title, className = "", children }: { id: string; ti
 }
 
 /** A source that couldn't be read: shown inline, never a broken page. */
-export function Notice({ source, reason }: { source: string; reason: string }) {
+/** One outage, one announcement: only the first notice per source gets role="status". */
+export function Notice({ source, reason, announce = true }: { source: string; reason: string; announce?: boolean }) {
   return (
-    <p role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-2">
+    <p role={announce ? "status" : undefined} className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-2">
       <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-orange" />
       {source} unavailable: {reason}
     </p>
