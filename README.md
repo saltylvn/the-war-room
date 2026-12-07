@@ -12,6 +12,7 @@ npm run dev
 ```
 
 ## Checks
+`npm run check` is the one check command (lint, typecheck, tests), the same one CI and Breacher run. CI also runs the build.
 ```bash
 npm run check   # lint, typecheck, tests
 npm run build
