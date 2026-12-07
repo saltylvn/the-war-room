@@ -189,6 +189,17 @@ describe("Dashboard: Commander rail", () => {
 });
 
 describe("Dashboard: degraded sources", () => {
+  it("Linear down: the outage is announced once, not once per region (audit nit 3)", () => {
+    const h = render({ ...data, linear: { status: "unavailable", reason: "token missing or rejected" } });
+    expect(h.match(/role="status"[^>]*>(?:(?!<\/p>)[\s\S])*Linear unavailable/g)).toHaveLength(1);
+  });
+
+  it("card and PR links stretch over their whole row: a 44px tap target (audit nit 2)", () => {
+    const h = render(data);
+    expect(h).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>\s*<a [^>]*class="[^"]*after:absolute after:inset-0[^"]*"[^>]*>SLTY-25</);
+    expect(h).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>(?:(?!<\/li>)[\s\S])*?after:absolute after:inset-0[^"]*"[^>]*>war-room#6</);
+  });
+
   it("Linear down: inline notices, unknown counts, GitHub still renders", () => {
     const h = render({ ...data, linear: { status: "unavailable", reason: "token missing or rejected" } });
     for (const id of ["needs-commander", "factory-map", "activity"]) expect(region(h, id)).toContain("Linear unavailable: token missing or rejected");

@@ -21,7 +21,9 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
   const linear = data.linear.status === "ok" ? data.linear.data : null;
   const roster = linear ? agentStatus(linear.missions, linear.activity, now) : null;
   const health = data.github.status === "ok" ? prHealth(data.github.data) : null;
-  const linearDown = data.linear.status === "unavailable" ? <Notice source="Linear" reason={data.linear.reason} /> : null;
+  // The first notice (Needs Commander, first in DOM order) announces the outage; the rest stay quiet.
+  const linearDown = (announce = false) =>
+    data.linear.status === "unavailable" ? <Notice source="Linear" reason={data.linear.reason} announce={announce} /> : null;
 
   return (
     <>
@@ -32,22 +34,22 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
       <div className="mx-auto grid max-w-screen-2xl gap-4 p-4 sm:p-6 xl:grid-cols-3 xl:grid-rows-[auto_1fr]">
         <aside aria-labelledby="needs-commander" className="min-w-0 xl:col-start-3 xl:row-start-1">
           <Region id="needs-commander" title="Needs Commander">
-            {roster ? <NeedsCommander queue={commanderRail(roster.commanderQueue)} now={now} /> : linearDown}
+            {roster ? <NeedsCommander queue={commanderRail(roster.commanderQueue)} now={now} /> : linearDown(true)}
           </Region>
         </aside>
         <main id="main" className="flex min-w-0 flex-col gap-4 xl:col-span-2 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           <Region id="agent-loop" title="Agent loop">
-            {linear ? <LoopLanes lanes={buildLoop(linear.missions, linear.activity, now)} truncated={linear.truncated} /> : linearDown}
+            {linear ? <LoopLanes lanes={buildLoop(linear.missions, linear.activity, now)} truncated={linear.truncated} /> : linearDown()}
           </Region>
           <Region id="factory-map" title="Factory map" className="xl:order-first">
-            {roster ? <FactoryMap agents={roster.agents} commanderCount={roster.commanderQueue.length} /> : linearDown}
+            {roster ? <FactoryMap agents={roster.agents} commanderCount={roster.commanderQueue.length} /> : linearDown()}
           </Region>
         </main>
         <aside aria-label="Pull requests and activity" className="flex min-w-0 flex-col gap-4 xl:col-start-3 xl:row-start-2">
           <Region id="pr-health" title="PR health">
             {health ? <PrHealthList health={health} now={now} /> : data.github.status === "unavailable" && <Notice source="GitHub" reason={data.github.reason} />}
           </Region>
-          <Region id="activity" title="Activity">{linear ? <Activity items={linear.activity} /> : linearDown}</Region>
+          <Region id="activity" title="Activity">{linear ? <Activity items={linear.activity} /> : linearDown()}</Region>
         </aside>
       </div>
     </>
