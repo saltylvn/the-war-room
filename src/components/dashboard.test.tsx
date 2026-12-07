@@ -57,7 +57,7 @@ describe("Dashboard: header", () => {
     const hd = header(html);
     expect(hd).toMatch(/<h1[^>]*>War Room<\/h1>/);
     expect(hd).toContain("Needs attention");
-    expect(hd).toContain("Stand-down: unknown");
+    expect(hd).not.toContain("Stand-down"); // local-only flag: Vercel cannot read it, so the header does not show it
     expect(hd).toContain(`dateTime="${NOW.toISOString()}"`);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toMatch(/<a[^>]*href="#main"[^>]*>Skip to main content<\/a>/);

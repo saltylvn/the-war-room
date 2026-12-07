@@ -26,8 +26,6 @@ export interface Roster {
   agents: AgentStatus[];
   /** What waits on the Commander: `human` missions in Todo, and anything in Needs Commander. */
   commanderQueue: Mission[];
-  /** The stand-down flag is local to the Commander's machine; Vercel can't see it in v1. */
-  standDown: "unknown";
 }
 
 const byNewest = (a: { updatedAt: string }, b: { updatedAt: string }) => b.updatedAt.localeCompare(a.updatedAt);
@@ -62,7 +60,6 @@ export function agentStatus(missions: Mission[], activity: ActivityItem[], now: 
     commanderQueue: missions
       .filter((m) => m.state.name === NEEDS_COMMANDER || (m.state.name === "Todo" && m.labels.includes("human")))
       .sort(byNewest),
-    standDown: "unknown",
   };
 }
 
