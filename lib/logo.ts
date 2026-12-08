@@ -1,6 +1,7 @@
 // War Room logo ("Loop"): the loop's agents as a ring of four arcs, with the Commander as the
 // green dot in the middle (Factory decision 2026-12-07-agent-colors). One source for every icon: app/icon.svg must equal logoSvg("icon")
-// (lib/logo.test.ts fails on drift) and app/apple-icon.tsx renders logoSvg("apple").
+// (lib/logo.test.ts fails on drift), app/apple-icon.tsx renders logoSvg("apple") and the header's
+// Logo component draws logoShape("icon") inline.
 
 import { THEMES, type Token } from "./tokens";
 
@@ -43,12 +44,18 @@ function arc(i: number, { r, gap }: Geometry): string {
   return `M${point(r, start)}A${r} ${r} 0 0 1 ${point(r, end)}`;
 }
 
+/** The mark's shapes, shared by the SVG icons and the header's inline Logo component. */
+export function logoShape(variant: Variant) {
+  const g = GEOMETRY[variant];
+  return { stroke: g.stroke, centre: C, dot: g.dot, arcs: RING.map((token, i) => ({ token, d: arc(i, g) })) };
+}
+
 export function logoSvg(variant: Variant): string {
   const g = GEOMETRY[variant];
   // Overwatch's ink arc carries class "ow" so it can turn light ink on a dark browser tab.
-  const segments = RING.map(
-    (token, i) => `<path${token === "ink" ? ' class="ow"' : ""} d="${arc(i, g)}" stroke="${light[token]}"/>`,
-  ).join("");
+  const segments = logoShape(variant)
+    .arcs.map(({ token, d }) => `<path${token === "ink" ? ' class="ow"' : ""} d="${d}" stroke="${light[token]}"/>`)
+    .join("");
   const style =
     variant === "icon"
       ? `<style>@media (prefers-color-scheme:dark){.ow{stroke:${dark.ink}}}</style>`
