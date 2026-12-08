@@ -1,7 +1,8 @@
-// Header bar: Factory label, wordmark, overall state, last refresh and the four counts.
+// Header bar: Factory label, Loop mark and wordmark, overall state, last refresh and the four counts.
 // Needs Commander links to the Merge stage of the build loop (#stage-merge).
 import type { HeaderCounts } from "@/src/domain/mission-control";
 import { agentColor } from "@/src/domain/stage-color";
+import { Logo } from "./logo";
 import { NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, Time } from "./ui";
 
 const COUNTS: ReadonlyArray<[label: string, key: Exclude<keyof HeaderCounts, "attention">]> = [
@@ -23,6 +24,7 @@ export function Header({ counts, fetchedAt }: { counts: HeaderCounts; fetchedAt:
       <div className="flex items-center gap-3">
         {/* Needs attention: the Commander's green dot (it waits on you); all clear: neutral. */}
         <span aria-hidden="true" data-state-dot={attention ? "commander" : "neutral"} className={`h-3 w-3 rounded-full ${attention ? SWATCH[agentColor("Commander")] : NEUTRAL_DOT}`} />
+        <Logo />
         <div className="flex flex-col">
           <span className="eyebrow">Factory · Agentic Build System</span>
           <h1 className="text-xl text-ink">War Room</h1>
