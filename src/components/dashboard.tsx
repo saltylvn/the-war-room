@@ -3,13 +3,16 @@
 // so Linear and GitHub content is always plain text.
 //
 // Layout. DOM order is the mobile and keyboard order: header, build loop, project rows (the
-// factory floor: tickets by project × stage, each repo with its PRs and CI), activity.
+// factory floor: tickets by project × stage, each repo with its PRs and CI), agent cards, then
+// Activity folded in a <details>.
+import { repoOf } from "@/src/config/projects";
 import type { DashboardData } from "@/src/data/load-dashboard";
 import { agentStatus } from "@/src/domain/agents";
 import { floorCounts, groupByProject } from "@/src/domain/floor";
 import { buildLoop } from "@/src/domain/loop";
 import { headerCounts } from "@/src/domain/mission-control";
 import { prHealth, repoPrs } from "@/src/domain/pr-health";
+import { AgentCards } from "./floor/agent-cards";
 import { ProjectRows } from "./floor/project-rows";
 import { StageLoop } from "./floor/stage-loop";
 import { Activity } from "./mission-control/activity";
@@ -22,6 +25,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
   const health = data.github.status === "ok" ? prHealth(data.github.data) : null;
   const lanes = linear ? buildLoop(linear.missions, linear.activity, now) : null;
   const rows = lanes ? groupByProject(lanes) : null;
+  const repoByTicket = new Map((linear?.missions ?? []).map((m) => [m.id, repoOf(m.project)?.split("/")[1] ?? null]));
   const prs = data.github.status === "ok" ? repoPrs(data.github.data) : { unavailable: data.github.reason };
   // The first notice (the build loop, first in DOM order) announces the outage; the rest stay quiet.
   const linearDown = (announce = false) =>
@@ -40,7 +44,16 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
         <Region id="projects" title="Projects">
           {linear && rows ? <ProjectRows rows={rows} prs={prs} now={now} truncated={linear.truncated} /> : linearDown()}
         </Region>
-        <Region id="activity" title="Activity">{linear ? <Activity items={linear.activity} /> : linearDown()}</Region>
+        <Region id="agents" title="Agents">
+          <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
+        </Region>
+        {/* Activity is detail, not oversight: folded by default. */}
+        <section aria-labelledby="activity" className="card min-w-0 p-4">
+          <details>
+            <summary className="cursor-pointer"><h2 id="activity" className="eyebrow inline">Activity</h2></summary>
+            <div className="mt-3 text-sm">{linear ? <Activity items={linear.activity} /> : linearDown()}</div>
+          </details>
+        </section>
       </main>
     </>
   );

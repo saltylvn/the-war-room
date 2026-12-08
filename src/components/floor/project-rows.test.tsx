@@ -118,4 +118,14 @@ describe("ProjectRows", () => {
     expect(html).not.toContain("250 most recently");
     expect(render(repoPrs(github), true)).toContain("Showing the 250 most recently updated tickets.");
   });
+
+  it("#stage-merge falls back to the first row's Merge cell, then the Merge column header", () => {
+    const calm = groupByProject(buildLoop([mission("OPS-1", IN_PROGRESS, { project: "War Room" })], [], NOW));
+    const h = renderToStaticMarkup(<ProjectRows rows={calm} prs={repoPrs([])} now={NOW} truncated={false} />);
+    expect(h.match(/id="stage-merge"/g)).toHaveLength(1);
+    expect(row(h, "War Room")).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
+    const empty = renderToStaticMarkup(<ProjectRows rows={groupByProject([])} prs={repoPrs([])} now={NOW} truncated={false} />);
+    expect(empty.match(/id="stage-merge"/g)).toHaveLength(1);
+    expect(empty).toMatch(/<span id="stage-merge"[^>]*>Merge<\/span>/);
+  });
 });

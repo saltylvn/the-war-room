@@ -64,19 +64,55 @@ export function agentStatus(missions: Mission[], activity: ActivityItem[], now: 
   };
 }
 
-/** One-line label for a roster chip, e.g. "on mission SLTY-24" or "planned SLTY-29, SLTY-30". */
-export function describeActivity(a: AgentActivity): string {
-  switch (a.kind) {
-    case "idle":
-      return "idle";
-    case "on_mission":
-      return `on mission ${a.missions.join(", ")}`;
-    case "reviewing":
-      return `reviewing ${a.missions.join(", ")}`;
-    case "planned":
-      return `planned ${a.missions.join(", ")}`;
-  }
+/** An agent card's live line: the newest ticket (with its repo while working), how many more, or idle. */
+export type LiveStatus =
+  | { kind: "idle" }
+  | { kind: "on" | "reviewing" | "planned"; ticket: string; repo: string | null; more: number };
+
+const VERB = { on_mission: "on", reviewing: "reviewing", planned: "planned" } as const;
+
+/** `repoOfTicket` maps a ticket id to its repo's short name (OPS-78 project map), or null. */
+export function liveStatus(a: AgentActivity, repoOfTicket: (id: string) => string | null): LiveStatus {
+  if (a.kind === "idle") return a;
+  const [ticket, ...rest] = a.missions;
+  if (ticket === undefined) return { kind: "idle" };
+  // Planned work has no repo yet worth showing: the line stays short ("planned OPS-76 +3").
+  const repo = a.kind === "planned" ? null : repoOfTicket(ticket);
+  return { kind: VERB[a.kind], ticket, repo, more: rest.length };
 }
+
+/** The live line as text, e.g. "on OPS-56 · war-room", "planned OPS-76 +3" or "idle". */
+export function liveLine(a: AgentActivity, repoOfTicket: (id: string) => string | null): string {
+  const l = liveStatus(a, repoOfTicket);
+  if (l.kind === "idle") return "idle";
+  return `${l.kind} ${l.ticket}${l.repo ? ` · ${l.repo}` : ""}${l.more > 0 ? ` +${l.more}` : ""}`;
+}
+
+/** The agent grid (factory.png), one card per agent in floor order. One source for the copy. */
+export interface AgentCard {
+  /** Agent key: names its colour (stage-color.ts). */
+  agent: string;
+  name: string;
+  /** Short role label, shown in mono caps. */
+  role: string;
+  /** What it does, in SDLC words. */
+  description: string;
+  /** What it never does (or, for the Commander, what only it does). */
+  boundary: string;
+  /** Where its live line comes from: a tracked call sign, the Commander queue, or not tracked. */
+  live: CallSign | "queue" | null;
+}
+
+export const AGENT_CARDS: readonly AgentCard[] = [
+  { agent: "Commander", name: "Commander", role: "Me · the human", description: "Brings ideas, approves tickets and releases each change.", boundary: "Approves and merges", live: "queue" },
+  { agent: "Overwatch", name: "Overwatch", role: "Chief of staff", description: "Dispatches the build loop every 20 minutes and reports status.", boundary: "Never writes code or merges", live: "Overwatch" },
+  { agent: "Planner", name: "Planner", role: "Architect", description: "Turns an idea into requirements, a design doc and tickets.", boundary: "Never starts work on its own", live: "Planner" },
+  { agent: "Recon", name: "Recon", role: "Scout", description: "Researches open questions and audits tools before adoption.", boundary: "Never installs anything", live: "Recon" },
+  { agent: "Breacher", name: "Breacher", role: "Builder", description: "Implements one ticket test-first and opens the pull request.", boundary: "Never touches main", live: "Breacher" },
+  { agent: "Teams", name: "Teams", role: "Subagents · Alpha, Bravo", description: "Run parallel subtasks and review checks.", boundary: "Gone when the task ends", live: null },
+  { agent: "Sentinel", name: "Sentinel", role: "Inspector", description: "Tests and code-reviews each pull request against its criteria.", boundary: "Never edits what it reviews", live: "Sentinel" },
+  { agent: "Operators", name: "Operators", role: "Product agents", description: "Run inside the products the Factory ships, after release.", boundary: "Only use their app's tools", live: null },
+];
 
 /** Who works in each build-loop stage, in the order shown (design doc "Build loop" table). */
 export interface LoopAgent {

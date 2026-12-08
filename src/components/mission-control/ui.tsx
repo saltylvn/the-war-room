@@ -44,7 +44,7 @@ export function Badge({ tone, children }: { tone: Tone; children: React.ReactNod
 /** A link the keyboard can reach, with the 2px focus ring from globals.css. */
 export const linkClass = "text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
 
-const SWATCH: Record<AgentColor, string> = {
+export const SWATCH: Record<AgentColor, string> = {
   green: "bg-green",
   ink: "bg-ink",
   yellow: "bg-yellow",

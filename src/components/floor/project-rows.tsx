@@ -130,15 +130,18 @@ export function ProjectRows({ rows, prs, now, truncated }: Props) {
   const isQuiet = (r: FloorRow) => r.quiet && !hasOpenPrs(r);
   const active = rows.filter((r) => !isQuiet(r));
   const quiet = rows.filter(isQuiet);
-  // #stage-merge (header and build-loop links) lands on the first Merge cell with tickets.
-  const anchorRow = active.find((r) => r.cells.decide.length > 0);
+  // #stage-merge (header, build-loop and Commander-card links) lands on the first Merge cell with
+  // tickets; with none waiting, the first row's Merge cell; with no active rows, the Merge column header.
+  const anchorRow = active.find((r) => r.cells.decide.length > 0) ?? active[0];
   const draw = (r: FloorRow) => <ProjectRow key={r.project} row={r} prs={prsOf(r)} now={now} anchor={r === anchorRow} />;
 
   return (
     <>
       {!(prs instanceof Map) && <Notice source="GitHub" reason={prs.unavailable} />}
       <div aria-hidden="true" className={`hidden px-3 pb-2 font-mono text-xs uppercase text-ink-2 ${GRID}`}>
-        {FLOOR_STAGES.map((s) => <span key={s} className="px-2">{STAGE_LABELS[s]}</span>)}
+        {FLOOR_STAGES.map((s) => (
+          <span key={s} id={anchorRow === undefined && s === "decide" ? "stage-merge" : undefined} className="scroll-mt-4 px-2">{STAGE_LABELS[s]}</span>
+        ))}
       </div>
       <div className="space-y-3">{active.map(draw)}</div>
       {quiet.length > 0 && (
