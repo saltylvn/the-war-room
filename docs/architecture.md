@@ -36,7 +36,7 @@ Linear / GitHub ──fetch──▶ adapter ──Zod schema.safeParse──▶
 - **One adapter per external system**: all Linear access goes through `src/adapters/linear/`, all GitHub access through `src/adapters/github/`. A new system gets a new folder.
 - **Domain is pure**: no `fetch`, no React, no `next/*`, no env, no clock reads hidden inside (pass `now`).
 - **Failures surface as `unavailable`**: never a thrown page, never a silently empty panel.
-- **Read-only, with one exception**: the only write the War Room makes is the Factory settings doc (Linear, format in `~/Builder/playbook/patterns/modes.md`), through `src/adapters/linear/settings-adapter.ts` with its own key (`LINEAR_SETTINGS_KEY`) and an audit comment. Nothing else writes.
+- **Read-only, with one exception**: the only write the War Room makes is the Factory settings doc (Linear, format in `~/Builder/playbook/patterns/modes.md`), through `src/adapters/linear/settings-adapter.ts` with its own key (`LINEAR_SETTINGS_KEY`) and an audit comment. The Setup panel calls it from the one Server Action, `app/actions.ts` → `src/data/setup.ts`; without the key the panel is read-only. Nothing else writes (`src/one-write.test.ts`).
 - **Colours** go through `src/components/mission-control/palette.ts` (`src/components/palette.test.ts`).
 
 ## Adding a panel (worked example: run metrics)
