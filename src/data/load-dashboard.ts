@@ -6,6 +6,7 @@ import { GitHubAdapter, GitHubError, type MergedCount, type MergedHistory, type 
 import { type FactorySettings, heldRepos } from "@/src/adapters/linear/factory-settings";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
 import { fixtureFlags } from "@/src/config/env";
+import type { DispatchLog } from "@/src/domain/run-metrics";
 import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
 export type Source<T> = { status: "ok"; data: T } | { status: "unavailable"; reason: string };
@@ -20,6 +21,8 @@ export interface DashboardData {
   held: Source<readonly string[]>;
   /** Merged PR history across watched repos (Payoff panel). */
   history: Source<MergedHistory>;
+  /** Dispatch log for the run metrics panel; its own loader (load-run-metrics.ts). */
+  runs?: Source<DispatchLog>;
   fetchedAt: string;
 }
 
