@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MergedPr } from "@/src/adapters/github/github-adapter";
-import { classify, payoff, reworked, sizeBucket, ticketNumber, ticketStarts } from "./payoff";
+import { classify, payoff, reworked, sizeBucket, ticketNumber, ticketStarts, type MergedPr } from "./payoff";
 
 const NOW = new Date("2026-12-08T12:00:00.000Z");
 const H = 3_600_000;
