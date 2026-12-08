@@ -44,6 +44,13 @@ describe("RunMetricsPanel", () => {
     expect(html).not.toContain("unreadable");
   });
 
+  it("says when Linear had more runs than one page (totals may be low), with or without rows", () => {
+    const run = { at: "2026-12-05T09:00:00Z", items: [{ agent: "recon", action: "intel", ok: true, metrics: null }] };
+    expect(render({ status: "ok", data: log({ truncated: true, runs: [run] }) })).toContain("More runs than one page: totals may be low.");
+    expect(render({ status: "ok", data: log({ truncated: true }) })).toContain("more runs than one page: totals may be low");
+    expect(render({ status: "ok", data: log({ runs: [run] }) })).not.toMatch(/more runs than one page/i);
+  });
+
   it("shows a notice when the log can't be read, and nothing when not loaded", () => {
     expect(render({ status: "unavailable", reason: "rate limited" })).toContain("Linear unavailable: rate limited");
     expect(render(undefined)).toBe("");
