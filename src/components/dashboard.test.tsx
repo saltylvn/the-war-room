@@ -32,6 +32,7 @@ const data: DashboardData = {
       { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },
     ],
   },
+  merged: { status: "ok", data: { status: "ok", total: 44 } },
 };
 
 const render = (d: DashboardData) => renderToStaticMarkup(<Dashboard data={d} now={NOW} />);
@@ -155,6 +156,12 @@ describe("Dashboard: project rows", () => {
     const agents = /aria-labelledby="agents"[\s\S]*?<\/ul>/.exec(html)![0];
     expect(agents).toMatch(/data-card="Breacher"[\s\S]*?data-live[^>]*>on <a[^>]*>SLTY-25<\/a> · war-room/);
     expect(agents).toMatch(/<a href="#stage-merge"[^>]*>2 waiting<\/a>/);
+  });
+
+  it("the page ends with the footer: merged PRs and the operating rules", () => {
+    expect(html.indexOf("<footer")).toBeGreaterThan(html.indexOf('aria-labelledby="activity"'));
+    expect(html).toMatch(/<dd[^>]*>44<\/dd><dt[^>]*>PRs merged<\/dt>/);
+    expect(html).toMatch(/aria-label="Operating rules"/);
   });
 
   it("activity is folded in a closed <details>", () => {

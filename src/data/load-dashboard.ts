@@ -1,7 +1,7 @@
 // Loads everything the page shows, one source at a time: a failing source becomes an
 // inline notice, never a broken page. Cached in memory for 30s to spare the APIs.
 import "server-only";
-import { GitHubAdapter, GitHubError, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import { GitHubAdapter, GitHubError, type MergedCount, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
 import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
@@ -10,6 +10,8 @@ export type Source<T> = { status: "ok"; data: T } | { status: "unavailable"; rea
 export interface DashboardData {
   linear: Source<LinearDashboard>;
   github: Source<RepoPullRequests[]>;
+  /** Merged PRs across watched repos (footer). */
+  merged: Source<MergedCount>;
   fetchedAt: string;
 }
 
@@ -29,12 +31,13 @@ export function reasonOf(e: unknown): string {
 interface LoaderDeps {
   linear: () => Promise<LinearDashboard>;
   github: () => Promise<RepoPullRequests[]>;
+  merged: () => Promise<MergedCount>;
   now?: () => number;
   ttlMs?: number;
   log?: (line: string) => void;
 }
 
-export function createLoader({ linear, github, now = Date.now, ttlMs = 30_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
+export function createLoader({ linear, github, merged, now = Date.now, ttlMs = 30_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
   async function settle<T>(name: string, fn: () => Promise<T>): Promise<Source<T>> {
     try {
       return { status: "ok", data: await fn() };
@@ -48,9 +51,10 @@ export function createLoader({ linear, github, now = Date.now, ttlMs = 30_000, l
   return function load(): Promise<DashboardData> {
     const t = now();
     if (cached && t - cached.at < ttlMs) return cached.data;
-    const data = Promise.all([settle("linear", linear), settle("github", github)]).then(([l, g]) => ({
+    const data = Promise.all([settle("linear", linear), settle("github", github), settle("merged", merged)]).then(([l, g, m]) => ({
       linear: l,
       github: g,
+      merged: m,
       fetchedAt: new Date(t).toISOString(),
     }));
     cached = { at: t, data };
@@ -64,5 +68,6 @@ export const loadDashboard = createLoader(
     : {
         linear: () => new LinearAdapter().getDashboard(),
         github: () => new GitHubAdapter().getOpenPullRequests(),
+        merged: () => new GitHubAdapter().getMergedCount(),
       },
 );

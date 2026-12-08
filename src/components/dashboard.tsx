@@ -3,8 +3,8 @@
 // so Linear and GitHub content is always plain text.
 //
 // Layout. DOM order is the mobile and keyboard order: header, build loop, project rows (the
-// factory floor: tickets by project × stage, each repo with its PRs and CI), agent cards, then
-// Activity folded in a <details>.
+// factory floor: tickets by project × stage, each repo with its PRs and CI), agent cards,
+// Activity folded in a <details>, then the footer (merged PRs, rules).
 import { repoOf } from "@/src/config/projects";
 import type { DashboardData } from "@/src/data/load-dashboard";
 import { agentStatus } from "@/src/domain/agents";
@@ -13,6 +13,7 @@ import { buildLoop } from "@/src/domain/loop";
 import { headerCounts } from "@/src/domain/mission-control";
 import { prHealth, repoPrs } from "@/src/domain/pr-health";
 import { AgentCards } from "./floor/agent-cards";
+import { FloorFooter } from "./floor/footer";
 import { ProjectRows } from "./floor/project-rows";
 import { StageLoop } from "./floor/stage-loop";
 import { Activity } from "./mission-control/activity";
@@ -54,6 +55,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
             <div className="mt-3 text-sm">{linear ? <Activity items={linear.activity} /> : linearDown()}</div>
           </details>
         </section>
+        <FloorFooter merged={data.merged} />
       </main>
     </>
   );
