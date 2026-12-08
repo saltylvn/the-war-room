@@ -67,7 +67,9 @@ export class GitHubError extends Error {
 /** A repo that can't be read (missing, or the token lacks access): reported, not dropped. */
 class RepoUnavailable extends Error {}
 
-/** At most the last 300 merged PRs per repo, 100 per page (about 1 GraphQL point a page). */
+/** At most the last 300 merged PRs per repo, 100 per page (about 1 GraphQL point a page).
+ * GraphQL can't order by merge time, so this is the 300 most recently *opened* merged PRs: the
+ * same set for the panel's 6-week window unless a PR stayed open for months. */
 const HISTORY_PAGES = 3;
 type MergedPage = z.infer<typeof mergedPage>["data"]["repository"]["pullRequests"];
 const HISTORY_QUERY = /* GraphQL */ `
@@ -170,10 +172,10 @@ export class GitHubAdapter {
         }
       }),
     );
-    return {
-      prs: perRepo.flatMap((prs) => prs ?? []),
-      unreadable: this.#repos.filter((_, i) => perRepo[i] === null),
-    };
+    const unreadable = this.#repos.filter((_, i) => perRepo[i] === null);
+    // Nothing readable is an outage, not an empty history: the panel must say GitHub is unavailable.
+    if (this.#repos.length > 0 && unreadable.length === this.#repos.length) throw new GitHubError("api", "no watched repo could be read");
+    return { prs: perRepo.flatMap((prs) => prs ?? []), unreadable };
   }
 
   async #history(repo: string): Promise<MergedPr[]> {

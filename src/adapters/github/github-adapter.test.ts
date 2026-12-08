@@ -259,6 +259,25 @@ describe("GitHubAdapter.getMergedHistory", () => {
     await expect(new GitHubAdapter({ token: TOKEN, fetch: denied, repos: ["saltylvn/war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "auth" });
   });
 
+  it("a 5xx on one repo is a partial result naming it; a 5xx on every repo is an API error (GitHub unavailable)", async () => {
+    const down = { status: 502, body: { message: "Bad Gateway" } };
+    const partial = graphql((v) => (v.name === "war-room" ? down : page([node(1)], false)));
+    expect(await new GitHubAdapter({ token: TOKEN, fetch: partial, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory()).toMatchObject({
+      unreadable: ["saltylvn/war-room"],
+      prs: [{ repo: "saltylvn/scope" }],
+    });
+    const all = graphql(() => down);
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: all, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory()).rejects.toMatchObject({ kind: "api" });
+  });
+
+  it("a failure on page 2 drops the whole repo, never keeps page 1 alone", async () => {
+    const fetchFn = graphql((v) =>
+      v.name === "war-room" && v.after === "100" ? { status: 500, body: {} } : v.name === "war-room" ? page([node(1)], true, "100") : page([node(2)], false),
+    );
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory();
+    expect(result).toEqual({ unreadable: ["saltylvn/war-room"], prs: [expect.objectContaining({ repo: "saltylvn/scope", number: 2 })] });
+  });
+
   it("a malformed page counts as that repo unreadable (as in getMergedCount), never half-read", async () => {
     const fetchFn = graphql((v) => (v.name === "war-room" ? page([{ number: "seven" }], false) : page([node(1)], false)));
     const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory();
