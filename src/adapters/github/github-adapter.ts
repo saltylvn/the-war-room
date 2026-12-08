@@ -3,7 +3,7 @@
 import "server-only";
 import type { z } from "zod";
 import { WATCHED_REPOS } from "@/src/config/repos";
-import { combinedStatus, pullRequests, searchCount, workflowRuns, type CommitStatus, type RunState, type WorkflowRun } from "./schema";
+import { combinedStatus, graphqlErrors, mergedPage, pullRequests, searchCount, workflowRuns, type CommitStatus, type RunState, type WorkflowRun } from "./schema";
 
 const API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
@@ -31,6 +31,27 @@ export type RepoPullRequests =
 /** Merged PRs across watched repos. Never a partial sum: if any repo can't be read, the failed repos are named instead. */
 export type MergedCount = { status: "ok"; total: number } | { status: "partial"; failed: string[] };
 
+/** One merged PR, as the Payoff panel needs it. */
+export interface MergedPr {
+  repo: string;
+  number: number;
+  title: string;
+  /** Head branch name: Factory PRs are saltylvn/ops-N-…. */
+  branch: string;
+  createdAt: string;
+  mergedAt: string;
+  /** Additions + deletions. */
+  changedLines: number;
+  /** Paths touched (first 100). */
+  files: string[];
+}
+
+/** Merged PR history across watched repos; repos that can't be read are named, not hidden. */
+export interface MergedHistory {
+  prs: MergedPr[];
+  unreadable: string[];
+}
+
 export type GitHubErrorKind = "auth" | "rate_limit" | "network" | "invalid_response" | "api";
 
 export class GitHubError extends Error {
@@ -45,6 +66,25 @@ export class GitHubError extends Error {
 
 /** A repo that can't be read (missing, or the token lacks access): reported, not dropped. */
 class RepoUnavailable extends Error {}
+
+/** At most the last 300 merged PRs per repo, 100 per page (about 1 GraphQL point a page).
+ * GraphQL can't order by merge time, so this is the 300 most recently *opened* merged PRs: the
+ * same set for the panel's 6-week window unless a PR stayed open for months. */
+const HISTORY_PAGES = 3;
+type MergedPage = z.infer<typeof mergedPage>["data"]["repository"]["pullRequests"];
+const HISTORY_QUERY = /* GraphQL */ `
+  query WarRoomMergedHistory($owner: String!, $name: String!, $after: String) {
+    repository(owner: $owner, name: $name) {
+      pullRequests(states: MERGED, first: 100, after: $after, orderBy: { field: CREATED_AT, direction: DESC }) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          number title headRefName createdAt mergedAt additions deletions
+          files(first: 100) { nodes { path } }
+        }
+      }
+    }
+  }
+`;
 
 const FAILED = /^(failure|timed_out|cancelled|action_required|startup_failure|stale)$/;
 
@@ -120,6 +160,60 @@ export class GitHubAdapter {
     return { status: "ok", total: counts.reduce<number>((n, c) => n + (c ?? 0), 0) };
   }
 
+  /** The last (up to) 300 merged PRs of each watched repo, paged. Auth, rate-limit and network errors fail the whole call. */
+  async getMergedHistory(): Promise<MergedHistory> {
+    const perRepo = await Promise.all(
+      this.#repos.map(async (repo) => {
+        try {
+          return await this.#history(repo);
+        } catch (e) {
+          if (e instanceof RepoUnavailable || (e instanceof GitHubError && (e.kind === "invalid_response" || e.kind === "api"))) return null;
+          throw e;
+        }
+      }),
+    );
+    const unreadable = this.#repos.filter((_, i) => perRepo[i] === null);
+    // Nothing readable is an outage, not an empty history: the panel must say GitHub is unavailable.
+    if (this.#repos.length > 0 && unreadable.length === this.#repos.length) throw new GitHubError("api", "no watched repo could be read");
+    return { prs: perRepo.flatMap((prs) => prs ?? []), unreadable };
+  }
+
+  async #history(repo: string): Promise<MergedPr[]> {
+    const [owner, name] = repo.split("/");
+    const prs: MergedPr[] = [];
+    let after: string | null = null;
+    for (let i = 0; i < HISTORY_PAGES; i++) {
+      const page: MergedPage = (await this.#graphql({ owner, name, after })).data.repository.pullRequests;
+      for (const n of page.nodes) {
+        prs.push({
+          repo,
+          number: n.number,
+          title: n.title,
+          branch: n.headRefName,
+          createdAt: n.createdAt,
+          mergedAt: n.mergedAt,
+          changedLines: n.additions + n.deletions,
+          files: n.files?.nodes.map((f) => f.path) ?? [],
+        });
+      }
+      if (!page.pageInfo.hasNextPage || !page.pageInfo.endCursor) break;
+      after = page.pageInfo.endCursor;
+    }
+    return prs;
+  }
+
+  async #graphql(variables: Record<string, unknown>): Promise<z.infer<typeof mergedPage>> {
+    const body = await this.#send("/graphql", { method: "POST", body: JSON.stringify({ query: HISTORY_QUERY, variables }) });
+    const errors = graphqlErrors.safeParse(body);
+    if (errors.success) {
+      const types = errors.data.errors.map((e) => e.type ?? "UNKNOWN");
+      if (types.includes("RATE_LIMITED")) throw new GitHubError("rate_limit", "GitHub rate limit reached");
+      if (types.some((t) => t === "NOT_FOUND" || t === "FORBIDDEN")) throw new RepoUnavailable(types.join(", "));
+      throw new GitHubError("api", `GraphQL error: ${types.join(", ")}`);
+    }
+    return this.#parse("/graphql", body, mergedPage);
+  }
+
   async #repo(repo: string): Promise<RepoPullRequests> {
     try {
       const prs = await this.#get(`/repos/${repo}/pulls?state=open&per_page=50`, pullRequests);
@@ -163,9 +257,15 @@ export class GitHubAdapter {
   }
 
   async #get<S extends z.ZodType>(path: string, schema: S): Promise<z.infer<S>> {
+    return this.#parse(path, await this.#send(path), schema);
+  }
+
+  /** One request: maps HTTP failures to typed errors and returns the JSON body, unvalidated. */
+  async #send(path: string, init: { method?: string; body?: string } = {}): Promise<unknown> {
     let res: Response;
     try {
       res = await this.#fetch(`${API}${path}`, {
+        ...init,
         headers: {
           accept: "application/vnd.github+json",
           authorization: `Bearer ${this.#token}`,
@@ -191,6 +291,10 @@ export class GitHubAdapter {
     } catch {
       throw new GitHubError("invalid_response", `response was not JSON for ${path}`);
     }
+    return body;
+  }
+
+  #parse<S extends z.ZodType>(path: string, body: unknown, schema: S): z.infer<S> {
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       const where = parsed.error.issues.slice(0, 3).map((i) => i.path.join(".") || "(root)").join(", ");

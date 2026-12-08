@@ -3,6 +3,7 @@
 // Used by the Playwright smoke test (npm run test:ui). Never on in a Vercel deployment.
 import "server-only";
 import { GitHubAdapter } from "@/src/adapters/github/github-adapter";
+import mergedHistory from "@/src/adapters/github/__fixtures__/merged-history.json";
 import pulls from "@/src/adapters/github/__fixtures__/pulls.json";
 import runsPass from "@/src/adapters/github/__fixtures__/runs-pass.json";
 import statusEmpty from "@/src/adapters/github/__fixtures__/status-empty.json";
@@ -31,6 +32,12 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     if (path.endsWith("/pulls")) return json(path === `/repos/${FIXTURE_REPO}/pulls` ? pulls : []);
     if (path.endsWith("/actions/runs")) return json(runsPass);
     if (/\/commits\/[^/]+\/status$/.test(path)) return json(statusEmpty);
+    // Merged-PR history (GraphQL): the war-room page; every other repo has none.
+    if (path === "/graphql") {
+      const { variables } = JSON.parse(String(init?.body)) as { variables: { owner: string; name: string } };
+      const empty = { data: { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } } };
+      return json(`${variables.owner}/${variables.name}` === FIXTURE_REPO ? mergedHistory : empty);
+    }
     // Merged-PR search: 3 per repo, so the footer shows a stable fixture total.
     if (path === "/search/issues") return json({ total_count: 3, incomplete_results: false, items: [] });
   }
@@ -43,5 +50,6 @@ export function fixtureSources() {
     github: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getOpenPullRequests(),
     merged: (skip: readonly string[]) => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedCount(skip),
     settings: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getFactorySettings(),
+    history: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedHistory(),
   };
 }

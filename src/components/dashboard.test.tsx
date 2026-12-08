@@ -34,6 +34,7 @@ const data: DashboardData = {
     ],
   },
   merged: { status: "ok", data: { status: "ok", total: 44 } },
+  history: { status: "ok", data: { prs: [], unreadable: [] } },
   held: { status: "ok", data: [] },
 };
 

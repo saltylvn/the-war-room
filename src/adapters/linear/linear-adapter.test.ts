@@ -35,9 +35,10 @@ describe("LinearAdapter.getDashboard", () => {
       agent: "Breacher",
       assignee: "Tyler",
       updatedAt: "2026-12-05T00:16:30.465Z",
+      startedAt: "2026-12-05T00:10:00.000Z",
       url: "https://linear.app/saltylvn/issue/SLTY-22",
     });
-    expect(result.missions[1]).toMatchObject({ project: null, projectUrl: null, assignee: null, agent: null });
+    expect(result.missions[1]).toMatchObject({ startedAt: null, project: null, projectUrl: null, assignee: null, agent: null });
 
     expect(result.activity[0]).toEqual({
       issue: "SLTY-22",

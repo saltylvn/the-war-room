@@ -32,3 +32,29 @@ export type WorkflowRun = z.infer<typeof workflowRun>;
 /** What ciState needs from a run. */
 export type RunState = Pick<WorkflowRun, "status" | "conclusion">;
 export type CommitStatus = z.infer<typeof commitStatus>;
+
+// Merged-PR history (Payoff panel) over GraphQL: one query returns size and files for 100 PRs,
+// where REST would need two calls per PR.
+const mergedPrNode = z.object({
+  number: z.number().int(),
+  title: z.string(),
+  headRefName: z.string(),
+  createdAt: z.iso.datetime(),
+  mergedAt: z.iso.datetime(),
+  additions: z.number().int().nonnegative(),
+  deletions: z.number().int().nonnegative(),
+  /** Null on very large PRs; only the first 100 files are read. */
+  files: z.object({ nodes: z.array(z.object({ path: z.string() })) }).nullable(),
+});
+export const mergedPage = z.object({
+  data: z.object({
+    repository: z.object({
+      pullRequests: z.object({
+        pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+        nodes: z.array(mergedPrNode),
+      }),
+    }),
+  }),
+});
+/** GraphQL answers 200 with an errors array; only the type is read (messages can echo input). */
+export const graphqlErrors = z.object({ errors: z.array(z.object({ type: z.string().optional() })).min(1) });

@@ -35,6 +35,14 @@ describe("fixtureSources", () => {
     expect(others.length).toBeGreaterThan(0);
     for (const r of others) expect(r).toEqual({ repo: r.repo, status: "ok", pullRequests: [] });
   });
+
+  it("reads merged history through the real adapter: 6 Factory and 6 before PRs on war-room", async () => {
+    const { prs, unreadable } = await fixtureSources().history();
+    expect(unreadable).toEqual([]);
+    expect(prs.every((p) => p.repo === "saltylvn/war-room")).toBe(true);
+    expect(prs.filter((p) => p.branch.startsWith("saltylvn/ops-"))).toHaveLength(6);
+    expect(prs).toHaveLength(12);
+  });
 });
 
 describe("fixtureSources: Factory settings", () => {
