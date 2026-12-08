@@ -3,6 +3,7 @@
 import "server-only";
 import { GitHubAdapter, GitHubError, type MergedCount, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
+import type { DispatchLog } from "@/src/domain/run-metrics";
 import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
 export type Source<T> = { status: "ok"; data: T } | { status: "unavailable"; reason: string };
@@ -12,6 +13,8 @@ export interface DashboardData {
   github: Source<RepoPullRequests[]>;
   /** Merged PRs across watched repos (footer). */
   merged: Source<MergedCount>;
+  /** Dispatch log for the run metrics panel; its own loader (load-run-metrics.ts). */
+  runs?: Source<DispatchLog>;
   fetchedAt: string;
 }
 
