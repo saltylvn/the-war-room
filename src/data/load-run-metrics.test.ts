@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { LinearError } from "@/src/adapters/linear/linear-adapter";
-import type { DispatchLog } from "@/src/domain/run-metrics";
+import { runMetrics, type DispatchLog } from "@/src/domain/run-metrics";
 import { createRunsLoader, fixtureRuns } from "./load-run-metrics";
 
 const log: DispatchLog = { runs: [], unreadable: 0, truncated: false };
@@ -26,5 +26,12 @@ describe("createRunsLoader", () => {
   it("fixture mode reads the committed fixture through the real adapter", async () => {
     const data = await fixtureRuns();
     expect(data.unreadable).toBe(3);
+  });
+
+  it("fixture runs are dated relative to now, so fixture mode never goes empty with time", async () => {
+    const later = new Date("2027-03-01T12:00:00.000Z");
+    const data = await fixtureRuns(later);
+    expect(data.runs.every((r) => r.at.startsWith("2027-03-01"))).toBe(true);
+    expect(runMetrics(data.runs, later).map((r) => r.agent)).toEqual(["breacher", "sentinel", "team-alpha"]);
   });
 });
