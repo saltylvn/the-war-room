@@ -28,6 +28,12 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await page.keyboard.press("Enter");
   await expect(page.getByRole("list", { name: "Projects on hold" })).toContainText("benchmark");
   await expect(page.getByText(/quiet project/)).toHaveCount(0);
+  // Setup: fixture mode has no write key, so the panel is read-only; benchmark is on hold.
+  const setup = page.getByRole("region", { name: "Setup · mode and repos" });
+  await expect(setup.getByText("settings are read-only")).toBeVisible();
+  await expect(setup.getByRole("radio", { name: /Guarded Human in the loop/ })).toBeChecked();
+  await expect(setup.getByText(/\/ 6 mode cap/)).toBeVisible();
+  await expect(setup.getByRole("group", { name: "benchmark" }).getByRole("radio", { name: "On hold" })).toBeChecked();
   // Fixture data, not the "unavailable" notice: the loop lists its six stages.
   await expect(page.getByRole("list", { name: "Build loop" }).locator("> li")).toHaveCount(6);
   await expect(page.getByText(/unavailable/)).toHaveCount(0);
