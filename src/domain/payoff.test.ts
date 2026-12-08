@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, payoff, reworked, sizeBucket, ticketNumber, type MergedPr } from "./payoff";
+import { classify, payoff, reworked, sizeBucket, ticketNumber, ticketStarts, type MergedPr } from "./payoff";
 
 const NOW = new Date("2026-12-08T12:00:00.000Z");
 const H = 3_600_000;
@@ -234,5 +234,14 @@ describe("payoff", () => {
     expect(weekly[5]).toEqual({ start: at(24 * 7), factory: { merged: 2, medianOpenToMergeH: 3 }, before: { merged: 0, medianOpenToMergeH: null } });
     expect(weekly[4]?.before).toEqual({ merged: 1, medianOpenToMergeH: 10 });
     expect(weekly.reduce((n, w) => n + w.before.merged, 0)).toBe(1);
+  });
+});
+
+describe("ticketStarts", () => {
+  it("maps ticket numbers to Linear start times, skipping tickets never started", () => {
+    const m = (id: string, startedAt: string | null) => ({ id, startedAt });
+    expect(ticketStarts([m("OPS-7", "2026-12-01T00:00:00.000Z"), m("SLTY-9", null), m("weird", "2026-12-01T00:00:00.000Z")])).toEqual(
+      new Map([[7, "2026-12-01T00:00:00.000Z"]]),
+    );
   });
 });
