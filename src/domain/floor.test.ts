@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PROJECTS } from "@/src/config/projects";
-import { floorCounts, FLOOR_STAGES, groupByProject, UNASSIGNED, type FloorRow } from "./floor";
+import { floorCounts, FLOOR_STAGES, groupByProject, splitByHold, UNASSIGNED, type FloorRow } from "./floor";
 import { buildLoop, type LoopLane } from "./loop";
 import { BACKLOG, DONE, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, TODO } from "./__fixtures__/builders";
 
@@ -135,5 +135,52 @@ describe("row url", () => {
     const rows = groupByProject(lanesOf(mission("SLTY-1", IN_PROGRESS, { projectUrl: "https://linear.app/saltylvn/project/wr" })));
     expect(row(rows, "War Room").url).toBe("https://linear.app/saltylvn/project/wr");
     expect(row(rows, "atlas").url).toBeNull();
+  });
+});
+
+describe("projects on hold", () => {
+  const lanes = lanesOf(
+    mission("SLTY-1", IN_PROGRESS, { project: "scope" }),
+    mission("SLTY-2", NEEDS_COMMANDER, { project: "scope" }),
+    mission("SLTY-3", TODO, { project: "frisco" }),
+    mission("SLTY-4", IN_PROGRESS, { project: null }),
+  );
+  const held = { status: "ok" as const, data: ["saltylvn/scope", "saltylvn/benchmark"] };
+
+  it("marks rows whose repo is on hold, and every other row active (Unassigned too)", () => {
+    const rows = groupByProject(lanes, held);
+    expect(row(rows, "scope").hold).toBe("held");
+    expect(row(rows, "benchmark").hold).toBe("held");
+    expect(row(rows, "frisco").hold).toBe("active");
+    expect(row(rows, UNASSIGNED).hold).toBe("active");
+  });
+
+  it("defaults to no holds", () => {
+    expect(groupByProject(lanes).every((r) => r.hold === "active")).toBe(true);
+  });
+
+  it("unreadable settings: every row is unknown (shown as active), none is held", () => {
+    const rows = groupByProject(lanes, { status: "unavailable", reason: "unexpected response" });
+    expect(rows.every((r) => r.hold === "unknown")).toBe(true);
+    expect(rows).toHaveLength(PROJECTS.length + 1);
+  });
+
+  it("splitByHold: held rows apart, the rest in order; unknown status counts as active and is flagged", () => {
+    const rows = groupByProject(lanes, held);
+    const split = splitByHold(rows);
+    expect(split.held.map((r) => r.project)).toEqual(["scope", "benchmark"]);
+    expect(split.active.map((r) => r.project)).toEqual(rows.filter((r) => r.hold === "active").map((r) => r.project));
+    expect(split.holdUnknown).toBe(false);
+    const down = splitByHold(groupByProject(lanes, { status: "unavailable", reason: "x" }));
+    expect(down).toMatchObject({ held: [], holdUnknown: true });
+    expect(down.active).toHaveLength(PROJECTS.length + 1);
+  });
+
+  it("leaves held rows out of the build-loop counts", () => {
+    const counts = floorCounts(groupByProject(lanes, held));
+    expect(counts.stages.build).toBe(1);
+    expect(counts.stages.green_light).toBe(1);
+    expect(counts.needsYou).toBe(0);
+    expect(floorCounts(groupByProject(lanes, { status: "unavailable", reason: "x" })).stages.build).toBe(2);
   });
 });

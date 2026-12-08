@@ -67,7 +67,9 @@ export class GitHubError extends Error {
 /** A repo that can't be read (missing, or the token lacks access): reported, not dropped. */
 class RepoUnavailable extends Error {}
 
-/** At most the last 300 merged PRs per repo, 100 per page (about 1 GraphQL point a page). */
+/** At most the last 300 merged PRs per repo, 100 per page (about 1 GraphQL point a page).
+ * GraphQL can't order by merge time, so this is the 300 most recently *opened* merged PRs: the
+ * same set for the panel's 6-week window unless a PR stayed open for months. */
 const HISTORY_PAGES = 3;
 type MergedPage = z.infer<typeof mergedPage>["data"]["repository"]["pullRequests"];
 const HISTORY_QUERY = /* GraphQL */ `
@@ -138,10 +140,12 @@ export class GitHubAdapter {
     return Promise.all(this.#repos.map((repo) => this.#repo(repo)));
   }
 
-  /** Merged PRs across watched repos: one search per repo. A repo that is unreadable or answers oddly is named, not counted. */
-  async getMergedCount(): Promise<MergedCount> {
+  /** Merged PRs across watched repos: one search per repo. A repo that is unreadable or answers oddly is named, not counted.
+   *  Repos in `skip` (projects on hold) are neither asked nor counted. */
+  async getMergedCount(skip: readonly string[] = []): Promise<MergedCount> {
+    const repos = this.#repos.filter((r) => !skip.includes(r));
     const counts = await Promise.all(
-      this.#repos.map(async (repo) => {
+      repos.map(async (repo) => {
         try {
           return (await this.#get(`/search/issues?q=repo:${repo}+is:pr+is:merged&per_page=1`, searchCount)).total_count;
         } catch (e) {
@@ -151,7 +155,7 @@ export class GitHubAdapter {
         }
       }),
     );
-    const failed = this.#repos.filter((_, i) => counts[i] === null);
+    const failed = repos.filter((_, i) => counts[i] === null);
     if (failed.length > 0) return { status: "partial", failed };
     return { status: "ok", total: counts.reduce<number>((n, c) => n + (c ?? 0), 0) };
   }
@@ -168,10 +172,10 @@ export class GitHubAdapter {
         }
       }),
     );
-    return {
-      prs: perRepo.flatMap((prs) => prs ?? []),
-      unreadable: this.#repos.filter((_, i) => perRepo[i] === null),
-    };
+    const unreadable = this.#repos.filter((_, i) => perRepo[i] === null);
+    // Nothing readable is an outage, not an empty history: the panel must say GitHub is unavailable.
+    if (this.#repos.length > 0 && unreadable.length === this.#repos.length) throw new GitHubError("api", "no watched repo could be read");
+    return { prs: perRepo.flatMap((prs) => prs ?? []), unreadable };
   }
 
   async #history(repo: string): Promise<MergedPr[]> {

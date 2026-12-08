@@ -1,8 +1,9 @@
 // Loads everything the page shows, one source at a time: a failing source becomes an
 // inline notice, never a broken page. Cached in memory for 30s to spare the APIs; merged PR
-// history (the Payoff panel, up to 24 GraphQL points a load) for 15 minutes.
+// history (the Payoff panel, up to 24 GraphQL points a load) for 15 minutes when complete.
 import "server-only";
 import { GitHubAdapter, GitHubError, type MergedCount, type MergedHistory, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import { type FactorySettings, heldRepos } from "@/src/adapters/linear/factory-settings";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
 import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
@@ -12,7 +13,10 @@ export interface DashboardData {
   linear: Source<LinearDashboard>;
   github: Source<RepoPullRequests[]>;
   /** Merged PRs across watched repos (footer). */
+  /** Merged PRs across watched repos not on hold (footer). */
   merged: Source<MergedCount>;
+  /** Repos on hold ("off" in the Factory settings doc), or why the doc couldn't be read. */
+  held: Source<readonly string[]>;
   /** Merged PR history across watched repos (Payoff panel). */
   history: Source<MergedHistory>;
   fetchedAt: string;
@@ -34,7 +38,9 @@ export function reasonOf(e: unknown): string {
 interface LoaderDeps {
   linear: () => Promise<LinearDashboard>;
   github: () => Promise<RepoPullRequests[]>;
-  merged: () => Promise<MergedCount>;
+  /** Merged count, leaving out the repos on hold. */
+  merged: (skip: readonly string[]) => Promise<MergedCount>;
+  settings: () => Promise<FactorySettings>;
   history: () => Promise<MergedHistory>;
   now?: () => number;
   ttlMs?: number;
@@ -43,7 +49,7 @@ interface LoaderDeps {
   log?: (line: string) => void;
 }
 
-export function createLoader({ linear, github, merged, history, now = Date.now, ttlMs = 30_000, historyTtlMs = 15 * 60_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
+export function createLoader({ linear, github, merged, settings, history, now = Date.now, ttlMs = 30_000, historyTtlMs = 15 * 60_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
   async function settle<T>(name: string, fn: () => Promise<T>): Promise<Source<T>> {
     try {
       return { status: "ok", data: await fn() };
@@ -57,8 +63,10 @@ export function createLoader({ linear, github, merged, history, now = Date.now, 
   function historySource(t: number): Promise<Source<MergedHistory>> {
     if (cachedHistory && t - cachedHistory.at < historyTtlMs) return cachedHistory.data;
     const data = settle("history", history).then((s) => {
-      // Never keep an outage for the long TTL: the next load asks GitHub again.
-      if (s.status === "unavailable" && cachedHistory?.data === data) cachedHistory = null;
+      // Only a complete history is kept for the long TTL. An outage or a repo that couldn't be
+      // read is asked again on the next load.
+      const incomplete = s.status === "unavailable" || s.data.unreadable.length > 0;
+      if (incomplete && cachedHistory?.data === data) cachedHistory = null;
       return s;
     });
     cachedHistory = { at: t, data };
@@ -69,11 +77,15 @@ export function createLoader({ linear, github, merged, history, now = Date.now, 
   return function load(): Promise<DashboardData> {
     const t = now();
     if (cached && t - cached.at < ttlMs) return cached.data;
-    const data = Promise.all([settle("linear", linear), settle("github", github), settle("merged", merged), historySource(t)]).then(([l, g, m, h]) => ({
+    // The merged count waits for the hold list; unreadable settings skip nothing (never hide a project).
+    const held = settle<readonly string[]>("settings", async () => heldRepos(await settings()));
+    const mergedCount = held.then((h) => settle("merged", () => merged(h.status === "ok" ? h.data : [])));
+    const data = Promise.all([settle("linear", linear), settle("github", github), mergedCount, held, historySource(t)]).then(([l, g, m, h, hist]) => ({
       linear: l,
       github: g,
       merged: m,
-      history: h,
+      held: h,
+      history: hist,
       fetchedAt: new Date(t).toISOString(),
     }));
     cached = { at: t, data };
@@ -87,7 +99,8 @@ export const loadDashboard = createLoader(
     : {
         linear: () => new LinearAdapter().getDashboard(),
         github: () => new GitHubAdapter().getOpenPullRequests(),
-        merged: () => new GitHubAdapter().getMergedCount(),
+        merged: (skip) => new GitHubAdapter().getMergedCount(skip),
+        settings: () => new LinearAdapter().getFactorySettings(),
         history: () => new GitHubAdapter().getMergedHistory(),
       },
 );
