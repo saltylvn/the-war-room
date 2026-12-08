@@ -175,3 +175,13 @@ export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string
     weekly,
   };
 }
+
+/** Linear start times by ticket number (OPS-N and SLTY-N share numbers), for tickets that started. */
+export function ticketStarts(missions: readonly { id: string; startedAt: string | null }[]): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const m of missions) {
+    const n = /^[A-Z]+-(\d+)$/.exec(m.id)?.[1];
+    if (n && m.startedAt) out.set(Number(n), m.startedAt);
+  }
+  return out;
+}

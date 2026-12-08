@@ -4,7 +4,7 @@
 //
 // Layout. DOM order is the mobile and keyboard order: header, build loop, project rows (the
 // factory floor: tickets by project × stage, each repo with its PRs and CI), agent cards,
-// Activity folded in a <details>, then the footer (merged PRs, rules).
+// Activity folded in a <details>, the Payoff panel (Factory vs before), then the footer (merged PRs, rules).
 import { repoOf } from "@/src/config/projects";
 import type { DashboardData } from "@/src/data/load-dashboard";
 import { agentStatus } from "@/src/domain/agents";
@@ -14,6 +14,7 @@ import { headerCounts } from "@/src/domain/mission-control";
 import { prHealth, repoPrs } from "@/src/domain/pr-health";
 import { AgentCards } from "./floor/agent-cards";
 import { FloorFooter } from "./floor/footer";
+import { PayoffPanel } from "./floor/payoff";
 import { ProjectRows } from "./floor/project-rows";
 import { RunMetricsPanel } from "./floor/run-metrics";
 import { StageLoop } from "./floor/stage-loop";
@@ -57,6 +58,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
             <div className="mt-3 text-sm">{linear ? <Activity items={linear.activity} /> : linearDown()}</div>
           </details>
         </section>
+        <Region id="payoff" title="Payoff · is the Factory faster?"><PayoffPanel history={data.history} linear={data.linear} now={now} /></Region>
         <FloorFooter merged={data.merged} />
       </main>
     </>

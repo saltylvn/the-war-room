@@ -31,3 +31,8 @@ export const SWATCH: Record<AgentColor, string> = {
   "red-tint": "bg-red-tint",
   neutral: "bg-line-strong",
 };
+
+/** Payoff bars: Factory work is Breacher's (blue, solid); before is neutral and hollow, so the
+ * two differ by shape as well as colour. Legend swatches match. */
+export const PAYOFF_BAR = { factory: "fill-blue", before: "fill-surface stroke-ink-3" } as const;
+export const PAYOFF_SWATCH = { factory: "bg-blue", before: "border border-ink-3 bg-surface" } as const;
