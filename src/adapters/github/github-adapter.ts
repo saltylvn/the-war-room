@@ -100,10 +100,12 @@ export class GitHubAdapter {
     return Promise.all(this.#repos.map((repo) => this.#repo(repo)));
   }
 
-  /** Merged PRs across watched repos: one search per repo. A repo that is unreadable or answers oddly is named, not counted. */
-  async getMergedCount(): Promise<MergedCount> {
+  /** Merged PRs across watched repos: one search per repo. A repo that is unreadable or answers oddly is named, not counted.
+   *  Repos in `skip` (projects on hold) are neither asked nor counted. */
+  async getMergedCount(skip: readonly string[] = []): Promise<MergedCount> {
+    const repos = this.#repos.filter((r) => !skip.includes(r));
     const counts = await Promise.all(
-      this.#repos.map(async (repo) => {
+      repos.map(async (repo) => {
         try {
           return (await this.#get(`/search/issues?q=repo:${repo}+is:pr+is:merged&per_page=1`, searchCount)).total_count;
         } catch (e) {
@@ -113,7 +115,7 @@ export class GitHubAdapter {
         }
       }),
     );
-    const failed = this.#repos.filter((_, i) => counts[i] === null);
+    const failed = repos.filter((_, i) => counts[i] === null);
     if (failed.length > 0) return { status: "partial", failed };
     return { status: "ok", total: counts.reduce<number>((n, c) => n + (c ?? 0), 0) };
   }
