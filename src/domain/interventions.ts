@@ -25,6 +25,11 @@ export const INTERVENTION_REASONS = [
 export type InterventionReason = (typeof INTERVENTION_REASONS)[number];
 /** `unexplained` is assigned only by the system (no reason found); it is a signal in itself. */
 export type ReasonOrUnexplained = InterventionReason | "unexplained";
+/**
+ * Where the reason came from. `commander` (a `[Commander] Reason:` line) and `suggested` (an agent's
+ * escalation line) are signed as, not verified: every agent posts under the Commander's one Linear
+ * account, so the UI must label them "signed as", never as proven (see `Intervention.reasonVerified`).
+ */
 export type ReasonFrom = "commander" | "suggested" | "default" | "none";
 
 export type InterventionTrigger =
@@ -47,6 +52,24 @@ export interface Intervention {
   mergedByUnknown: boolean;
   /** A commit counted as non-agent because its author is unknown, not because it is known to be a person's. */
   authorUnknown: boolean;
+  /** The PR's commits were not read (`commits: null`): there may be non-agent commits this list cannot show. */
+  commitsUnknown: boolean;
+  /**
+   * The ticket's Linear history or comments were cut (more than one page): a cut Express, escalation or
+   * reason line may be missing, so the trigger and reason are best effort ("history incomplete").
+   */
+  historyTruncated: boolean;
+  /** Always false for now: signatures are a convention, not authentication (see `ReasonFrom`). */
+  reasonVerified: false;
+}
+
+export interface InterventionLog {
+  /** Oldest first; same-time events in a fixed order (ticket, trigger, source). */
+  items: Intervention[];
+  /** Tickets whose history or comments were cut: their events carry `historyTruncated`. */
+  truncatedTickets: string[];
+  /** Factory PRs (`repo#number`) whose commits were not read: non-agent commits there are unknown, not zero. */
+  prsWithUnreadCommits: string[];
 }
 
 /** One commit on a Factory PR. `byAgent`: true = the agent App; false = anyone else; null = author unknown. */
@@ -58,7 +81,8 @@ export interface FactoryPrCommit {
 
 /**
  * The GitHub side, as narrow as this domain needs. OPS-132 (who merged and who committed on Factory
- * PRs) is the intended source; until then callers may pass `mergedByAgent: null` and no commits.
+ * PRs) is the intended source; until then callers pass `mergedByAgent: null` and `commits: null`.
+ * OPS-132: take commit times from the committer or push date, not the author date (authors can rewrite it).
  */
 export interface MergedFactoryPr {
   repo: string;
@@ -69,7 +93,8 @@ export interface MergedFactoryPr {
   mergedAt: string;
   /** true = the agent (auto-merge, not an intervention); false = a person; null = unknown (counted, flagged). */
   mergedByAgent: boolean | null;
-  commits: FactoryPrCommit[];
+  /** null = not read (shown as "commits unknown", never as zero non-agent commits). */
+  commits: FactoryPrCommit[] | null;
 }
 
 export interface InterventionsInput {
@@ -85,7 +110,7 @@ const EXPRESS_WINDOW_MS = 5 * MIN;
 const ESCALATION_WINDOW_MS = 15 * MIN;
 /** Non-agent commits on one PR within this span of the first are one event. */
 const COMMIT_GROUP_MS = 15 * MIN;
-/** A reason applies only within this long after its event. */
+/** A reason applies only within this long after its event (inclusive). */
 const REASON_WINDOW_MS = 7 * 24 * 60 * MIN;
 
 const NEEDS_COMMANDER = "Needs Commander";
@@ -97,6 +122,24 @@ const REASON_LINE = /^\[Commander\] Reason: ([a-z][a-z-]*)(?![a-z-])/;
 const isReason = (s: string | null): s is InterventionReason => s !== null && (INTERVENTION_REASONS as readonly string[]).includes(s);
 const ms = (iso: string) => Date.parse(iso);
 const byTime = <T extends { at: string }>(a: T, b: T) => ms(a.at) - ms(b.at);
+const TRIGGER_ORDER: readonly InterventionTrigger[] = ["needs-commander", "approved", "pr-merged", "non-agent-commit", "unsigned-comment", "reopened"];
+/** Time, then ticket, trigger and source: same-time events always come out in the same order. */
+const byEvent = (a: RawEvent, b: RawEvent) =>
+  byTime(a, b) ||
+  a.ticket.localeCompare(b.ticket) ||
+  TRIGGER_ORDER.indexOf(a.trigger) - TRIGGER_ORDER.indexOf(b.trigger) ||
+  a.sourceUrl.localeCompare(b.sourceUrl);
+/** The first row per key: an adapter page overlap or a repeated row never doubles an event. */
+function firstPer<T>(xs: readonly T[], key: (x: T) => string): T[] {
+  const seen = new Set<string>();
+  return xs.filter((x) => {
+    const k = key(x);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+const prKey = (pr: MergedFactoryPr) => `${pr.repo}#${pr.number}`;
 
 /** An event before its reason is resolved. */
 interface RawEvent {
@@ -108,6 +151,7 @@ interface RawEvent {
   fallback: InterventionReason | null;
   mergedByUnknown: boolean;
   authorUnknown: boolean;
+  commitsUnknown: boolean;
 }
 
 const raw = (e: Pick<RawEvent, "ticket" | "at" | "trigger" | "sourceUrl"> & Partial<RawEvent>): RawEvent => ({
@@ -115,6 +159,7 @@ const raw = (e: Pick<RawEvent, "ticket" | "at" | "trigger" | "sourceUrl"> & Part
   fallback: null,
   mergedByUnknown: false,
   authorUnknown: false,
+  commitsUnknown: false,
   ...e,
 });
 
@@ -168,10 +213,10 @@ function githubEvents(pr: MergedFactoryPr): RawEvent[] {
   const ticket = `OPS-${n}`;
   const events: RawEvent[] = [];
   if (pr.mergedByAgent !== true) {
-    events.push(raw({ ticket, at: pr.mergedAt, trigger: "pr-merged", sourceUrl: pr.url, fallback: "deliberate-approval", mergedByUnknown: pr.mergedByAgent === null }));
+    events.push(raw({ ticket, at: pr.mergedAt, trigger: "pr-merged", sourceUrl: pr.url, fallback: "deliberate-approval", mergedByUnknown: pr.mergedByAgent === null, commitsUnknown: pr.commits === null }));
   }
   let group: { start: number; event: RawEvent } | null = null;
-  for (const c of pr.commits.filter((x) => x.byAgent !== true).sort(byTime)) {
+  for (const c of (pr.commits ?? []).filter((x) => x.byAgent !== true).sort(byTime)) {
     if (group && ms(c.at) - group.start <= COMMIT_GROUP_MS) {
       if (c.byAgent === null) group.event.authorUnknown = true;
       continue;
@@ -183,27 +228,35 @@ function githubEvents(pr: MergedFactoryPr): RawEvent[] {
   return events;
 }
 
-/** The first valid `[Commander] Reason:` slug on the ticket in [from, until). Unknown slugs are skipped, never mapped. */
-function commanderReason(comments: readonly ActivityComment[], from: number, until: number): InterventionReason | null {
+/**
+ * The first valid `[Commander] Reason:` slug on the ticket at or after `from`, at most 7 days later
+ * (inclusive), before `next` (the ticket's next event) and not after `now`. Unknown slugs are skipped, never mapped.
+ */
+function commanderReason(comments: readonly ActivityComment[], from: number, next: number, now: number): InterventionReason | null {
   for (const c of [...comments].sort(byTime)) {
     const t = ms(c.at);
-    if (!c.signed || c.signer !== "Commander" || t < from || t >= until) continue;
+    if (!c.signed || c.signer !== "Commander" || t < from || t > from + REASON_WINDOW_MS || t >= next || t > now) continue;
     const slug = REASON_LINE.exec(c.firstLine)?.[1] ?? null;
     if (isReason(slug)) return slug;
   }
   return null;
 }
 
-/** Every Commander intervention in the activity and merged PRs, oldest first. Events after `now` are ignored. */
-export function interventions({ activity, merged, now }: InterventionsInput): Intervention[] {
+/**
+ * Every Commander intervention in the activity and merged PRs, oldest first. Events after `now` are
+ * ignored. Repeated tickets (by id) and PRs (by repo#number) count once (first row wins).
+ */
+export function interventions({ activity, merged, now }: InterventionsInput): InterventionLog {
   const nowMs = now.getTime();
-  const all = [...activity.flatMap(linearEvents), ...merged.flatMap(githubEvents)].filter((e) => ms(e.at) <= nowMs).sort(byTime);
-  const commentsOf = new Map(activity.map((tk) => [tk.id, tk.comments]));
+  const tickets = firstPer(activity, (tk) => tk.id);
+  const prs = firstPer(merged, prKey);
+  const all = [...tickets.flatMap(linearEvents), ...prs.flatMap(githubEvents)].filter((e) => ms(e.at) <= nowMs).sort(byEvent);
+  const commentsOf = new Map(tickets.map((tk) => [tk.id, tk.comments]));
+  const truncated = new Set(tickets.filter((tk) => tk.truncated).map((tk) => tk.id));
 
-  return all.map((e, i) => {
+  const items = all.map((e, i): Intervention => {
     const next = all.slice(i + 1).find((x) => x.ticket === e.ticket);
-    const until = Math.min(ms(e.at) + REASON_WINDOW_MS, next ? ms(next.at) : Number.POSITIVE_INFINITY, nowMs + 1);
-    const commander = commanderReason(commentsOf.get(e.ticket) ?? [], ms(e.at), until);
+    const commander = commanderReason(commentsOf.get(e.ticket) ?? [], ms(e.at), next ? ms(next.at) : Number.POSITIVE_INFINITY, nowMs);
     const [reason, reasonFrom]: [ReasonOrUnexplained, ReasonFrom] = commander
       ? [commander, "commander"]
       : isReason(e.suggested)
@@ -211,6 +264,23 @@ export function interventions({ activity, merged, now }: InterventionsInput): In
         : e.fallback
           ? [e.fallback, "default"]
           : ["unexplained", "none"];
-    return { ticket: e.ticket, at: e.at, trigger: e.trigger, reason, reasonFrom, sourceUrl: e.sourceUrl, mergedByUnknown: e.mergedByUnknown, authorUnknown: e.authorUnknown };
+    return {
+      ticket: e.ticket,
+      at: e.at,
+      trigger: e.trigger,
+      reason,
+      reasonFrom,
+      sourceUrl: e.sourceUrl,
+      mergedByUnknown: e.mergedByUnknown,
+      authorUnknown: e.authorUnknown,
+      commitsUnknown: e.commitsUnknown,
+      historyTruncated: truncated.has(e.ticket),
+      reasonVerified: false,
+    };
   });
+  return {
+    items,
+    truncatedTickets: [...truncated].sort(),
+    prsWithUnreadCommits: prs.filter((pr) => pr.commits === null && ticketNumber(pr.branch) !== null).map(prKey),
+  };
 }
