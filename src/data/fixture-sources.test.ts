@@ -36,3 +36,10 @@ describe("fixtureSources", () => {
     for (const r of others) expect(r).toEqual({ repo: r.repo, status: "ok", pullRequests: [] });
   });
 });
+
+describe("fixtureSources: Factory settings", () => {
+  it("reads the settings fixture through the real adapter: benchmark on hold", async () => {
+    const settings = await fixtureSources().settings();
+    expect(settings.repos["saltylvn/benchmark"]).toBe("off");
+  });
+});

@@ -1,9 +1,10 @@
 // Factory floor: one row per project (with its repo, open PRs and CI) × the six loop stages.
+// Projects on hold (Factory settings doc) fold into their own section with only their counts.
 // Desktop (lg): a six-column grid under one set of column headers. Mobile: each project stacks
 // its stages in order and hides the empty ones. Colour names agents only: the failing badge is
 // Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
 import type { CiState, PullRequestSummary } from "@/src/adapters/github/github-adapter";
-import { FLOOR_STAGES, type FloorRow, type FloorStage } from "@/src/domain/floor";
+import { FLOOR_STAGES, splitByHold, type FloorRow, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
 import type { RepoPrs } from "@/src/domain/pr-health";
@@ -113,6 +114,18 @@ function ProjectRow({ row, prs, now, anchor }: { row: FloorRow; prs: RepoPrs | u
   );
 }
 
+/** A held project: name, repo, and its open ticket and PR counts. No stage grid: it isn't moving. */
+function HeldRow({ row, prs }: { row: FloorRow; prs: RepoPrs | undefined }) {
+  return (
+    <li data-held={row.project} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+      <span className="font-medium text-ink">{row.project}</span>
+      {row.repo && <a href={`https://github.com/${row.repo}`} className={`font-mono text-xs ${linkClass}`}>{row.repo}</a>}
+      <span className="font-mono text-xs text-ink-2">{plural(row.total - row.cells.done.length, "open ticket")}</span>
+      <RepoStatus prs={prs} />
+    </li>
+  );
+}
+
 interface Props {
   rows: FloorRow[];
   /** PRs by repo, or why GitHub couldn't be read. */
@@ -129,8 +142,9 @@ export function ProjectRows({ rows, prs, now, truncated }: Props) {
     return p?.status === "ok" && p.open > 0;
   };
   const isQuiet = (r: FloorRow) => r.quiet && !hasOpenPrs(r);
-  const active = rows.filter((r) => !isQuiet(r));
-  const quiet = rows.filter(isQuiet);
+  const { active: moving, held, holdUnknown } = splitByHold(rows);
+  const active = moving.filter((r) => !isQuiet(r));
+  const quiet = moving.filter(isQuiet);
   // #stage-merge (header, build-loop and Commander-card links) lands on the first Merge cell with
   // tickets; with none waiting, the first row's Merge cell; with no active rows, the Merge column header.
   const anchorRow = active.find((r) => r.cells.decide.length > 0) ?? active[0];
@@ -139,6 +153,9 @@ export function ProjectRows({ rows, prs, now, truncated }: Props) {
   return (
     <>
       {!(prs instanceof Map) && <Notice source="GitHub" reason={prs.unavailable} />}
+      {holdUnknown && (
+        <p className="mb-2 text-xs text-ink-3">Hold status unavailable: showing every project as active.</p>
+      )}
       <div aria-hidden="true" className={`hidden px-3 pb-2 font-mono text-xs uppercase text-ink-2 ${GRID}`}>
         {FLOOR_STAGES.map((s) => (
           <span key={s} id={anchorRow === undefined && s === "decide" ? "stage-merge" : undefined} className="scroll-mt-4 px-2">{STAGE_LABELS[s]}</span>
@@ -149,6 +166,14 @@ export function ProjectRows({ rows, prs, now, truncated }: Props) {
         <details className="mt-3">
           <summary className="cursor-pointer rounded-lg px-1 py-2 text-ink-2">{plural(quiet.length, "quiet project")}</summary>
           <div className="mt-2 space-y-3">{quiet.map(draw)}</div>
+        </details>
+      )}
+      {held.length > 0 && (
+        <details data-section="on-hold" className="mt-3">
+          <summary className="cursor-pointer rounded-lg px-1 py-2 text-ink-2">Projects on hold ({held.length})</summary>
+          <ul aria-label="Projects on hold" className="mt-2 divide-y divide-line px-1 text-sm">
+            {held.map((r) => <HeldRow key={r.project} row={r} prs={prsOf(r)} />)}
+          </ul>
         </details>
       )}
       {truncated && <p className="mt-2 text-xs text-ink-3">Showing the 250 most recently updated tickets.</p>}
