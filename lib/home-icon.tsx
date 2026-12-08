@@ -1,0 +1,23 @@
+import { ImageResponse } from "next/og";
+import { logoSvg } from "./logo";
+
+/** Home-screen icon sizes: 180 for iOS (apple-touch-icon), 192 and 512 for the web app manifest. */
+export const HOME_ICON_SIZES = [180, 192, 512] as const;
+export type HomeIconSize = (typeof HOME_ICON_SIZES)[number];
+
+export function isHomeIconSize(n: number): n is HomeIconSize {
+  return (HOME_ICON_SIZES as readonly number[]).includes(n);
+}
+
+/**
+ * The Loop logo on a solid tile, as a square PNG. Drawn from logoSvg("apple"), the one logo source.
+ * The ring sits inside the maskable safe zone (outer radius 22.5 of 64 < 40%), so Android can crop it to any shape.
+ */
+export function homeIcon(size: HomeIconSize): ImageResponse {
+  const src = `data:image/svg+xml;base64,${Buffer.from(logoSvg("apple")).toString("base64")}`;
+  return new ImageResponse(
+    // eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img>, not next/image
+    <img src={src} width={size} height={size} alt="" />,
+    { width: size, height: size },
+  );
+}
