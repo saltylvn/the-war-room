@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { webManifest, MANIFEST_PATH } from "./manifest";
-import { homeIcon } from "./home-icon";
+import { homeIcon, homeIconSource } from "./home-icon";
+import { logoSvg } from "./logo";
 import { THEMES } from "./tokens";
 import { GET as manifestRoute } from "@/app/manifest.webmanifest/route";
 import { GET as iconRoute } from "@/app/home-icon/[size]/route";
@@ -51,6 +52,11 @@ describe("home-screen icon", () => {
   it("the iOS apple-touch-icon is a 180px PNG from the same helper", async () => {
     expect(await pngSize(homeIcon(180))).toEqual([180, 180]);
     expect(readFileSync(new URL("../app/apple-icon.tsx", import.meta.url), "utf8")).toContain("homeIcon(180)");
+  });
+
+  it("every home-screen icon draws logoSvg(\"apple\"), the one logo source", () => {
+    expect(Buffer.from(homeIconSource().replace("data:image/svg+xml;base64,", ""), "base64").toString()).toBe(logoSvg("apple"));
+    expect(readFileSync(new URL("./home-icon.tsx", import.meta.url), "utf8")).toMatch(/const src = homeIconSource\(\);/);
   });
 
   it("the layout links the manifest with credentials, so Vercel protection lets the icon load", () => {
