@@ -1,0 +1,121 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import { groupByProject } from "@/src/domain/floor";
+import { buildLoop } from "@/src/domain/loop";
+import { repoPrs } from "@/src/domain/pr-health";
+import { BACKLOG, DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr } from "@/src/domain/__fixtures__/builders";
+import { ProjectRows } from "./project-rows";
+
+const missions = [
+  mission("OPS-1", IN_PROGRESS, { agent: "Breacher", project: "War Room" }),
+  mission("OPS-2", NEEDS_COMMANDER, { project: "War Room", title: "Pick a palette" }),
+  mission("OPS-3", IN_REVIEW, { agent: "Sentinel", project: "Factory", projectUrl: "https://linear.app/saltylvn/project/factory" }),
+  ...Array.from({ length: 7 }, (_, i) => mission(`OPS-1${i}`, BACKLOG, { project: "Factory", projectUrl: "https://linear.app/saltylvn/project/factory", updatedAt: hoursAgo(i + 1) })),
+  mission("OPS-30", DONE, { project: "scope", updatedAt: hoursAgo(3) }),
+  mission("OPS-40", IN_PROGRESS, { project: null }),
+];
+const activity = [{ issue: "OPS-3", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(1) }];
+const github: RepoPullRequests[] = [
+  { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 6, "pass"), pr("saltylvn/war-room", 7, "FAIL")] },
+  { repo: "saltylvn/factory", status: "ok", pullRequests: [pr("saltylvn/factory", 30, "pending")] },
+  { repo: "saltylvn/frisco", status: "ok", pullRequests: [pr("saltylvn/frisco", 2, "pass")] },
+  { repo: "saltylvn/benchmark", status: "unavailable", reason: "HTTP 404" },
+];
+
+const rows = groupByProject(buildLoop(missions, activity, NOW));
+const render = (prs: ReturnType<typeof repoPrs> | { unavailable: string } = repoPrs(github), truncated = false) =>
+  renderToStaticMarkup(<ProjectRows rows={rows} prs={prs} now={NOW} truncated={truncated} />);
+const html = render();
+
+/** A project row: its section, by the project name in data-project. */
+const row = (h: string, project: string) => {
+  const m = new RegExp(`<section[^>]*data-project="${project}"[^>]*>([\\s\\S]*?)</section>`).exec(h);
+  if (!m) throw new Error(`no row ${project}`);
+  return m[1]!;
+};
+/** One stage cell inside a row. */
+const cell = (r: string, stage: string) => {
+  const m = new RegExp(`<div[^>]*data-stage="${stage}"[^>]*>([\\s\\S]*?)(?=<div[^>]*data-stage=|</div></div>)`).exec(r);
+  if (!m) throw new Error(`no cell ${stage}`);
+  return m[0];
+};
+const rowOrder = (h: string) => [...h.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1]);
+const quiet = (h: string) => /<details[\s\S]*<\/details>/.exec(h)?.[0] ?? "";
+
+describe("ProjectRows", () => {
+  it("draws busy projects first, then the rest, Unassigned last among active rows", () => {
+    const active = rowOrder(html.replace(quiet(html), ""));
+    expect(active).toEqual(["Factory", "War Room", "frisco", "Unassigned"]);
+  });
+
+  it("labels each row by its project name", () => {
+    expect(html).toMatch(/<section[^>]*aria-labelledby="project-war-room"[^>]*data-project="War Room"/);
+    expect(row(html, "War Room")).toMatch(/<h3[^>]*id="project-war-room"[^>]*>War Room<\/h3>/);
+  });
+
+  it("links the repo to GitHub in the row header", () => {
+    expect(row(html, "War Room")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/war-room"[^>]*>saltylvn\/war-room<\/a>/);
+    expect(row(html, "Unassigned")).not.toContain("github.com");
+  });
+
+  it("counts open PRs per repo and lists them under the row", () => {
+    const wr = row(html, "War Room");
+    expect(wr).toContain("2 open PRs");
+    expect(wr).toMatch(/aria-label="Pull requests for saltylvn\/war-room"/);
+    expect(wr).toMatch(/war-room#7[\s\S]*war-room#6/);
+    expect(row(html, "Factory")).toContain("1 open PR<");
+  });
+
+  it("shows a Sentinel-red failing badge only when CI is red", () => {
+    expect(row(html, "War Room")).toMatch(/class="[^"]*bg-red[^"]*"[^>]*>1 failing</);
+    expect(row(html, "Factory")).not.toContain("failing");
+  });
+
+  it("says when a repo's PRs or GitHub can't be read", () => {
+    expect(quiet(html)).toContain("PRs unavailable: HTTP 404");
+    const down = render({ unavailable: "HTTP 500" });
+    expect(down).toContain("GitHub unavailable: HTTP 500");
+    expect(row(down, "War Room")).not.toContain("open PR");
+  });
+
+  it("caps a cell at 5 cards and links +n more to the Linear project", () => {
+    const plan = cell(row(html, "Factory"), "plan");
+    expect([...plan.matchAll(/<li/g)]).toHaveLength(5);
+    expect(plan).toMatch(/<a href="https:\/\/linear.app\/saltylvn\/project\/factory"[^>]*>\+2 more<\/a>/);
+  });
+
+  it("shows id link, title, agent and the review round on cards", () => {
+    const review = cell(row(html, "Factory"), "review");
+    expect(review).toMatch(/<a href="https:\/\/linear.app\/saltylvn\/issue\/OPS-3"[^>]*>OPS-3<\/a>/);
+    expect(review).toMatch(/data-agent="Sentinel"/);
+    expect(review).toContain("R2/3");
+  });
+
+  it("anchors #stage-merge once, on the first Merge cell with tickets, and marks those cards needs you", () => {
+    expect(html.match(/id="stage-merge"/g)).toHaveLength(1);
+    const merge = cell(row(html, "War Room"), "decide");
+    expect(merge).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
+    expect(merge).toMatch(/<li[^>]*class="[^"]*border-green[^"]*"/);
+    expect(merge).toContain("needs you");
+    expect(cell(row(html, "War Room"), "build")).not.toContain("needs you");
+  });
+
+  it("labels every column, keeps empty stages for the desktop grid only", () => {
+    const wr = row(html, "War Room");
+    for (const label of ["Plan", "Approve", "Build", "Review", "Merge", "Done"]) expect(wr).toMatch(new RegExp(`<h4[^>]*>${label}`));
+    expect(cell(wr, "plan")).toMatch(/<div[^>]*class="[^"]*hidden lg:block/);
+    expect(cell(wr, "build")).not.toMatch(/<div[^>]*class="[^"]*hidden lg:block/);
+  });
+
+  it("folds quiet projects into one disclosure", () => {
+    const q = quiet(html);
+    expect(q).toMatch(/<summary[^>]*>[\s\S]*5 quiet projects/);
+    expect(rowOrder(q)).toEqual(["scope", "atlas", "benchmark", "handoff", "mesa"]);
+  });
+
+  it("notes when Linear returned only the first page", () => {
+    expect(html).not.toContain("250 most recently");
+    expect(render(repoPrs(github), true)).toContain("Showing the 250 most recently updated tickets.");
+  });
+});

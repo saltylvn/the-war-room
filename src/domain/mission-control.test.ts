@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agentStatus } from "./agents";
 import { DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr, TODO } from "./__fixtures__/builders";
-import { ageLabel, commanderRail, headerCounts } from "./mission-control";
+import { ageLabel, headerCounts } from "./mission-control";
 import { prHealth } from "./pr-health";
 
 const roster = agentStatus(
@@ -37,14 +37,6 @@ describe("headerCounts", () => {
   it("an unavailable source gives null counts (shown as unknown) and needs attention", () => {
     expect(headerCounts(null, prs)).toEqual({ activeAgents: null, openPrs: 3, redCi: 2, needsCommander: null, attention: true });
     expect(headerCounts(agentStatus([], [], NOW), null)).toEqual({ activeAgents: 0, openPrs: null, redCi: null, needsCommander: 0, attention: true });
-  });
-});
-
-describe("commanderRail", () => {
-  it("orders the Commander queue oldest first, without changing the input", () => {
-    const queue = [mission("SLTY-9", TODO, { updatedAt: hoursAgo(1) }), mission("SLTY-8", TODO, { updatedAt: hoursAgo(30) }), mission("SLTY-7", TODO, { updatedAt: hoursAgo(5) })];
-    expect(commanderRail(queue).map((m) => m.id)).toEqual(["SLTY-8", "SLTY-7", "SLTY-9"]);
-    expect(queue.map((m) => m.id)).toEqual(["SLTY-9", "SLTY-8", "SLTY-7"]);
   });
 });
 

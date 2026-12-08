@@ -129,3 +129,11 @@ describe("floorCounts", () => {
     expect(floorCounts(groupByProject(lanesOf())).needsYou).toBe(0);
   });
 });
+
+describe("row url", () => {
+  it("is the project's Linear page from its tickets, or null with none", () => {
+    const rows = groupByProject(lanesOf(mission("SLTY-1", IN_PROGRESS, { projectUrl: "https://linear.app/saltylvn/project/wr" })));
+    expect(row(rows, "War Room").url).toBe("https://linear.app/saltylvn/project/wr");
+    expect(row(rows, "atlas").url).toBeNull();
+  });
+});

@@ -1,0 +1,153 @@
+// Factory floor: one row per project (with its repo, open PRs and CI) × the six loop stages.
+// Desktop (lg): a six-column grid under one set of column headers. Mobile: each project stacks
+// its stages in order and hides the empty ones. Colour names agents only: the failing badge is
+// Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
+import type { CiState, PullRequestSummary } from "@/src/adapters/github/github-adapter";
+import { FLOOR_STAGES, type FloorRow, type FloorStage } from "@/src/domain/floor";
+import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
+import { ageLabel } from "@/src/domain/mission-control";
+import type { RepoPrs } from "@/src/domain/pr-health";
+import { AgentChip, Badge, linkClass, Notice, type Tone } from "../mission-control/ui";
+
+/** Cards shown per cell before "+n more". */
+export const CELL_CAP = 5;
+/** Where "+n more" goes when a row has no Linear project page (Unassigned). */
+const LINEAR_TEAM_URL = "https://linear.app/saltylvn/team/OPS/all";
+const GRID = "lg:grid lg:grid-cols-6 lg:gap-2";
+const CI_TONE: Record<CiState, Tone> = { FAIL: "red", pending: "neutral", none: "neutral", pass: "green" };
+
+const slug = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const roundText = (round: LoopCard["round"]) => (round ? `R${round}/3` : "R?");
+
+function Card({ card, stage }: { card: LoopCard; stage: FloorStage }) {
+  const needsYou = stage === "decide";
+  return (
+    // The id link stretches over the card (after:inset-0): the whole card is a 44px+ tap target.
+    <li className={`relative rounded-xl bg-surface p-3 ${needsYou ? "border-2 border-green" : "border border-line-strong"}`}>
+      <a href={card.url} className={`font-mono text-xs ${linkClass} after:absolute after:inset-0 after:rounded-[inherit]`}>{card.id}</a>
+      <p className="mt-1 break-words text-ink">{card.title}</p>
+      {(card.agent || stage === "review" || needsYou) && (
+        <p className="mt-2 flex flex-wrap gap-1.5">
+          {card.agent && <AgentChip agent={card.agent} />}
+          {stage === "review" && <Badge tone={card.round === 3 ? "red" : "neutral"}>{roundText(card.round)}</Badge>}
+          {needsYou && <Badge tone="green">needs you</Badge>}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function Cell({ row, stage, anchor }: { row: FloorRow; stage: FloorStage; anchor: boolean }) {
+  const cards = row.cells[stage];
+  const more = cards.length - CELL_CAP;
+  return (
+    <div
+      id={anchor ? "stage-merge" : undefined}
+      data-stage={stage}
+      className={`${cards.length === 0 ? "hidden lg:block " : ""}min-w-0 scroll-mt-4 rounded-xl bg-canvas p-2`}
+    >
+      <h4 className="mb-2 flex items-baseline justify-between font-mono text-xs uppercase text-ink-2 lg:sr-only">
+        {STAGE_LABELS[stage]} <span>{cards.length}</span>
+      </h4>
+      {cards.length === 0 ? (
+        <p className="px-1 text-ink-3"><span aria-hidden="true">—</span><span className="sr-only">No tickets</span></p>
+      ) : (
+        <ol className="space-y-2">{cards.slice(0, CELL_CAP).map((c) => <Card key={c.id} card={c} stage={stage} />)}</ol>
+      )}
+      {more > 0 && (
+        <a href={row.url ?? LINEAR_TEAM_URL} className={`mt-2 inline-block px-1 font-mono text-xs ${linkClass}`}>+{more} more</a>
+      )}
+    </div>
+  );
+}
+
+function PrRow({ p, now }: { p: PullRequestSummary; now: Date }) {
+  return (
+    <li className="relative flex items-baseline justify-between gap-2 py-1.5">
+      <span className="min-w-0 break-words">
+        <a href={p.url} className={`font-mono text-xs ${linkClass} after:absolute after:inset-0 after:rounded-[inherit]`}>{p.repo.split("/")[1]}#{p.number}</a>{" "}
+        <span className="text-ink-2">{p.title}</span>
+        {p.draft && <span className="ml-1 text-xs text-ink-3">draft</span>}
+        {p.bot && <span className="ml-1 text-xs text-ink-3">bot</span>}
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="font-mono text-xs text-ink-2">{ageLabel(p.createdAt, now)}</span>
+        <Badge tone={CI_TONE[p.ci]}>{p.ci}</Badge>
+      </span>
+    </li>
+  );
+}
+
+function RepoStatus({ prs }: { prs: RepoPrs | undefined }) {
+  if (!prs) return null;
+  if (prs.status === "unavailable") return <span className="text-xs text-ink-3">PRs unavailable: {prs.reason}</span>;
+  return (
+    <span className="flex items-center gap-2">
+      <span className="font-mono text-xs text-ink-2">{plural(prs.open, "open PR")}</span>
+      {prs.failing > 0 && <Badge tone="red">{prs.failing} failing</Badge>}
+    </span>
+  );
+}
+
+function ProjectRow({ row, prs, now, anchor }: { row: FloorRow; prs: RepoPrs | undefined; now: Date; anchor: boolean }) {
+  const id = `project-${slug(row.project)}`;
+  const pullRequests = prs?.status === "ok" ? prs.pullRequests : [];
+  return (
+    <section aria-labelledby={id} data-project={row.project} className="card min-w-0 p-3">
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 id={id} className="font-medium text-ink">{row.project}</h3>
+        {row.repo && <a href={`https://github.com/${row.repo}`} className={`font-mono text-xs ${linkClass}`}>{row.repo}</a>}
+        <RepoStatus prs={prs} />
+      </header>
+      <div className={`mt-2 space-y-2 lg:space-y-0 ${GRID}`}>
+        {FLOOR_STAGES.map((s) => <Cell key={s} row={row} stage={s} anchor={anchor && s === "decide"} />)}
+      </div>
+      {pullRequests.length > 0 && (
+        <ul aria-label={`Pull requests for ${row.repo}`} className="mt-2 divide-y divide-line border-t border-line text-sm">
+          {pullRequests.map((p) => <PrRow key={p.url} p={p} now={now} />)}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+interface Props {
+  rows: FloorRow[];
+  /** PRs by repo, or why GitHub couldn't be read. */
+  prs: Map<string, RepoPrs> | { unavailable: string };
+  now: Date;
+  truncated: boolean;
+}
+
+export function ProjectRows({ rows, prs, now, truncated }: Props) {
+  const byRepo = prs instanceof Map ? prs : null;
+  const prsOf = (r: FloorRow) => (r.repo && byRepo ? byRepo.get(r.repo) : undefined);
+  const hasOpenPrs = (r: FloorRow) => {
+    const p = prsOf(r);
+    return p?.status === "ok" && p.open > 0;
+  };
+  const isQuiet = (r: FloorRow) => r.quiet && !hasOpenPrs(r);
+  const active = rows.filter((r) => !isQuiet(r));
+  const quiet = rows.filter(isQuiet);
+  // #stage-merge (header and build-loop links) lands on the first Merge cell with tickets.
+  const anchorRow = active.find((r) => r.cells.decide.length > 0);
+  const draw = (r: FloorRow) => <ProjectRow key={r.project} row={r} prs={prsOf(r)} now={now} anchor={r === anchorRow} />;
+
+  return (
+    <>
+      {!(prs instanceof Map) && <Notice source="GitHub" reason={prs.unavailable} />}
+      <div aria-hidden="true" className={`hidden px-3 pb-2 font-mono text-xs uppercase text-ink-2 ${GRID}`}>
+        {FLOOR_STAGES.map((s) => <span key={s} className="px-2">{STAGE_LABELS[s]}</span>)}
+      </div>
+      <div className="space-y-3">{active.map(draw)}</div>
+      {quiet.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer rounded-lg px-1 py-2 text-ink-2">{plural(quiet.length, "quiet project")}</summary>
+          <div className="mt-2 space-y-3">{quiet.map(draw)}</div>
+        </details>
+      )}
+      {truncated && <p className="mt-2 text-xs text-ink-3">Showing the 250 most recently updated tickets.</p>}
+    </>
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prHealth } from "./pr-health";
+import { prHealth, repoPrs } from "./pr-health";
 import { pr } from "./__fixtures__/builders";
 
 describe("prHealth", () => {
@@ -37,5 +37,28 @@ describe("prHealth", () => {
 
   it("handles no repos", () => {
     expect(prHealth([]).totals).toEqual({ open: 0, failing: 0, pending: 0, bots: 0 });
+  });
+});
+
+describe("repoPrs", () => {
+  const byRepo = repoPrs([
+    { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 3, "pass"), pr("saltylvn/war-room", 8, "FAIL", true), pr("saltylvn/war-room", 2, "FAIL")] },
+    { repo: "saltylvn/factory", status: "ok", pullRequests: [] },
+    { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },
+  ]);
+
+  it("lists every PR of a repo (bots too), failing first, with open and failing counts", () => {
+    const wr = byRepo.get("saltylvn/war-room");
+    expect(wr?.status).toBe("ok");
+    if (wr?.status !== "ok") return;
+    expect(wr.pullRequests.map((p) => p.number)).toEqual([2, 8, 3]);
+    expect(wr.open).toBe(3);
+    expect(wr.failing).toBe(2);
+    expect(byRepo.get("saltylvn/factory")).toEqual({ status: "ok", pullRequests: [], open: 0, failing: 0 });
+  });
+
+  it("keeps an unreadable repo's reason, and has no entry for unwatched repos", () => {
+    expect(byRepo.get("saltylvn/gone")).toEqual({ status: "unavailable", reason: "HTTP 404" });
+    expect(byRepo.has("saltylvn/other")).toBe(false);
   });
 });

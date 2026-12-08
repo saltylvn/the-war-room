@@ -30,3 +30,19 @@ export function prHealth(repos: RepoPullRequests[]): PrHealth {
     },
   };
 }
+
+/** One watched repo's PRs, for its project row: every PR (bots too), failing first. */
+export type RepoPrs =
+  | { status: "ok"; pullRequests: PullRequestSummary[]; open: number; failing: number }
+  | { status: "unavailable"; reason: string };
+
+/** PRs by repo (owner/repo). Repos not watched have no entry. */
+export function repoPrs(repos: RepoPullRequests[]): Map<string, RepoPrs> {
+  return new Map(
+    repos.map((r): [string, RepoPrs] => {
+      if (r.status === "unavailable") return [r.repo, { status: "unavailable", reason: r.reason }];
+      const pullRequests = [...r.pullRequests].sort(byCi);
+      return [r.repo, { status: "ok", pullRequests, open: pullRequests.length, failing: pullRequests.filter((p) => p.ci === "FAIL").length }];
+    }),
+  );
+}

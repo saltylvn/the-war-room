@@ -11,6 +11,7 @@ export function mission(id: string, state: [name: string, type: string], over: P
     title: `Mission ${id}`,
     state: { name: state[0], type: state[1] },
     project: "War Room",
+    projectUrl: "https://linear.app/saltylvn/project/war-room",
     labels: [],
     agent: null,
     assignee: null,
