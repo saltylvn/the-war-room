@@ -4,15 +4,17 @@ A hexagonal (ports and adapters) modular monolith in one Next.js app. Outside da
 
 ## Layers
 
-| Layer | Path | Holds | May import | May not import |
+| Layer | Path | Holds | May import | May not import (enforced) |
 |---|---|---|---|---|
-| Adapters | `src/adapters/<system>/` | One adapter per external system (`linear/`, `github/`), its Zod `schema.ts`, fixtures | `config`, its own schema, `zod`, `server-only` | `components`, `data`, `app`, `react`, `next/*` |
-| Config | `src/config/` | Static Factory facts (`repos.ts`, `projects.ts` mirror `~/Builder/ops/projects.tsv`) and `env.ts`, the one env read outside adapters | nothing from other layers | (everything else) |
-| Domain | `src/domain/` | Pure functions over plain data: agent status, loop, floor, PR health, colours | `domain`, `config` | `adapters`, `data`, `components`, `app`, `react`, `next/*` |
-| Data | `src/data/` | The loader (`load-dashboard.ts`): calls adapters, turns each into a `Source<T>`; fixture mode | `adapters`, `config`, `domain` | `components` |
+| Adapters | `src/adapters/<system>/` | One folder per external system (`linear/`, `github/`): adapters, Zod `schema.ts`, fixtures. `settings-adapter.ts` is the one write | own folder, `domain` (types and schemas, e.g. `src/domain/settings.ts`), `config`, `zod`, `server-only` | `components`, `data`, `app`, `lib`, `react`, `next/*` |
+| Config | `src/config/` | Static Factory facts (`repos.ts`, `projects.ts` mirror `~/Builder/ops/projects.tsv`) and `env.ts`, the one env read outside adapters | only `config` | every other layer, `react`, `next/*` |
+| Domain | `src/domain/` | Pure functions over plain data (agent status, loop, floor, PR health, colours) and the Factory's own formats (`settings.ts`) | `domain`, `config`, `zod` | `adapters`, `data`, `components`, `app`, `lib`, `react`, `next/*` |
+| Data | `src/data/` | The loader (`load-dashboard.ts`): calls adapters, turns each into a `Source<T>`; fixture mode | `adapters`, `config`, `domain` | `components`, `app` |
 | Components | `src/components/` | React views; `dashboard.tsx` composes the panels; `mission-control/palette.ts` holds every colour class | `domain`, `config`, `lib`, types from `data` | `adapters` |
-| App | `app/` | Next.js routes: `page.tsx` loads and renders, icons, manifest | anything (composition root) | |
-| Lib | `lib/` | Design tokens, logo, icon, manifest (shared by `app/` and components) | `next` image and metadata types | |
+| App | `app/` | Next.js routes: `page.tsx` loads and renders, icons, manifest | anything (composition root) | nothing |
+| Lib | `lib/` | Design tokens, logo, icon, manifest (shared by `app/` and components) | `lib`, `next` | `src/*`, `app` |
+
+Dependencies point inward: adapters may import domain types and schemas (OPS-107 relies on it); the domain never imports adapters. No other folder or loose file may sit under `src/`: the test fails until a new layer is added here and to the test.
 
 Plus, everywhere: `process.env` only in adapters and `src/config`; `fetch(` only in adapters. Tests and `__fixtures__` are not scanned (they may cross layers to build inputs).
 
@@ -30,11 +32,11 @@ Linear / GitHub ──fetch──▶ adapter ──Zod schema.safeParse──▶
 
 ## Rules
 
-- **One schema per external document**: every response or document read from outside has its Zod schema in its adapter's `schema.ts`, parsed with `safeParse`; a shape error names the path, never the values.
+- **One schema per external document**: every API response has its Zod schema in its adapter's `schema.ts`; a document in the Factory's own format (the settings doc) has its schema in the domain (`src/domain/settings.ts`), shared by read and write. Parsed with `safeParse`; a shape error names the path, never the values.
 - **One adapter per external system**: all Linear access goes through `src/adapters/linear/`, all GitHub access through `src/adapters/github/`. A new system gets a new folder.
 - **Domain is pure**: no `fetch`, no React, no `next/*`, no env, no clock reads hidden inside (pass `now`).
 - **Failures surface as `unavailable`**: never a thrown page, never a silently empty panel.
-- **Read-only, with one exception**: the only write the War Room may ever make is the Factory settings doc (Linear, format in `~/Builder/playbook/patterns/modes.md`; Modes tickets OPS-102 and on). Today nothing writes.
+- **Read-only, with one exception**: the only write the War Room makes is the Factory settings doc (Linear, format in `~/Builder/playbook/patterns/modes.md`), through `src/adapters/linear/settings-adapter.ts` with its own key (`LINEAR_SETTINGS_KEY`) and an audit comment. Nothing else writes.
 - **Colours** go through `src/components/mission-control/palette.ts` (`src/components/palette.test.ts`).
 
 ## Adding a panel (worked example: run metrics)
@@ -47,7 +49,7 @@ Linear / GitHub ──fetch──▶ adapter ──Zod schema.safeParse──▶
 
 ## Known violations
 
-Each has a ticket and is listed in `KNOWN` in `src/architecture.test.ts`; the test fails when one is fixed but still listed.
+Each has a ticket and is listed in `KNOWN` in `src/architecture.test.ts`, which allows only a type-only import from that module; the test fails when one is fixed but still listed.
 
 - `src/domain/agents.ts` imports `Mission`, `ActivityItem` types from the Linear adapter: OPS-107
 - `src/domain/loop.ts` imports `Mission`, `ActivityItem` types from the Linear adapter: OPS-107
@@ -57,3 +59,7 @@ Each has a ticket and is listed in `KNOWN` in `src/architecture.test.ts`; the te
 - `src/components/mission-control/activity.tsx` imports `ActivityItem` from the Linear adapter: OPS-107
 
 The fix (OPS-107) moves those model types into `src/domain` so the adapters depend on the domain, not the reverse. Deferred because four panel tickets were editing both adapters at the same time.
+
+Not test-enforced:
+
+- `src/adapters/linear/factory-settings.ts` is a second schema for the settings doc (and holds `heldRepos`, domain logic) beside `src/domain/settings.ts`: OPS-124
