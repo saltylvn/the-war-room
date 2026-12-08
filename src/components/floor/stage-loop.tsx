@@ -4,7 +4,7 @@
 import { LOOP_AGENTS, TEAMS, type LoopAgent } from "@/src/domain/agents";
 import { FLOOR_STAGES, type FloorCounts, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS } from "@/src/domain/loop";
-import { AgentChip } from "../mission-control/ui";
+import { AgentChip, badgeClass } from "../mission-control/ui";
 
 /** The SDLC phase each stage carries out: the Factory's build loop is the software development life cycle. */
 export const SDLC_PHASE: Record<FloorStage, string> = {
@@ -72,7 +72,7 @@ function Stage({ stage, n, count, needsYou }: { stage: FloorStage; n: number; co
       </div>
       <p data-sdlc className="-mt-2 font-mono text-[0.6875rem] uppercase tracking-wide text-ink-3">SDLC: {SDLC_PHASE[stage]}</p>
       {stage === "decide" && needsYou > 0 && (
-        <a href="#stage-merge" className="self-start rounded-full bg-green px-2 py-0.5 font-mono text-xs text-on-color">
+        <a href="#stage-merge" data-tone="commander" className={`self-start ${badgeClass("commander")}`}>
           {needsYou} need you
         </a>
       )}

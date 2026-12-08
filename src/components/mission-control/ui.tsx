@@ -20,26 +20,35 @@ export function Region({ id, title, className = "", children }: { id: string; ti
 export function Notice({ source, reason, announce = true }: { source: string; reason: string; announce?: boolean }) {
   return (
     <p role={announce ? "status" : undefined} className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-2">
-      <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-red" />
+      <span aria-hidden="true" className={`mr-2 inline-block h-2 w-2 rounded-full ${NEUTRAL_DOT}`} />
       {source} unavailable: {reason}
     </p>
   );
 }
 
-export type Tone = "yellow" | "blue" | "green" | "red" | "neutral";
+/** Badge tones. Every colour names an agent: Sentinel red (CI fail, review round 3, failing PRs),
+ * Commander green (waits on the Commander); everything else is neutral, CI pass included. */
+export type Tone = "sentinel" | "commander" | "neutral";
 
-/** Factory badge: a solid stage fill with on-color text (AA), or neutral hairline. */
 const TONE: Record<Tone, string> = {
-  yellow: "border-yellow bg-yellow text-on-color",
-  blue: "border-blue bg-blue text-on-color",
-  green: "border-green bg-green text-on-color",
-  red: "border-red bg-red text-on-color",
+  sentinel: "border-red bg-red text-on-color",
+  commander: "border-green bg-green text-on-color",
   neutral: "border-line-strong bg-surface text-ink-2",
 };
 
+/** Pill classes for a tone, for links that look like badges. */
+export const badgeClass = (tone: Tone) => `inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-xs ${TONE[tone]}`;
+
 export function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-xs ${TONE[tone]}`}>{children}</span>;
+  return <span data-tone={tone} className={badgeClass(tone)}>{children}</span>;
 }
+
+/** Commander-green outline: a card waiting on the Commander. */
+export const COMMANDER_OUTLINE = "border-2 border-green";
+/** Sentinel red as text (red CI counts): red-ink keeps AA contrast; fills are never text. */
+export const SENTINEL_TEXT = "text-red-ink";
+/** A neutral status dot (no agent). */
+export const NEUTRAL_DOT = "bg-line-strong";
 
 /** A link the keyboard can reach, with the 2px focus ring from globals.css. */
 export const linkClass = "text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";

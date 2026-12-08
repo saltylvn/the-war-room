@@ -85,6 +85,14 @@ describe("Dashboard: header", () => {
     expect(projectRow(html, "War Room")).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
   });
 
+  it("header state: Needs attention has the Commander-green dot; All clear a neutral one; no red", () => {
+    const dot = (h: string) => /<span aria-hidden="true" data-state-dot="([^"]+)"/.exec(header(h))?.[1];
+    expect(dot(html)).toBe("commander");
+    const calm = render({ ...data, linear: { status: "ok", data: { missions: [], activity: [], truncated: false } }, github: { status: "ok", data: [] } });
+    expect(dot(calm)).toBe("neutral");
+    expect(header(html)).not.toMatch(/bg-red|text-red-ink[^"]*">Needs attention/);
+  });
+
   it("all clear when nothing waits", () => {
     const quiet: DashboardData = { ...data, linear: { status: "ok", data: { missions: [], activity: [], truncated: false } }, github: { status: "ok", data: [] } };
     const h = render(quiet);

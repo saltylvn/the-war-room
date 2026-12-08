@@ -7,14 +7,15 @@ import { FLOOR_STAGES, type FloorRow, type FloorStage } from "@/src/domain/floor
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
 import type { RepoPrs } from "@/src/domain/pr-health";
-import { AgentChip, Badge, linkClass, Notice, type Tone } from "../mission-control/ui";
+import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, Notice, type Tone } from "../mission-control/ui";
 
 /** Cards shown per cell before "+n more". */
 export const CELL_CAP = 5;
 /** Where "+n more" goes when a row has no Linear project page (Unassigned). */
 const LINEAR_TEAM_URL = "https://linear.app/saltylvn/team/OPS/all";
 const GRID = "lg:grid lg:grid-cols-6 lg:gap-2";
-const CI_TONE: Record<CiState, Tone> = { FAIL: "red", pending: "neutral", none: "neutral", pass: "green" };
+/** CI fail is Sentinel red; pass, pending and none are neutral (the label says which). */
+const CI_TONE: Record<CiState, Tone> = { FAIL: "sentinel", pending: "neutral", none: "neutral", pass: "neutral" };
 
 const slug = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -24,14 +25,14 @@ function Card({ card, stage }: { card: LoopCard; stage: FloorStage }) {
   const needsYou = stage === "decide";
   return (
     // The id link stretches over the card (after:inset-0): the whole card is a 44px+ tap target.
-    <li className={`relative rounded-xl bg-surface p-3 ${needsYou ? "border-2 border-green" : "border border-line-strong"}`}>
+    <li className={`relative rounded-xl bg-surface p-3 ${needsYou ? COMMANDER_OUTLINE : "border border-line-strong"}`}>
       <a href={card.url} className={`font-mono text-xs ${linkClass} after:absolute after:inset-0 after:rounded-[inherit]`}>{card.id}</a>
       <p className="mt-1 break-words text-ink">{card.title}</p>
       {(card.agent || stage === "review" || needsYou) && (
         <p className="mt-2 flex flex-wrap gap-1.5">
           {card.agent && <AgentChip agent={card.agent} />}
-          {stage === "review" && <Badge tone={card.round === 3 ? "red" : "neutral"}>{roundText(card.round)}</Badge>}
-          {needsYou && <Badge tone="green">needs you</Badge>}
+          {stage === "review" && <Badge tone={card.round === 3 ? "sentinel" : "neutral"}>{roundText(card.round)}</Badge>}
+          {needsYou && <Badge tone="commander">needs you</Badge>}
         </p>
       )}
     </li>
@@ -85,7 +86,7 @@ function RepoStatus({ prs }: { prs: RepoPrs | undefined }) {
   return (
     <span className="flex items-center gap-2">
       <span className="font-mono text-xs text-ink-2">{plural(prs.open, "open PR")}</span>
-      {prs.failing > 0 && <Badge tone="red">{prs.failing} failing</Badge>}
+      {prs.failing > 0 && <Badge tone="sentinel">{prs.failing} failing</Badge>}
     </span>
   );
 }

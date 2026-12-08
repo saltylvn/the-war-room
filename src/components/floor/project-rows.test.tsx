@@ -68,7 +68,7 @@ describe("ProjectRows", () => {
   });
 
   it("shows a Sentinel-red failing badge only when CI is red", () => {
-    expect(row(html, "War Room")).toMatch(/class="[^"]*bg-red[^"]*"[^>]*>1 failing</);
+    expect(row(html, "War Room")).toMatch(/data-tone="sentinel"[^>]*>1 failing</);
     expect(row(html, "Factory")).not.toContain("failing");
   });
 
@@ -83,6 +83,12 @@ describe("ProjectRows", () => {
     const plan = cell(row(html, "Factory"), "plan");
     expect([...plan.matchAll(/<li/g)]).toHaveLength(5);
     expect(plan).toMatch(/<a href="https:\/\/linear.app\/saltylvn\/project\/factory"[^>]*>\+2 more<\/a>/);
+  });
+
+  it("CI badges: FAIL is Sentinel red, pass is neutral with its label", () => {
+    const wr = row(html, "War Room");
+    expect(wr).toMatch(/data-tone="sentinel"[^>]*>FAIL</);
+    expect(wr).toMatch(/data-tone="neutral"[^>]*>pass</);
   });
 
   it("shows id link, title, agent and the review round on cards", () => {
