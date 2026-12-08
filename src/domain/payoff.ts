@@ -1,7 +1,21 @@
 // Payoff: is the Factory faster? Factory PRs vs the same repos' other ("before") PRs, from merged
 // PR history. Evidence, not estimates: medians and counts with sample sizes, and no ratio when a
 // side has fewer than MIN_SAMPLE PRs. Pure: no I/O.
-import type { MergedPr } from "@/src/adapters/github/github-adapter";
+
+/** One merged PR, as the Payoff panel needs it. */
+export interface MergedPr {
+  repo: string;
+  number: number;
+  title: string;
+  /** Head branch name: Factory PRs are saltylvn/ops-N-…. */
+  branch: string;
+  createdAt: string;
+  mergedAt: string;
+  /** Additions + deletions. */
+  changedLines: number;
+  /** Paths touched (first 100). */
+  files: string[];
+}
 
 export type Side = "factory" | "before";
 export type SizeBucket = "small" | "medium" | "large";

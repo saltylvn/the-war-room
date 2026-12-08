@@ -3,6 +3,7 @@
 import "server-only";
 import type { z } from "zod";
 import { WATCHED_REPOS } from "@/src/config/repos";
+import type { MergedPr } from "@/src/domain/payoff";
 import { combinedStatus, graphqlErrors, mergedPage, pullRequests, searchCount, workflowRuns, type CommitStatus, type RunState, type WorkflowRun } from "./schema";
 
 const API = "https://api.github.com";
@@ -31,20 +32,8 @@ export type RepoPullRequests =
 /** Merged PRs across watched repos. Never a partial sum: if any repo can't be read, the failed repos are named instead. */
 export type MergedCount = { status: "ok"; total: number } | { status: "partial"; failed: string[] };
 
-/** One merged PR, as the Payoff panel needs it. */
-export interface MergedPr {
-  repo: string;
-  number: number;
-  title: string;
-  /** Head branch name: Factory PRs are saltylvn/ops-N-…. */
-  branch: string;
-  createdAt: string;
-  mergedAt: string;
-  /** Additions + deletions. */
-  changedLines: number;
-  /** Paths touched (first 100). */
-  files: string[];
-}
+/** The Payoff model type lives in the domain (dependencies point inward); re-exported for callers. */
+export type { MergedPr };
 
 /** Merged PR history across watched repos; repos that can't be read are named, not hidden. */
 export interface MergedHistory {
