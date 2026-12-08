@@ -22,8 +22,6 @@ export interface FloorRow {
   url: string | null;
   cells: Record<FloorStage, LoopCard[]>;
   total: number;
-  /** No open work: only Done tickets, or none. */
-  quiet: boolean;
   hold: HoldStatus;
 }
 
@@ -40,7 +38,10 @@ const openCount = (r: FloorRow) => r.total - r.cells.done.length;
 
 const NO_HOLDS: Holds = { status: "ok", data: [] };
 
-/** Rows for every registry project (plus Unassigned when needed), busiest first, each with its hold status. */
+/**
+ * Rows for every registry project (plus Unassigned when needed), each with its hold status.
+ * Order: projects with open work (busiest first, then total, then name), then the rest by name; Unassigned last.
+ */
 export function groupByProject(loopLanes: LoopLane[], holds: Holds = NO_HOLDS): FloorRow[] {
   const holdOf = (repo: string | null): HoldStatus =>
     holds.status === "unavailable" ? "unknown" : repo !== null && holds.data.includes(repo) ? "held" : "active";
@@ -56,13 +57,13 @@ export function groupByProject(loopLanes: LoopLane[], holds: Holds = NO_HOLDS): 
     const total = FLOOR_STAGES.reduce((n, s) => n + c[s].length, 0);
     const url = FLOOR_STAGES.flatMap((s) => c[s]).find((card) => card.projectUrl !== null)?.projectUrl ?? null;
     const repo = repoOf(project);
-    return { project, repo, url, cells: c, total, quiet: total === c.done.length, hold: holdOf(repo) };
+    return { project, repo, url, cells: c, total, hold: holdOf(repo) };
   });
   return rows.sort(
     (a, b) =>
       Number(a.project === UNASSIGNED) - Number(b.project === UNASSIGNED) ||
       openCount(b) - openCount(a) ||
-      b.total - a.total ||
+      (openCount(a) > 0 ? b.total - a.total : 0) ||
       a.project.localeCompare(b.project, "en"),
   );
 }

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import { PROJECTS } from "@/src/config/projects";
 import { groupByProject } from "@/src/domain/floor";
 import { buildLoop } from "@/src/domain/loop";
 import { repoPrs } from "@/src/domain/pr-health";
@@ -41,12 +42,23 @@ const cell = (r: string, stage: string) => {
   return m[0];
 };
 const rowOrder = (h: string) => [...h.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1]);
-const quiet = (h: string) => /<details[\s\S]*<\/details>/.exec(h)?.[0] ?? "";
 
 describe("ProjectRows", () => {
-  it("draws busy projects first, then the rest, Unassigned last among active rows", () => {
-    const active = rowOrder(html.replace(quiet(html), ""));
-    expect(active).toEqual(["Factory", "War Room", "frisco", "Unassigned"]);
+  it("draws every project not on hold in one list: busy first, the rest by name, Unassigned last", () => {
+    expect(rowOrder(html)).toEqual(["Factory", "War Room", "atlas", "benchmark", "frisco", "handoff", "mesa", "scope", "Unassigned"]);
+  });
+
+  it("has no quiet group: no disclosure and no quiet text when nothing is held", () => {
+    expect(html).not.toContain("<details");
+    expect(html.toLowerCase()).not.toContain("quiet");
+  });
+
+  it("draws a project with zero tickets as a full, readable row with its links", () => {
+    const atlas = row(html, "atlas");
+    expect(atlas).toMatch(/<h3[^>]*>atlas<\/h3>/);
+    expect(atlas).toMatch(/<a href="https:\/\/github.com\/saltylvn\/atlas-optim"/);
+    expect([...atlas.matchAll(/data-stage=/g)]).toHaveLength(6);
+    expect([...atlas.matchAll(/No tickets/g)]).toHaveLength(6);
   });
 
   it("labels each row by its project name", () => {
@@ -73,7 +85,7 @@ describe("ProjectRows", () => {
   });
 
   it("says when a repo's PRs or GitHub can't be read", () => {
-    expect(quiet(html)).toContain("PRs unavailable: HTTP 404");
+    expect(row(html, "benchmark")).toContain("PRs unavailable: HTTP 404");
     const down = render({ unavailable: "HTTP 500" });
     expect(down).toContain("GitHub unavailable: HTTP 500");
     expect(row(down, "War Room")).not.toContain("open PR");
@@ -114,25 +126,23 @@ describe("ProjectRows", () => {
     expect(cell(wr, "build")).not.toMatch(/<div[^>]*class="[^"]*hidden lg:block/);
   });
 
-  it("folds quiet projects into one disclosure", () => {
-    const q = quiet(html);
-    expect(q).toMatch(/<summary[^>]*>[\s\S]*5 quiet projects/);
-    expect(rowOrder(q)).toEqual(["scope", "atlas", "benchmark", "handoff", "mesa"]);
-  });
-
   it("notes when Linear returned only the first page", () => {
     expect(html).not.toContain("250 most recently");
     expect(render(repoPrs(github), true)).toContain("Showing the 250 most recently updated tickets.");
   });
 
-  it("#stage-merge falls back to the first row's Merge cell, then the Merge column header", () => {
+  it("#stage-merge falls back to the first row's Merge cell, then (every project on hold) the Merge column header", () => {
     const calm = groupByProject(buildLoop([mission("OPS-1", IN_PROGRESS, { project: "War Room" })], [], NOW));
     const h = renderToStaticMarkup(<ProjectRows rows={calm} prs={repoPrs([])} now={NOW} truncated={false} />);
     expect(h.match(/id="stage-merge"/g)).toHaveLength(1);
     expect(row(h, "War Room")).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
     const empty = renderToStaticMarkup(<ProjectRows rows={groupByProject([])} prs={repoPrs([])} now={NOW} truncated={false} />);
     expect(empty.match(/id="stage-merge"/g)).toHaveLength(1);
-    expect(empty).toMatch(/<span id="stage-merge"[^>]*>Merge<\/span>/);
+    expect(row(empty, "atlas")).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
+    const allHeld = { status: "ok" as const, data: PROJECTS.map((p) => p.repo) };
+    const none = renderToStaticMarkup(<ProjectRows rows={groupByProject([], allHeld)} prs={repoPrs([])} now={NOW} truncated={false} />);
+    expect(none.match(/id="stage-merge"/g)).toHaveLength(1);
+    expect(none).toMatch(/<span id="stage-merge"[^>]*>Merge<\/span>/);
   });
 });
 
@@ -153,13 +163,14 @@ describe("ProjectRows: projects on hold", () => {
   const h = draw({ status: "ok", data: ["saltylvn/benchmark", "saltylvn/scope"] });
   const onHold = (s: string) => /<details[^>]*data-section="on-hold"[\s\S]*?<\/details>/.exec(s)?.[0] ?? "";
 
-  it("moves held projects out of the active and quiet lists into a Projects on hold disclosure", () => {
+  it("draws held projects only under Projects on hold; every other project, even with zero tickets, in the active list", () => {
     const section = onHold(h);
     expect(section).toMatch(/<summary[^>]*>[\s\S]*Projects on hold[\s\S]*2/);
     const rest = h.replace(section, "");
     expect(rowOrder(rest)).not.toContain("benchmark");
     expect(rowOrder(rest)).not.toContain("scope");
-    expect(rest).toContain("quiet project");
+    expect(rowOrder(rest)).toEqual(["Factory", "War Room", "atlas", "frisco", "handoff", "mesa", "Unassigned"]);
+    expect(h.toLowerCase()).not.toContain("quiet");
   });
 
   it("lists each held project with its open ticket and open PR counts, not its stage grid", () => {
