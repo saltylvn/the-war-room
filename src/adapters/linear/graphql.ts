@@ -16,6 +16,24 @@ export async function linearRequest(
   /** Every key in play, so none of them can leak through an error. */
   secrets: readonly string[] = [key],
 ): Promise<unknown> {
+  return (await measuredLinearRequest(fetchFn, key, query, variables, secrets)).body;
+}
+
+/** A response body plus Linear's reported query cost; no other header leaves this file. */
+export interface MeasuredResponse {
+  body: unknown;
+  /** The `X-Complexity` header as a finite, non-negative number; undefined when absent or garbled. */
+  complexity: number | undefined;
+}
+
+/** `linearRequest`, also returning the query's complexity as Linear reported it. */
+export async function measuredLinearRequest(
+  fetchFn: typeof fetch,
+  key: string,
+  query: string,
+  variables: Record<string, unknown>,
+  secrets: readonly string[] = [key],
+): Promise<MeasuredResponse> {
   const redact = (text: string) => secrets.filter(Boolean).reduce((t, s) => t.split(s).join("[redacted]"), text);
   let res: Response;
   try {
@@ -48,7 +66,14 @@ export async function linearRequest(
     throw new LinearError("api", `${codes.join(", ")}: ${redact(errors.data.errors[0]?.message ?? "no message")}`);
   }
   if (!res.ok) throw new LinearError("api", `HTTP ${res.status}`);
-  return body;
+  return { body, complexity: complexityOf(res) };
+}
+
+function complexityOf(res: Response): number | undefined {
+  const raw = res.headers.get("x-complexity");
+  if (raw === null || raw.trim() === "") return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
 function rateLimited(res: Response): LinearError {
