@@ -1,6 +1,6 @@
 // War Room logo ("Loop"): the loop's agents as a ring of four arcs, with the Commander as the
 // green dot in the middle (Factory decision 2026-12-07-agent-colors). One source for every icon: app/icon.svg must equal logoSvg("icon")
-// (lib/logo.test.ts fails on drift), app/apple-icon.tsx renders logoSvg("apple") and the header's
+// (lib/logo.test.ts fails on drift), lib/home-icon.tsx renders logoSvg("apple") for every home-screen icon (app/apple-icon.tsx, app/home-icon/[size], the manifest) and the header's
 // Logo component draws logoShape("icon") inline.
 
 import { THEMES, type Token } from "./tokens";
