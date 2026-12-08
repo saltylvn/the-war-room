@@ -17,8 +17,8 @@ describe("RunMetricsPanel", () => {
           {
             at: "2026-12-05T09:00:00Z",
             items: [
-              { agent: "breacher", action: "build", ok: true, metrics: { dur: 420, tok: 12345, fix: 1, round: null } },
-              { agent: "team-alpha", action: "check", ok: true, metrics: null },
+              { agent: "breacher", action: "build", ok: true, metrics: { dur: 420, tok: 12345, fix: 1, round: null }, ord: null },
+              { agent: "team-alpha", action: "check", ok: true, metrics: null, ord: null },
             ],
           },
         ],
@@ -45,7 +45,7 @@ describe("RunMetricsPanel", () => {
   });
 
   it("says when Linear had more runs than one page (totals may be low), with or without rows", () => {
-    const run = { at: "2026-12-05T09:00:00Z", items: [{ agent: "recon", action: "intel", ok: true, metrics: null }] };
+    const run = { at: "2026-12-05T09:00:00Z", items: [{ agent: "recon", action: "research", ok: true, metrics: null, ord: null }] };
     expect(render({ status: "ok", data: log({ truncated: true, runs: [run] }) })).toContain("More runs than one page: totals may be low.");
     expect(render({ status: "ok", data: log({ truncated: true }) })).toContain("more runs than one page: totals may be low");
     expect(render({ status: "ok", data: log({ runs: [run] }) })).not.toMatch(/more runs than one page/i);
