@@ -1,6 +1,9 @@
 // Shared building blocks for the mission-control view. React escapes all text, so Linear and
 // GitHub content is always plain text; never use the raw-HTML escape hatch here.
-import { agentColor, type AgentColor } from "@/src/domain/stage-color";
+import { agentColor } from "@/src/domain/stage-color";
+import { NEUTRAL_DOT, SWATCH, TONE, type Tone } from "./palette";
+
+export { COMMANDER_OUTLINE, NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, type Tone } from "./palette";
 
 const time = (iso: string) => `${iso.slice(11, 16)} UTC`;
 export const Time = ({ iso }: { iso: string }) => <time dateTime={iso}>{time(iso)}</time>;
@@ -26,16 +29,6 @@ export function Notice({ source, reason, announce = true }: { source: string; re
   );
 }
 
-/** Badge tones. Every colour names an agent: Sentinel red (CI fail, review round 3, failing PRs),
- * Commander green (waits on the Commander); everything else is neutral, CI pass included. */
-export type Tone = "sentinel" | "commander" | "neutral";
-
-const TONE: Record<Tone, string> = {
-  sentinel: "border-red bg-red text-on-color",
-  commander: "border-green bg-green text-on-color",
-  neutral: "border-line-strong bg-surface text-ink-2",
-};
-
 /** Pill classes for a tone, for links that look like badges. */
 export const badgeClass = (tone: Tone) => `inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-xs ${TONE[tone]}`;
 
@@ -43,28 +36,8 @@ export function Badge({ tone, children }: { tone: Tone; children: React.ReactNod
   return <span data-tone={tone} className={badgeClass(tone)}>{children}</span>;
 }
 
-/** Commander-green outline: a card waiting on the Commander. */
-export const COMMANDER_OUTLINE = "border-2 border-green";
-/** Sentinel red as text (red CI counts): red-ink keeps AA contrast; fills are never text. */
-export const SENTINEL_TEXT = "text-red-ink";
-/** A neutral status dot (no agent). */
-export const NEUTRAL_DOT = "bg-line-strong";
-
 /** A link the keyboard can reach, with the 2px focus ring from globals.css. */
 export const linkClass = "text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
-
-export const SWATCH: Record<AgentColor, string> = {
-  green: "bg-green",
-  ink: "bg-ink",
-  yellow: "bg-yellow",
-  purple: "bg-purple",
-  blue: "bg-blue",
-  red: "bg-red",
-  pink: "bg-pink",
-  "blue-tint": "bg-blue-tint",
-  "red-tint": "bg-red-tint",
-  neutral: "bg-line-strong",
-};
 
 /** An agent: a dot in its own colour and its name in ink (works for every colour, ink included). */
 export function AgentChip({ agent, name, lead, children }: { agent: string; name?: string; lead?: string; children?: React.ReactNode }) {
