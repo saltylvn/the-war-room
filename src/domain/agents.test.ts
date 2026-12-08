@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentStatus, describeActivity, type AgentActivity } from "./agents";
+import { AGENT_CARDS, agentStatus, liveLine, type AgentActivity } from "./agents";
 import { BACKLOG, comment, DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, TODO } from "./__fixtures__/builders";
 
 const breacher = (id: string, state: [string, string], updatedAt = hoursAgo(1)) => mission(id, state, { agent: "Breacher", updatedAt });
@@ -59,14 +59,35 @@ describe("agentStatus: Commander queue and stand-down", () => {
   });
 });
 
-describe("describeActivity", () => {
+describe("liveLine", () => {
+  const repo = (id: string) => (id === "OPS-56" || id === "OPS-5" ? "war-room" : null);
   it.each<[AgentActivity, string]>([
     [{ kind: "idle" }, "idle"],
-    [{ kind: "on_mission", missions: ["SLTY-24"] }, "on mission SLTY-24"],
-    [{ kind: "reviewing", missions: ["SLTY-5"] }, "reviewing SLTY-5"],
-    [{ kind: "planned", missions: ["SLTY-29", "SLTY-30"] }, "planned SLTY-29, SLTY-30"],
+    [{ kind: "on_mission", missions: ["OPS-56"] }, "on OPS-56 · war-room"],
+    [{ kind: "on_mission", missions: ["OPS-56", "OPS-57"] }, "on OPS-56 · war-room +1"],
+    [{ kind: "on_mission", missions: ["OPS-9"] }, "on OPS-9"],
+    [{ kind: "reviewing", missions: ["OPS-5"] }, "reviewing OPS-5 · war-room"],
+    [{ kind: "planned", missions: ["OPS-76", "OPS-1", "OPS-2", "OPS-3"] }, "planned OPS-76 +3"],
   ])("%j → %s", (activity, label) => {
-    expect(describeActivity(activity)).toBe(label);
+    expect(liveLine(activity, repo)).toBe(label);
+  });
+});
+
+describe("AGENT_CARDS", () => {
+  it("lists the eight agents in floor order, each with role, description and boundary", () => {
+    expect(AGENT_CARDS.map((c) => c.agent)).toEqual(["Commander", "Overwatch", "Planner", "Recon", "Breacher", "Teams", "Sentinel", "Operators"]);
+    expect(AGENT_CARDS.map((c) => c.role)).toEqual([
+      "Me · the human", "Chief of staff", "Architect", "Scout", "Builder", "Subagents · Alpha, Bravo", "Inspector", "Product agents",
+    ]);
+    expect(AGENT_CARDS.map((c) => c.boundary)).toEqual([
+      "Approves and merges", "Never writes code or merges", "Never starts work on its own", "Never installs anything",
+      "Never touches main", "Gone when the task ends", "Never edits what it reviews", "Only use their app's tools",
+    ]);
+    for (const c of AGENT_CARDS) expect(c.description.length).toBeGreaterThan(10);
+  });
+
+  it("tracks the five call signs live; Commander has the queue; Teams and Operators are not tracked", () => {
+    expect(AGENT_CARDS.map((c) => c.live)).toEqual(["queue", "Overwatch", "Planner", "Recon", "Breacher", null, "Sentinel", null]);
   });
 });
 

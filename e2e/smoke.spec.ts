@@ -16,6 +16,7 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await expect(page.getByRole("region", { name: "Build loop · SDLC" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Projects" })).toBeVisible();
   await expect(page.getByRole("region", { name: "War Room" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Agents" }).locator("> li")).toHaveCount(8);
   // Fixture data, not the "unavailable" notice: the loop lists its six stages.
   await expect(page.getByRole("list", { name: "Build loop" }).locator("> li")).toHaveCount(6);
   await expect(page.getByText(/unavailable/)).toHaveCount(0);

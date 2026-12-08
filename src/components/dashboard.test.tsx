@@ -100,13 +100,13 @@ describe("Dashboard: layout and semantics", () => {
     expect(html).not.toMatch(/aria-labelledby="(needs-commander|pr-health|agent-loop)"/);
   });
 
-  it("DOM (mobile and keyboard) order: header, build loop, projects, activity", () => {
+  it("DOM (mobile and keyboard) order: header, build loop, projects, agents, activity", () => {
     const at = (s: string) => {
       const i = html.indexOf(s);
       expect(i, s).toBeGreaterThanOrEqual(0);
       return i;
     };
-    const order = ["<header", 'aria-labelledby="build-loop"', 'aria-labelledby="projects"', 'aria-labelledby="activity"'].map(at);
+    const order = ["<header", 'aria-labelledby="build-loop"', 'aria-labelledby="projects"', 'aria-labelledby="agents"', 'aria-labelledby="activity"'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
@@ -149,6 +149,16 @@ describe("Dashboard: project rows", () => {
     expect(wr).toMatch(/data-agent="Breacher" data-color="blue"/);
     expect(wr).toMatch(/data-agent="Sentinel" data-color="red"/);
     for (const h of wr.match(/<h4[^>]*class="[^"]*"/g)!) expect(h).not.toMatch(/bg-(red|blue|yellow|green|purple|pink)/);
+  });
+
+  it("agent cards sit below the projects, live from the tickets", () => {
+    const agents = /aria-labelledby="agents"[\s\S]*?<\/ul>/.exec(html)![0];
+    expect(agents).toMatch(/data-card="Breacher"[\s\S]*?data-live[^>]*>on <a[^>]*>SLTY-25<\/a> · war-room/);
+    expect(agents).toMatch(/<a href="#stage-merge"[^>]*>2 waiting<\/a>/);
+  });
+
+  it("activity is folded in a closed <details>", () => {
+    expect(region(html, "activity")).toMatch(/^<details><summary[^>]*><h2 id="activity"[^>]*>Activity<\/h2><\/summary>/);
   });
 
   it("activity: renders comment text as plain text", () => {
