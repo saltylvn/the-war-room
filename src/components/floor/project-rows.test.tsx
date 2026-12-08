@@ -135,3 +135,59 @@ describe("ProjectRows", () => {
     expect(empty).toMatch(/<span id="stage-merge"[^>]*>Merge<\/span>/);
   });
 });
+
+describe("ProjectRows: projects on hold", () => {
+  const heldMissions = [
+    ...missions,
+    mission("OPS-50", IN_PROGRESS, { project: "benchmark" }),
+    mission("OPS-51", NEEDS_COMMANDER, { project: "benchmark" }),
+    mission("OPS-52", DONE, { project: "benchmark" }),
+  ];
+  const heldGithub: RepoPullRequests[] = [
+    ...github.filter((g) => g.repo !== "saltylvn/benchmark"),
+    { repo: "saltylvn/benchmark", status: "ok", pullRequests: [pr("saltylvn/benchmark", 3, "FAIL")] },
+  ];
+  const lanes = buildLoop(heldMissions, activity, NOW);
+  const draw = (holds: Parameters<typeof groupByProject>[1]) =>
+    renderToStaticMarkup(<ProjectRows rows={groupByProject(lanes, holds)} prs={repoPrs(heldGithub)} now={NOW} truncated={false} />);
+  const h = draw({ status: "ok", data: ["saltylvn/benchmark", "saltylvn/scope"] });
+  const onHold = (s: string) => /<details[^>]*data-section="on-hold"[\s\S]*?<\/details>/.exec(s)?.[0] ?? "";
+
+  it("moves held projects out of the active and quiet lists into a Projects on hold disclosure", () => {
+    const section = onHold(h);
+    expect(section).toMatch(/<summary[^>]*>[\s\S]*Projects on hold[\s\S]*2/);
+    const rest = h.replace(section, "");
+    expect(rowOrder(rest)).not.toContain("benchmark");
+    expect(rowOrder(rest)).not.toContain("scope");
+    expect(rest).toContain("quiet project");
+  });
+
+  it("lists each held project with its open ticket and open PR counts, not its stage grid", () => {
+    const section = onHold(h);
+    const bench = /<li[^>]*data-held="benchmark"[\s\S]*?<\/li>/.exec(section)?.[0] ?? "";
+    expect(bench).toContain("benchmark");
+    expect(bench).toMatch(/<a href="https:\/\/github.com\/saltylvn\/benchmark"/);
+    expect(bench).toContain("2 open tickets");
+    expect(bench).toContain("1 open PR<");
+    expect(section).toMatch(/data-held="scope"[\s\S]*0 open tickets/);
+    expect(section).not.toContain("data-stage");
+  });
+
+  it("never anchors #stage-merge on a held project", () => {
+    expect(h.match(/id="stage-merge"/g)).toHaveLength(1);
+    expect(onHold(h)).not.toContain("stage-merge");
+  });
+
+  it("shows no on-hold section when nothing is held", () => {
+    expect(onHold(draw({ status: "ok", data: [] }))).toBe("");
+    expect(draw({ status: "ok", data: [] })).not.toContain("hold status");
+  });
+
+  it("settings unreadable: says hold status unavailable and shows every project as active", () => {
+    const down = draw({ status: "unavailable", reason: "unexpected response" });
+    expect(down).toMatch(/[Hh]old status unavailable/);
+    expect(onHold(down)).toBe("");
+    expect(rowOrder(down)).toContain("benchmark");
+    expect(rowOrder(down)).toContain("scope");
+  });
+});

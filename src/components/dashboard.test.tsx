@@ -35,6 +35,7 @@ const data: DashboardData = {
   },
   merged: { status: "ok", data: { status: "ok", total: 44 } },
   history: { status: "ok", data: { prs: [], unreadable: [] } },
+  held: { status: "ok", data: [] },
 };
 
 const render = (d: DashboardData) => renderToStaticMarkup(<Dashboard data={d} now={NOW} />);
@@ -245,5 +246,22 @@ describe("Dashboard: SDLC wording", () => {
     const visible = render(clean).replace(/<[^>]*>/g, " ");
     expect(visible).not.toMatch(/\b(green[ -]?light(s|ing)?|missions?|sitrep|intel|opord|ops board|stand[ -]down)\b/i);
     expect(visible).toContain("Needs Commander");
+  });
+});
+
+describe("Dashboard: projects on hold", () => {
+  it("a held project moves to Projects on hold and leaves the build loop counts", () => {
+    const h = render({ ...data, held: { status: "ok", data: ["saltylvn/war-room"] } });
+    expect(h).toMatch(/<details[^>]*data-section="on-hold"[\s\S]*data-held="War Room"/);
+    expect(h).not.toMatch(/<section[^>]*data-project="War Room"/);
+    const loop = /aria-labelledby="build-loop"[\s\S]*?<\/ol>/.exec(h)![0];
+    expect(loop).toMatch(/data-stage="build"[\s\S]*?data-count="0"/);
+  });
+
+  it("settings unreadable: hold status unavailable, every project still shown", () => {
+    const h = render({ ...data, held: { status: "unavailable", reason: "unexpected response" } });
+    expect(h).toContain("Hold status unavailable");
+    expect(h).toMatch(/<section[^>]*data-project="War Room"/);
+    expect(h).not.toContain('data-section="on-hold"');
   });
 });

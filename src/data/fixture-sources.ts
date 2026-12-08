@@ -9,6 +9,7 @@ import runsPass from "@/src/adapters/github/__fixtures__/runs-pass.json";
 import statusEmpty from "@/src/adapters/github/__fixtures__/status-empty.json";
 import { LinearAdapter } from "@/src/adapters/linear/linear-adapter";
 import linearDashboard from "@/src/adapters/linear/__fixtures__/dashboard.json";
+import linearSettings from "@/src/adapters/linear/__fixtures__/settings.json";
 
 /** The one repo with fixture PRs; every other watched repo has none. */
 const FIXTURE_REPO = "saltylvn/war-room";
@@ -24,7 +25,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 /** Serves the fixtures by URL; anything unexpected is a 404 so it fails loudly in the adapter, never reaches the network. */
 const fixtureFetch: typeof fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input.toString());
-  if (url.hostname === "api.linear.app") return json(linearDashboard);
+  // The settings query (benchmark on hold) or the dashboard query.
+  if (url.hostname === "api.linear.app") return json(String(init?.body).includes("FactorySettings") ? linearSettings : linearDashboard);
   if (url.hostname === "api.github.com") {
     const path = url.pathname;
     if (path.endsWith("/pulls")) return json(path === `/repos/${FIXTURE_REPO}/pulls` ? pulls : []);
@@ -46,7 +48,8 @@ export function fixtureSources() {
   return {
     linear: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getDashboard(),
     github: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getOpenPullRequests(),
-    merged: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedCount(),
+    merged: (skip: readonly string[]) => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedCount(skip),
+    settings: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getFactorySettings(),
     history: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedHistory(),
   };
 }

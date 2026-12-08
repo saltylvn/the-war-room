@@ -35,6 +35,11 @@ export const dashboardResponse = z.object({
   }),
 });
 
+/** The settings doc: only its markdown is read (content is null for an empty doc). */
+export const documentResponse = z.object({
+  data: z.object({ document: z.object({ content: z.string().nullable() }) }),
+});
+
 export const errorResponse = z.object({
   errors: z
     .array(
