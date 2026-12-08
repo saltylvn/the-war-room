@@ -67,6 +67,7 @@ describe("PayoffPanel", () => {
     expect(text(full)).toContain("“Before” includes bot PRs such as Dependabot");
     expect(text(full)).toContain("A hand-made PR on a Linear branch name (saltylvn/ops-N-…) counts as Factory");
     expect(text(full)).toContain("The rework share uses only PRs merged at least 7 days ago");
+    expect(text(full)).toContain("“Fixing” and “Reverting” don’t count as fix words");
   });
 
   it("never shows a ratio with fewer than 5 PRs on a side", () => {

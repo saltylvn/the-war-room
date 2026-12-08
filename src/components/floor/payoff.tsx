@@ -124,7 +124,7 @@ export function PayoffPanel({ history, linear, now }: { history: DashboardData["
         <li>The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date).</li>
         <li>Repos on hold still count: a hold pauses new work, not past PRs.</li>
         <li>“Before” includes bot PRs such as Dependabot. A hand-made PR on a Linear branch name (saltylvn/ops-N-…) counts as Factory.</li>
-        <li>The rework share uses only PRs merged at least 7 days ago (newer ones haven’t had the full window).</li>
+        <li>The rework share uses only PRs merged at least 7 days ago (newer ones haven’t had the full window). Fix words: fix, fixes, fixed, hotfix, bugfix, revert; “Fixing” and “Reverting” don’t count as fix words.</li>
         {history.data.unreadable.length > 0 && <li>Not counted (could not read): {history.data.unreadable.join(", ")}</li>}
       </ul>
     </div>
