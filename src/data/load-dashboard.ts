@@ -4,6 +4,7 @@ import "server-only";
 import { GitHubAdapter, GitHubError, type MergedCount, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
 import { type FactorySettings, heldRepos } from "@/src/adapters/linear/factory-settings";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
+import { fixtureFlags } from "@/src/config/env";
 import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
 export type Source<T> = { status: "ok"; data: T } | { status: "unavailable"; reason: string };
@@ -73,7 +74,7 @@ export function createLoader({ linear, github, merged, settings, now = Date.now,
 }
 
 export const loadDashboard = createLoader(
-  fixturesEnabled(process.env)
+  fixturesEnabled(fixtureFlags())
     ? fixtureSources()
     : {
         linear: () => new LinearAdapter().getDashboard(),

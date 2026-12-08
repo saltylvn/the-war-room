@@ -2,6 +2,7 @@
 
 **Factory · Agentic Build System.** War Room is the Commander's personal, for-fun build: one page that shows how the Factory is built, how it runs and everything involved (agents, tickets, PRs, CI). It is for oversight and learning, not a product. Design docs live in Linear (project War Room).
 Defaults: `~/Builder/playbook/stack/default-stack.md`. Record only what differs here.
+Architecture (layers, data flow, rules, adding a panel): `docs/architecture.md`, enforced by `src/architecture.test.ts`.
 
 ## Differences from the defaults
 - No database, no auth library, no AI: read-only Linear and GitHub data, server-side tokens only.
