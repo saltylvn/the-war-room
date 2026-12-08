@@ -127,6 +127,30 @@ describe("SettingsAdapter.save", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it("rejects a repo the War Room doesn't watch before calling Linear", async () => {
+    const { fetchFn } = linear();
+    const err = await adapter(fetchFn).save({ mode: "guarded", repos: { "evil/repo": "guarded" } }, NOW).catch((e: unknown) => e);
+    expect(err).toMatchObject({ kind: "invalid_input", message: "Unknown repo: evil/repo" });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("merges over the doc's repos: an omitted repo keeps its setting, and repos {} changes no repo", async () => {
+    const doc = { data: { document: { id: DOC_ID, content: CONTENT.replace('"saltylvn/factory": "guarded"', '"saltylvn/factory": "guarded", "saltylvn/scope": "off"') } } };
+    const one = linear({ doc });
+    const saved = await adapter(one.fetchFn).save({ mode: "guarded", repos: { "saltylvn/war-room": "express" } }, NOW);
+    expect(saved.repos).toEqual({ "saltylvn/factory": "guarded", "saltylvn/scope": "off", "saltylvn/war-room": "express" });
+    const empty = linear({ doc });
+    expect((await adapter(empty.fetchFn).save({ mode: "guarded", repos: {} }, NOW)).repos).toEqual({ "saltylvn/factory": "guarded", "saltylvn/scope": "off" });
+    expect(String(empty.calls.find((c) => c.query.includes("commentCreate"))?.variables.body)).toContain("saltylvn/scope=off");
+  });
+
+  it("refuses to merge over a doc whose settings can't be read", async () => {
+    const { calls, fetchFn } = linear({ doc: { data: { document: { id: DOC_ID, content: "```json\n{ bad\n```" } } } });
+    const err = await adapter(fetchFn).save(input, NOW).catch((e: unknown) => e);
+    expect((err as SettingsError).kind).toBe("no_block");
+    expect(calls.some((c) => c.query.includes("mutation"))).toBe(false);
+  });
+
   it("refuses to write when the doc has no single json block", async () => {
     const { calls, fetchFn } = linear({ doc: { data: { document: { id: DOC_ID, content: "prose only" } } } });
     const err = await adapter(fetchFn).save(input, NOW).catch((e: unknown) => e);
