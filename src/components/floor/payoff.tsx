@@ -18,21 +18,24 @@ const points = (p: number) => `${p > 0 ? "+" : p < 0 ? "−" : "±"}${Math.abs(p
 
 interface Metric {
   label: string;
+  /** The sample behind this metric (rework has its own: PRs at least 7 days old). */
+  n: (s: SideStats) => number;
   value: (s: SideStats) => string | null;
   change: (c: NonNullable<Comparison["change"]>) => string | null;
 }
 
 const METRICS: Metric[] = [
-  { label: "PR open → merge (median)", value: (s) => (s.medianOpenToMergeH === null ? null : hours(s.medianOpenToMergeH)), change: (c) => (c.openToMerge === null ? null : times(c.openToMerge, "slower", "faster")) },
-  { label: "PRs merged per active day", value: (s) => s.perActiveDay?.toFixed(1) ?? null, change: (c) => (c.perActiveDay === null ? null : times(c.perActiveDay, "more", "fewer")) },
-  { label: "Reworked after merge", value: (s) => (s.reworkShare === null ? null : `${Math.round(s.reworkShare * 100)}%`), change: (c) => (c.reworkPoints === null ? null : points(c.reworkPoints)) },
+  { label: "PR open → merge (median)", n: (s) => s.n, value: (s) => (s.medianOpenToMergeH === null ? null : hours(s.medianOpenToMergeH)), change: (c) => (c.openToMerge === null ? null : times(c.openToMerge, "slower", "faster")) },
+  { label: "PRs merged per active day", n: (s) => s.n, value: (s) => s.perActiveDay?.toFixed(1) ?? null, change: (c) => (c.perActiveDay === null ? null : times(c.perActiveDay, "more", "fewer")) },
+  { label: "Reworked after merge (PRs ≥7 days old)", n: (s) => s.reworkN, value: (s) => (s.reworkShare === null ? null : `${Math.round(s.reworkShare * 100)}%`), change: (c) => (c.reworkPoints === null ? null : points(c.reworkPoints)) },
 ];
 
 const N = ({ n }: { n: number }) => <span className="ml-1 font-mono text-xs text-ink-3">n={n}</span>;
 
 function Value({ side, metric }: { side: SideStats; metric: Metric }) {
-  const v = side.n >= MIN_SAMPLE ? metric.value(side) : null;
-  return <td className="py-1 pr-3">{v ?? "not enough data"} <N n={side.n} /></td>;
+  const n = metric.n(side);
+  const v = n >= MIN_SAMPLE ? metric.value(side) : null;
+  return <td className="py-1 pr-3">{v ?? "not enough data"} <N n={n} /></td>;
 }
 
 function Rows({ cmp, prefix = "" }: { cmp: Comparison; prefix?: string }) {
@@ -120,6 +123,8 @@ export function PayoffPanel({ history, linear, now }: { history: DashboardData["
         <li>Reworked: a later revert or fix PR within 7 days touched the same file. Rework can miss PRs with more than 100 files (only the first 100 files per PR are read).</li>
         <li>The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date).</li>
         <li>Repos on hold still count: a hold pauses new work, not past PRs.</li>
+        <li>“Before” includes bot PRs such as Dependabot. A hand-made PR on a Linear branch name (saltylvn/ops-N-…) counts as Factory.</li>
+        <li>The rework share uses only PRs merged at least 7 days ago (newer ones haven’t had the full window).</li>
         {history.data.unreadable.length > 0 && <li>Not counted (could not read): {history.data.unreadable.join(", ")}</li>}
       </ul>
     </div>

@@ -35,9 +35,14 @@ describe("PayoffPanel", () => {
     expect(full).toMatch(/<table/);
   });
 
+  it("rework uses its own sample (PRs at least 7 days old), shown as n", () => {
+    // Before PRs merged 200h+ ago are judged (n=6); Factory PRs are all under 7 days old (n=0).
+    expect(text(full)).toMatch(/Reworked after merge \(PRs ≥7 days old\) 0% n=6 not enough data n=0 not enough data/);
+  });
+
   it("shows ticket start → merge for Factory only, on its own", () => {
-    // OPS-7 started 30h ago; its six PRs merged 1, 25, … hours ago: only those after the start count.
-    expect(text(full)).toContain("Ticket start → merge (Factory only): not enough data n=2");
+    // OPS-7's six PRs are one ticket: counted once, so under 5 tickets.
+    expect(text(full)).toContain("Ticket start → merge (Factory only): not enough data n=1");
   });
 
   it("splits like-for-like by size", () => {
@@ -59,6 +64,9 @@ describe("PayoffPanel", () => {
     expect(text(full)).toContain("Rework can miss PRs with more than 100 files (only the first 100 files per PR are read)");
     expect(text(full)).toContain("The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date)");
     expect(text(full)).toContain("Repos on hold still count: a hold pauses new work, not past PRs");
+    expect(text(full)).toContain("“Before” includes bot PRs such as Dependabot");
+    expect(text(full)).toContain("A hand-made PR on a Linear branch name (saltylvn/ops-N-…) counts as Factory");
+    expect(text(full)).toContain("The rework share uses only PRs merged at least 7 days ago");
   });
 
   it("never shows a ratio with fewer than 5 PRs on a side", () => {
