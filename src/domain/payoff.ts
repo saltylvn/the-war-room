@@ -22,8 +22,9 @@ export type SizeBucket = "small" | "medium" | "large";
 
 /** Factory branches are named by Linear: saltylvn/ops-N-… (or slty-N-… before the key was renamed). */
 const FACTORY_BRANCH = /^saltylvn\/(?:ops|slty)-(\d+)/;
-/** "revert" or "fix" as a word start in a title or branch (Fix, fixes, fix/…, revert-…), not "prefix". */
-const REWORK = /(?:^|[^a-z])(?:revert|fix)/i;
+/** A revert or fix named as a whole word in a title or branch: fix, fixes, fixed, hotfix, bugfix,
+ * revert (fix/…, hotfix/…, ops-9-fix-header, "Revert …"). Not "fixture", "prefix" or "suffix". */
+const REWORK = /(?:^|[^a-z0-9])(?:fix(?:es|ed)?|hotfix(?:es)?|bugfix(?:es)?|revert(?:s|ed)?)(?![a-z0-9])/i;
 const H = 3_600_000;
 const REWORK_WINDOW_MS = 7 * 24 * H;
 const WEEK_MS = 7 * 24 * H;
@@ -74,7 +75,9 @@ export interface SideStats {
   medianOpenToMergeH: number | null;
   /** Merges per active day (UTC days with at least one merge). */
   perActiveDay: number | null;
-  /** Share (0–1) of this side's PRs reworked after merge. */
+  /** Rework sample: PRs merged at least 7 days before `now` (the full window to be reworked). */
+  reworkN: number;
+  /** Share (0–1) of those PRs reworked after merge; null under MIN_SAMPLE. */
   reworkShare: number | null;
 }
 
@@ -85,23 +88,22 @@ export interface Comparison {
   change: { openToMerge: number | null; perActiveDay: number | null; reworkPoints: number | null } | null;
 }
 
-function sideStats(prs: MergedPr[], rework: Set<string>): SideStats {
+function sideStats(prs: MergedPr[], rework: Set<string>, now: Date): SideStats {
   const n = prs.length;
-  if (n === 0) return { n, medianOpenToMergeH: null, perActiveDay: null, reworkShare: null };
+  // Only PRs that have had the full window can be judged; newer ones would bias the share down.
+  const judged = prs.filter((p) => now.getTime() - Date.parse(p.mergedAt) >= REWORK_WINDOW_MS);
+  const reworkN = judged.length;
+  const reworkShare = reworkN >= MIN_SAMPLE ? judged.filter((p) => rework.has(keyOf(p))).length / reworkN : null;
+  if (n === 0) return { n, medianOpenToMergeH: null, perActiveDay: null, reworkN, reworkShare };
   const days = new Set(prs.map((p) => p.mergedAt.slice(0, 10)));
-  return {
-    n,
-    medianOpenToMergeH: median(prs.map(openHours)),
-    perActiveDay: n / days.size,
-    reworkShare: prs.filter((p) => rework.has(keyOf(p))).length / n,
-  };
+  return { n, medianOpenToMergeH: median(prs.map(openHours)), perActiveDay: n / days.size, reworkN, reworkShare };
 }
 
 const ratio = (a: number | null, b: number | null) => (a === null || b === null || b === 0 ? null : a / b);
 
-function compare(prs: MergedPr[], rework: Set<string>): Comparison {
-  const before = sideStats(prs.filter((p) => classify(p.branch) === "before"), rework);
-  const factory = sideStats(prs.filter((p) => classify(p.branch) === "factory"), rework);
+function compare(prs: MergedPr[], rework: Set<string>, now: Date): Comparison {
+  const before = sideStats(prs.filter((p) => classify(p.branch) === "before"), rework, now);
+  const factory = sideStats(prs.filter((p) => classify(p.branch) === "factory"), rework, now);
   const enough = before.n >= MIN_SAMPLE && factory.n >= MIN_SAMPLE;
   return {
     before,
@@ -131,7 +133,7 @@ export interface Week {
 export interface Payoff {
   overall: Comparison;
   bySize: Record<SizeBucket, Comparison>;
-  /** Factory only: Linear ticket start → PR merge. */
+  /** Factory only: Linear ticket start → its last PR merge, one per ticket; median null under MIN_SAMPLE. */
   ticketToMerge: { n: number; medianH: number | null };
   /** The last WEEKS weeks, oldest first. */
   weekly: Week[];
@@ -140,13 +142,16 @@ export interface Payoff {
 /** `ticketStarts`: Linear startedAt by ticket number, for Factory tickets that have one. */
 export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string>, now: Date): Payoff {
   const rework = reworked(prs);
-  const bucket = (b: SizeBucket) => compare(prs.filter((p) => sizeBucket(p.changedLines) === b), rework);
+  const bucket = (b: SizeBucket) => compare(prs.filter((p) => sizeBucket(p.changedLines) === b), rework, now);
 
-  const ticketHours = prs.flatMap((p) => {
+  // One number per ticket: stacked PRs finish the ticket at their last merge.
+  const lastMerge = new Map<number, number>();
+  for (const p of prs) {
     const n = ticketNumber(p.branch);
-    const started = n === null ? undefined : ticketStarts.get(n);
-    if (!started) return [];
-    const h = (Date.parse(p.mergedAt) - Date.parse(started)) / H;
+    if (n !== null && ticketStarts.has(n)) lastMerge.set(n, Math.max(lastMerge.get(n) ?? 0, Date.parse(p.mergedAt)));
+  }
+  const ticketHours = [...lastMerge].flatMap(([n, merged]) => {
+    const h = (merged - Date.parse(ticketStarts.get(n)!)) / H;
     return h >= 0 ? [h] : [];
   });
 
@@ -164,9 +169,9 @@ export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string
   });
 
   return {
-    overall: compare(prs, rework),
+    overall: compare(prs, rework, now),
     bySize: { small: bucket("small"), medium: bucket("medium"), large: bucket("large") },
-    ticketToMerge: { n: ticketHours.length, medianH: median(ticketHours) },
+    ticketToMerge: { n: ticketHours.length, medianH: ticketHours.length >= MIN_SAMPLE ? median(ticketHours) : null },
     weekly,
   };
 }

@@ -16,6 +16,7 @@ import { AgentCards } from "./floor/agent-cards";
 import { FloorFooter } from "./floor/footer";
 import { PayoffPanel } from "./floor/payoff";
 import { ProjectRows } from "./floor/project-rows";
+import { RunMetricsPanel } from "./floor/run-metrics";
 import { StageLoop } from "./floor/stage-loop";
 import { Activity } from "./mission-control/activity";
 import { Header } from "./mission-control/header";
@@ -49,6 +50,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
         <Region id="agents" title="Agents">
           <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
         </Region>
+        <RunMetricsPanel runs={data.runs} now={now} />
         {/* Activity is detail, not oversight: folded by default. */}
         <section aria-labelledby="activity" className="card min-w-0 p-4">
           <details>
