@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixturesEnabled } from "@/src/data/fixture-sources";
-import { fixtureFlags } from "./env";
+import { fixtureFlags, setupPassphrase } from "./env";
 
 describe("fixtureFlags", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -12,5 +12,16 @@ describe("fixtureFlags", () => {
     expect(fixturesEnabled(fixtureFlags())).toBe(true);
     vi.stubEnv("VERCEL", "1");
     expect(fixturesEnabled(fixtureFlags())).toBe(false);
+  });
+});
+
+describe("setupPassphrase", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads SETUP_PASSPHRASE; unset is empty (read-only)", () => {
+    vi.stubEnv("SETUP_PASSPHRASE", "s3cret");
+    expect(setupPassphrase()).toBe("s3cret");
+    vi.stubEnv("SETUP_PASSPHRASE", undefined);
+    expect(setupPassphrase()).toBe("");
   });
 });

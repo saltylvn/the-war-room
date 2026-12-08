@@ -22,7 +22,8 @@ import { Activity } from "./mission-control/activity";
 import { Header } from "./mission-control/header";
 import { Notice, Region } from "./mission-control/ui";
 
-export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
+/** `setup` is the Setup panel, built by the page (it carries the Server Action). */
+export function Dashboard({ data, now, setup }: { data: DashboardData; now: Date; setup?: React.ReactNode }) {
   const linear = data.linear.status === "ok" ? data.linear.data : null;
   const roster = linear ? agentStatus(linear.missions, linear.activity, now) : null;
   const health = data.github.status === "ok" ? prHealth(data.github.data) : null;
@@ -50,6 +51,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
         <Region id="agents" title="Agents">
           <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
         </Region>
+        {setup}
         <RunMetricsPanel runs={data.runs} now={now} />
         {/* Activity is detail, not oversight: folded by default. */}
         <section aria-labelledby="activity" className="card min-w-0 p-4">

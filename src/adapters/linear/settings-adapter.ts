@@ -15,6 +15,7 @@ import {
   type FactorySettings,
   type ParsedSettings,
 } from "@/src/domain/settings";
+import { WATCHED_REPOS } from "@/src/config/repos";
 import { linearRequest, validated } from "./graphql";
 import { LinearError } from "./linear-adapter";
 
@@ -101,7 +102,8 @@ export class SettingsAdapter {
   }
 
   /**
-   * Validates `input`, checks the locks, swaps the doc's json block, then adds the audit comment.
+   * Validates `input` (watched repos only), checks the locks, merges it over the doc's repos, swaps the json block,
+   * then adds the audit comment.
    * Every failure throws (SettingsError or LinearError); the caller shows it inline.
    */
   async save(input: unknown, now: Date): Promise<FactorySettings> {
@@ -110,21 +112,22 @@ export class SettingsAdapter {
     if (!parsed.success) {
       throw new SettingsError("invalid_input", `Invalid settings at ${parsed.error.issues[0]?.path.join(".") || "(root)"}`);
     }
+    const unknown = Object.keys(parsed.data.repos).filter((r) => !WATCHED_REPOS.includes(r));
+    if (unknown.length) throw new SettingsError("invalid_input", `Unknown repo: ${unknown.sort().join(", ")}`);
     const violations = lockViolations(parsed.data.repos, { factoryFirst: this.#factoryFirst });
     if (violations.length) throw new SettingsError("locked", violations.join("; "));
 
-    const next = factorySettings.parse({ version: 1, ...parsed.data, updatedAt: now.toISOString() });
-    let content: string;
-    try {
-      content = replaceSettingsBlock(await this.#content(), next);
-    } catch (e) {
-      if (e instanceof LinearError) throw e;
-      throw new SettingsError("no_block", `Can't save: ${e instanceof Error ? e.message : String(e)}. Fix the doc in Linear.`);
-    }
+    // The input is merged over the doc's repos: a repo the client leaves out keeps its setting.
+    const doc = await this.#content();
+    const current = parseSettingsDoc(doc);
+    if (!current.ok) throw new SettingsError("no_block", `Can't save: ${current.reason}. Fix the doc in Linear.`);
+    const merged = { mode: parsed.data.mode, repos: { ...current.settings.repos, ...parsed.data.repos } };
+    const next = factorySettings.parse({ version: 1, ...merged, updatedAt: now.toISOString() });
+    const content = replaceSettingsBlock(doc, next);
 
     validated(success("documentUpdate"), await this.#request(this.#writeKey, UPDATE_DOC, { id: SETTINGS_DOC, content }));
     try {
-      validated(success("commentCreate"), await this.#request(this.#writeKey, AUDIT, { projectId: FACTORY_PROJECT, body: auditComment(parsed.data) }));
+      validated(success("commentCreate"), await this.#request(this.#writeKey, AUDIT, { projectId: FACTORY_PROJECT, body: auditComment(merged) }));
     } catch (e) {
       throw new SettingsError("audit_failed", "Settings saved, but the audit comment on the Factory project failed.", { cause: e });
     }
