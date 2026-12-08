@@ -175,6 +175,13 @@ describe("GitHubAdapter.getMergedCount", () => {
     expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/factory"] });
   });
 
+  it("skips repos on hold: not asked, not counted, never named as failed", async () => {
+    const fetchFn = router({ [search(repos[0]!)]: count(21), [search(repos[1]!)]: { status: 404, body: notFound } });
+    const result = await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount(["saltylvn/war-room"]);
+    expect(result).toEqual({ status: "ok", total: 21 });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+
   it("auth and rate-limit errors still fail the whole call", async () => {
     const fetchFn = router({ [search(repos[0]!)]: { status: 401, body: {} }, [search(repos[1]!)]: count(2) });
     await expect(new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).rejects.toMatchObject({ kind: "auth" });

@@ -44,3 +44,10 @@ describe("fixtureSources", () => {
     expect(prs).toHaveLength(12);
   });
 });
+
+describe("fixtureSources: Factory settings", () => {
+  it("reads the settings fixture through the real adapter: benchmark on hold", async () => {
+    const settings = await fixtureSources().settings();
+    expect(settings.repos["saltylvn/benchmark"]).toBe("off");
+  });
+});
