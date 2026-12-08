@@ -4,13 +4,15 @@ import { LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-
 import { createLoader, reasonOf } from "./load-dashboard";
 
 const linearData: LinearDashboard = { missions: [], activity: [], truncated: false };
+const merged = async () => ({ status: "ok" as const, total: 7 });
 
 describe("createLoader", () => {
   it("returns both sources and the fetch time", async () => {
-    const load = createLoader({ linear: async () => linearData, github: async () => [], now: () => Date.parse("2026-12-05T12:00:00Z") });
+    const load = createLoader({ linear: async () => linearData, github: async () => [], merged, now: () => Date.parse("2026-12-05T12:00:00Z") });
     expect(await load()).toEqual({
       linear: { status: "ok", data: linearData },
       github: { status: "ok", data: [] },
+      merged: { status: "ok", data: { status: "ok", total: 7 } },
       fetchedAt: "2026-12-05T12:00:00.000Z",
     });
   });
@@ -21,6 +23,7 @@ describe("createLoader", () => {
         throw new LinearError("auth", "LINEAR_API_KEY is not set");
       },
       github: async () => [],
+      merged,
       log: () => {},
     });
     const data = await load();
@@ -31,7 +34,7 @@ describe("createLoader", () => {
   it("caches for the TTL, then fetches again", async () => {
     let t = 0;
     const linear = vi.fn(async () => linearData);
-    const load = createLoader({ linear, github: async () => [], now: () => t, ttlMs: 30_000 });
+    const load = createLoader({ linear, github: async () => [], merged, now: () => t, ttlMs: 30_000 });
     await load();
     t = 29_999;
     await load();
@@ -48,11 +51,28 @@ describe("createLoader", () => {
       github: async () => {
         throw new GitHubError("network", "request failed for secret-token");
       },
+      merged,
       log,
     });
     await load();
     expect(log).toHaveBeenCalledWith("github unavailable: network");
     expect(JSON.stringify(log.mock.calls)).not.toContain("secret-token");
+  });
+});
+
+describe("createLoader: merged count", () => {
+  it("a failing merged count is its own source: the rest still loads", async () => {
+    const load = createLoader({
+      linear: async () => linearData,
+      github: async () => [],
+      merged: async () => {
+        throw new GitHubError("rate_limit", "x");
+      },
+      log: () => {},
+    });
+    const data = await load();
+    expect(data.merged).toEqual({ status: "unavailable", reason: "rate limited" });
+    expect(data.github.status).toBe("ok");
   });
 });
 

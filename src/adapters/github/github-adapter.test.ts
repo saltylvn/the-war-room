@@ -151,3 +151,32 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
     expect(() => new GitHubAdapter({ token: "" })).toThrow(GitHubError);
   });
 });
+
+describe("GitHubAdapter.getMergedCount", () => {
+  const repos = ["saltylvn/factory", "saltylvn/war-room"];
+  const search = (repo: string) => `/search/issues?q=repo:${repo}+is:pr+is:merged&per_page=1`;
+  const count = (n: number) => ({ body: { total_count: n, incomplete_results: false, items: [] } });
+
+  it("asks GitHub search once per repo with the merged-PR query and sums total_count", async () => {
+    const fetchFn = router({ [search(repos[0]!)]: count(21), [search(repos[1]!)]: count(23) });
+    const result = await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount();
+    expect(result).toEqual({ status: "ok", total: 44 });
+    expect(fetchFn.mock.calls.map(([u]) => String(u))).toEqual(repos.map((r) => `https://api.github.com${search(r)}`));
+    expect(fetchFn.mock.calls[0]![1]!.headers).toMatchObject({ authorization: `Bearer ${TOKEN}` });
+  });
+
+  it("never sums a partial total: one unreadable repo names it instead", async () => {
+    const fetchFn = router({ [search(repos[0]!)]: count(21), [search(repos[1]!)]: { status: 404, body: notFound } });
+    expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/war-room"] });
+  });
+
+  it("a malformed response counts as that repo failing", async () => {
+    const fetchFn = router({ [search(repos[0]!)]: { body: { total_count: "lots" } }, [search(repos[1]!)]: count(2) });
+    expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/factory"] });
+  });
+
+  it("auth and rate-limit errors still fail the whole call", async () => {
+    const fetchFn = router({ [search(repos[0]!)]: { status: 401, body: {} }, [search(repos[1]!)]: count(2) });
+    await expect(new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).rejects.toMatchObject({ kind: "auth" });
+  });
+});

@@ -29,6 +29,8 @@ const fixtureFetch: typeof fetch = async (input) => {
     if (path.endsWith("/pulls")) return json(path === `/repos/${FIXTURE_REPO}/pulls` ? pulls : []);
     if (path.endsWith("/actions/runs")) return json(runsPass);
     if (/\/commits\/[^/]+\/status$/.test(path)) return json(statusEmpty);
+    // Merged-PR search: 3 per repo, so the footer shows a stable fixture total.
+    if (path === "/search/issues") return json({ total_count: 3, incomplete_results: false, items: [] });
   }
   return json({ message: "Not Found" }, 404);
 };
@@ -37,5 +39,6 @@ export function fixtureSources() {
   return {
     linear: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getDashboard(),
     github: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getOpenPullRequests(),
+    merged: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedCount(),
   };
 }

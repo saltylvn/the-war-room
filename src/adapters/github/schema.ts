@@ -25,6 +25,9 @@ export const workflowRuns = z.object({ workflow_runs: z.array(workflowRun) });
 export const commitStatus = z.object({ state: z.string() });
 export const combinedStatus = z.object({ statuses: z.array(commitStatus) });
 
+/** GitHub search: only the count is read. */
+export const searchCount = z.object({ total_count: z.number().int().nonnegative() });
+
 export type WorkflowRun = z.infer<typeof workflowRun>;
 /** What ciState needs from a run. */
 export type RunState = Pick<WorkflowRun, "status" | "conclusion">;
