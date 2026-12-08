@@ -25,7 +25,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
   const roster = linear ? agentStatus(linear.missions, linear.activity, now) : null;
   const health = data.github.status === "ok" ? prHealth(data.github.data) : null;
   const lanes = linear ? buildLoop(linear.missions, linear.activity, now) : null;
-  const rows = lanes ? groupByProject(lanes) : null;
+  const rows = lanes ? groupByProject(lanes, data.held) : null;
   const repoByTicket = new Map((linear?.missions ?? []).map((m) => [m.id, repoOf(m.project)?.split("/")[1] ?? null]));
   const prs = data.github.status === "ok" ? repoPrs(data.github.data) : { unavailable: data.github.reason };
   // The first notice (the build loop, first in DOM order) announces the outage; the rest stay quiet.

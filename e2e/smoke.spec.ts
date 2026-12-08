@@ -17,9 +17,14 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await expect(page.getByRole("region", { name: "Projects" })).toBeVisible();
   await expect(page.getByRole("region", { name: "War Room" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Agents" }).locator("> li")).toHaveCount(8);
-  // Fixture search answers 3 merged PRs per watched repo (8 repos).
+  // Fixture search answers 3 merged PRs per watched repo (8 repos), less benchmark, on hold in the settings fixture.
   await expect(page.getByText("PRs merged")).toBeVisible();
-  await expect(page.locator("footer dd").first()).toHaveText("24");
+  await expect(page.locator("footer dd").first()).toHaveText("21");
+  // Projects on hold: a closed disclosure that opens from the keyboard.
+  const onHold = page.getByText("Projects on hold (1)");
+  await onHold.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("list", { name: "Projects on hold" })).toContainText("benchmark");
   // Fixture data, not the "unavailable" notice: the loop lists its six stages.
   await expect(page.getByRole("list", { name: "Build loop" }).locator("> li")).toHaveCount(6);
   await expect(page.getByText(/unavailable/)).toHaveCount(0);

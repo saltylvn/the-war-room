@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import dashboard from "./__fixtures__/dashboard.json";
 import invalid from "./__fixtures__/invalid.json";
 import ratelimited from "./__fixtures__/ratelimited.json";
+import settings from "./__fixtures__/settings.json";
 import unauthenticated from "./__fixtures__/unauthenticated.json";
 import { LinearAdapter, LinearError } from "./linear-adapter";
 
@@ -122,5 +123,45 @@ describe("LinearAdapter.getDashboard", () => {
 
   it("refuses to start without a key", () => {
     expect(() => new LinearAdapter({ apiKey: "" })).toThrow(LinearError);
+  });
+});
+
+describe("LinearAdapter.getFactorySettings", () => {
+  const settingsFailure = async (fetchFn: typeof fetch) => {
+    const err = await new LinearAdapter({ apiKey: KEY, fetch: fetchFn }).getFactorySettings().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(LinearError);
+    return err as LinearError;
+  };
+
+  it("reads the settings doc by ID with a read-only query and parses its json block", async () => {
+    const fetchFn = respond(settings);
+    const result = await new LinearAdapter({ apiKey: KEY, fetch: fetchFn }).getFactorySettings();
+
+    expect(result.repos["saltylvn/benchmark"]).toBe("off");
+    expect(result.mode).toBe("guarded");
+    const body = JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body)) as { query: string; variables: Record<string, unknown> };
+    expect(body.variables).toEqual({ id: "43253051-477c-48f5-a9be-48c6067c2ba0" });
+    expect(body.query).toMatch(/^\s*query FactorySettings/);
+    expect(body.query).not.toContain("mutation");
+  });
+
+  it("rejects an unexpected response shape", async () => {
+    expect((await settingsFailure(respond({ data: { document: { content: 7 } } }))).kind).toBe("invalid_response");
+  });
+
+  it("rejects a doc whose json block breaks the modes.md format", async () => {
+    const bad = { data: { document: { content: "```json\n{ \"version\": 2 }\n```" } } };
+    const err = await settingsFailure(respond(bad));
+    expect(err.kind).toBe("invalid_response");
+    expect(err.message).toContain("Factory settings: invalid settings at");
+  });
+
+  it("treats an empty doc as missing its json block", async () => {
+    const err = await settingsFailure(respond({ data: { document: { content: null } } }));
+    expect(err.message).toContain("no json block");
+  });
+
+  it("maps auth failures like the dashboard read", async () => {
+    expect((await settingsFailure(respond(unauthenticated, 401))).kind).toBe("auth");
   });
 });
