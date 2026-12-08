@@ -4,11 +4,19 @@ import { RING, logoSvg } from "./logo";
 import { THEMES } from "./tokens";
 
 describe("logo", () => {
-  it("draws the five loop stages in order, review neutral", () => {
-    expect(RING).toEqual(["yellow", "blue", "line-strong", "red", "green"]);
+  it("draws the loop's agents clockwise from 12: Planner, Breacher, Sentinel, Overwatch; Commander green in the centre", () => {
+    expect(RING).toEqual(["yellow", "blue", "red", "ink"]);
     const svg = logoSvg("icon");
     const strokes = [...svg.matchAll(/stroke="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
     expect(strokes).toEqual(RING.map((t) => THEMES.light[t]));
+    expect(svg).toMatch(new RegExp(`<circle[^>]*fill="${THEMES.light.green}"`));
+  });
+
+  it("Overwatch's ink arc turns light ink on a dark browser tab; the Commander dot stays green", () => {
+    const svg = logoSvg("icon");
+    expect(svg).toContain(`@media (prefers-color-scheme:dark){.ow{stroke:${THEMES.dark.ink}}}`);
+    expect(svg).toMatch(new RegExp(`<path class="ow"[^>]*stroke="${THEMES.light.ink}"`));
+    expect(svg).not.toContain(".dot{");
   });
 
   it("app/icon.svg matches the generated icon (no drift)", () => {

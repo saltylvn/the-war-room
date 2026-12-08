@@ -1,13 +1,13 @@
-// War Room logo ("Loop"): the five loop stages as a ring, with the Commander as the dot
-// in the middle. One source for every icon: app/icon.svg must equal logoSvg("icon")
+// War Room logo ("Loop"): the loop's agents as a ring of four arcs, with the Commander as the
+// green dot in the middle (Factory decision 2026-12-07-agent-colors). One source for every icon: app/icon.svg must equal logoSvg("icon")
 // (lib/logo.test.ts fails on drift) and app/apple-icon.tsx renders logoSvg("apple").
 
 import { THEMES, type Token } from "./tokens";
 
 const { light, dark } = THEMES;
 
-/** Plan → Build → Review → Decide → Done, clockwise from 12 o'clock. Review stays neutral. */
-export const RING: readonly Token[] = ["yellow", "blue", "line-strong", "red", "green"];
+/** Planner, Breacher, Sentinel, Overwatch, clockwise from 12 o'clock. */
+export const RING: readonly Token[] = ["yellow", "blue", "red", "ink"];
 
 type Variant = "icon" | "apple";
 
@@ -45,18 +45,18 @@ function arc(i: number, { r, gap }: Geometry): string {
 
 export function logoSvg(variant: Variant): string {
   const g = GEOMETRY[variant];
+  // Overwatch's ink arc carries class "ow" so it can turn light ink on a dark browser tab.
   const segments = RING.map(
-    (token, i) => `<path d="${arc(i, g)}" stroke="${light[token]}"/>`,
+    (token, i) => `<path${token === "ink" ? ' class="ow"' : ""} d="${arc(i, g)}" stroke="${light[token]}"/>`,
   ).join("");
-  // On a dark browser tab the Commander dot flips to light ink so it stays visible.
   const style =
     variant === "icon"
-      ? `<style>@media (prefers-color-scheme:dark){.dot{fill:${dark.ink}}}</style>`
+      ? `<style>@media (prefers-color-scheme:dark){.ow{stroke:${dark.ink}}}</style>`
       : "";
   const bg = g.background ? `<rect width="64" height="64" fill="${g.background}"/>` : "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${style}${bg}` +
     `<g fill="none" stroke-width="${g.stroke}">${segments}</g>` +
-    `<circle class="dot" cx="${C}" cy="${C}" r="${g.dot}" fill="${light.ink}"/></svg>`
+    `<circle cx="${C}" cy="${C}" r="${g.dot}" fill="${light.green}"/></svg>`
   );
 }
