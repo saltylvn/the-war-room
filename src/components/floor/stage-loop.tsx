@@ -3,16 +3,8 @@
 // Colour belongs to agents (dots on chips); stage cards are neutral surfaces. Pure: props in, markup out.
 import { LOOP_AGENTS, TEAMS, type LoopAgent } from "@/src/domain/agents";
 import { FLOOR_STAGES, type FloorCounts, type FloorStage } from "@/src/domain/floor";
+import { STAGE_LABELS } from "@/src/domain/loop";
 import { AgentChip } from "../mission-control/ui";
-
-const LABEL: Record<FloorStage, string> = {
-  plan: "Plan",
-  green_light: "Approve",
-  build: "Build",
-  review: "Review",
-  decide: "Merge",
-  done: "Done",
-};
 
 /** The SDLC phase each stage carries out: the Factory's build loop is the software development life cycle. */
 export const SDLC_PHASE: Record<FloorStage, string> = {
@@ -68,13 +60,9 @@ function Agent({ a }: { a: LoopAgent }) {
 }
 
 function Stage({ stage, n, count, needsYou }: { stage: FloorStage; n: number; count: number; needsYou: number }) {
-  const label = LABEL[stage];
+  const label = STAGE_LABELS[stage];
   return (
-    <li
-      id={stage === "decide" ? "stage-merge" : undefined}
-      data-stage={stage}
-      className={`card flex min-w-0 flex-col gap-3 p-3 ${PLACE[stage]}`}
-    >
+    <li data-stage={stage} className={`card flex min-w-0 flex-col gap-3 p-3 ${PLACE[stage]}`}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm text-ink">
           <span className="mr-1 font-mono text-xs text-ink-3">{n}</span> {label}

@@ -48,6 +48,12 @@ const openTag = (h: string, tag: string, attr: string) => {
   if (!m) throw new Error(`no <${tag}> with ${attr}`);
   return m[0];
 };
+/** A project row on the floor, by its data-project name. */
+const projectRow = (h: string, project: string) => {
+  const m = new RegExp(`<section[^>]*data-project="${project}"[^>]*>([\\s\\S]*?)</section>`).exec(h);
+  if (!m) throw new Error(`no project row ${project}`);
+  return m[1]!;
+};
 const header = (h: string) => /<header[\s\S]*?<\/header>/.exec(h)![0];
 /** The <dd> following a <dt> label in the header counts. */
 const count = (h: string, label: string) =>
@@ -72,9 +78,10 @@ describe("Dashboard: header", () => {
     expect(count(html, "Needs Commander")).toBe("2");
   });
 
-  it("Needs Commander links to the Merge stage of the build loop", () => {
+  it("Needs Commander links to the first waiting ticket on the floor (#stage-merge)", () => {
     expect(header(html)).toMatch(/<dt[^>]*>Needs Commander<\/dt><dd[^>]*>\s*<a href="#stage-merge"[^>]*>2<\/a>/);
-    expect(html).toMatch(/<li[^>]*id="stage-merge"/);
+    expect(html.match(/id="stage-merge"/g)).toHaveLength(1);
+    expect(projectRow(html, "War Room")).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
   });
 
   it("all clear when nothing waits", () => {
@@ -86,27 +93,21 @@ describe("Dashboard: header", () => {
 });
 
 describe("Dashboard: layout and semantics", () => {
-  it("landmarks: header, main, and two labelled asides", () => {
+  it("landmarks: header and one full-width main; no side rail", () => {
     expect(html).toMatch(/<header[\s>]/);
-    expect(html).toMatch(/<main[^>]*id="main"/);
-    const asides = html.match(/<aside[^>]*>/g) ?? [];
-    expect(asides).toHaveLength(2);
-    for (const a of asides) expect(a).toMatch(/aria-label(ledby)?="[^"]+"/);
+    expect(openTag(html, "main", 'id="main"')).not.toMatch(/col-span/);
+    expect(html).not.toMatch(/<aside[\s>]/);
+    expect(html).not.toMatch(/aria-labelledby="(needs-commander|pr-health|agent-loop)"/);
   });
 
-  it("DOM (mobile and keyboard) order: header, build loop, Needs Commander, lanes, PRs, activity", () => {
+  it("DOM (mobile and keyboard) order: header, build loop, projects, activity", () => {
     const at = (s: string) => {
       const i = html.indexOf(s);
       expect(i, s).toBeGreaterThanOrEqual(0);
       return i;
     };
-    const order = ["<header", 'aria-labelledby="build-loop"', 'aria-labelledby="needs-commander"', 'aria-labelledby="agent-loop"', 'aria-labelledby="pr-health"', 'aria-labelledby="activity"'].map(at);
+    const order = ["<header", 'aria-labelledby="build-loop"', 'aria-labelledby="projects"', 'aria-labelledby="activity"'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-  });
-
-  it("desktop (xl): main spans two columns, the rail sits in the third", () => {
-    expect(openTag(html, "main", 'id="main"')).toContain("xl:col-span-2");
-    for (const a of html.match(/<aside[^>]*>/g)!) expect(a).toContain("xl:col-start-3");
   });
 
   it("the build loop comes first, with live counts from the tickets and the need-you badge", () => {
@@ -119,83 +120,35 @@ describe("Dashboard: layout and semantics", () => {
   });
 
   it("no dangerouslySetInnerHTML anywhere in the view", () => {
-    const dir = new URL("./mission-control/", import.meta.url);
-    const files = [new URL("./dashboard.tsx", import.meta.url), ...readdirSync(dir).map((f) => new URL(f, dir))];
+    const dirs = [new URL("./mission-control/", import.meta.url), new URL("./floor/", import.meta.url)];
+    const files = [new URL("./dashboard.tsx", import.meta.url), ...dirs.flatMap((d) => readdirSync(d).map((f) => new URL(f, d)))];
     for (const f of files) expect(readFileSync(f, "utf8")).not.toContain("dangerouslySetInnerHTML");
   });
 });
 
-describe("Dashboard: loop lanes", () => {
-  const stages = ["plan", "green_light", "build", "review", "decide", "done"];
-
-  it("six labelled lanes in loop order; Done shows its 7-day window", () => {
-    const ids = [...html.matchAll(/<section[^>]*aria-labelledby="(lane-[^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(stages.map((s) => `lane-${s}`));
-    expect(region(html, "lane-done")).toContain("Done 7d");
-    expect(region(html, "lane-green_light")).toContain("Approve");
+describe("Dashboard: project rows", () => {
+  it("every ticket sits in its project's row, under its stage", () => {
+    const wr = projectRow(html, "War Room");
+    expect(wr).toMatch(/data-stage="build"[\s\S]*?SLTY-25/);
+    expect(wr).toMatch(/data-stage="review"[\s\S]*?SLTY-40[\s\S]*?SLTY-41/);
+    expect(wr).toMatch(/data-stage="decide"[\s\S]*?Pick a palette/);
   });
 
-  it("a card shows the mono id linking to Linear, the title and an agent badge", () => {
-    const build = region(html, "lane-build");
-    expect(build).toMatch(/<a[^>]*href="https:\/\/linear.app\/saltylvn\/issue\/SLTY-25"[^>]*>/);
-    expect(build).toMatch(/class="[^"]*font-mono[^"]*"[^>]*>SLTY-25</);
-    expect(build).toContain("War Room page");
-    expect(build).toMatch(/>Breacher</);
+  it("the row shows its repo, open PRs failing first, CI state and age; unwatched repos are not shown", () => {
+    const wr = projectRow(html, "War Room");
+    expect(wr).toContain('href="https://github.com/saltylvn/war-room"');
+    expect(wr).toContain("2 open PRs");
+    expect(wr.indexOf("war-room#7")).toBeLessThan(wr.indexOf("war-room#6"));
+    expect(wr).toContain("FAIL");
+    expect(wr).toContain("2d");
+    expect(html).not.toContain("saltylvn/gone");
   });
 
-  it("Review cards show the Sentinel round, or R? when none is known", () => {
-    const review = region(html, "lane-review");
-    expect(review).toContain("R2/3");
-    expect(review).toContain("R?");
-  });
-
-  it("lane headers are neutral: colour belongs to agents, shown on each card's agent chip", () => {
-    for (const stage of stages) {
-      const head = /<h3[^>]*class="([^"]*)"/.exec(region(html, `lane-${stage}`))![1]!;
-      expect(head).not.toMatch(/bg-(red|blue|yellow|green|purple|pink)/);
-    }
-    expect(region(html, "lane-build")).toMatch(/data-agent="Breacher" data-color="blue"/);
-    expect(region(html, "lane-review")).toMatch(/data-agent="Sentinel" data-color="red"/);
-  });
-
-  it("an empty lane shows a quiet dash", () => {
-    const plan = region(html, "lane-plan");
-    expect(plan).toContain("—");
-    expect(plan).not.toContain("<a ");
-  });
-
-  it("lanes scroll horizontally with snap on mobile and form a 3×2 grid from md", () => {
-    const scroller = /<div[^>]*class="([^"]*snap-x[^"]*)"/.exec(html)![1]!;
-    expect(scroller).toContain("overflow-x-auto");
-    expect(scroller).toContain("md:grid-cols-3");
-  });
-});
-
-describe("Dashboard: Commander rail", () => {
-  it("Needs Commander: oldest first, each linking to its Linear issue", () => {
-    const r = region(html, "needs-commander");
-    expect(r).toContain('href="https://linear.app/saltylvn/issue/SLTY-19"');
-    expect(r).toContain('href="https://linear.app/saltylvn/issue/SLTY-18"');
-    expect(r.indexOf("SLTY-19")).toBeLessThan(r.indexOf("SLTY-18"));
-    expect(r).toContain("Pick a palette");
-  });
-
-  it("Needs Commander: says so when nothing waits", () => {
-    const h = render({ ...data, linear: { status: "ok", data: { missions: [], activity: [], truncated: false } } });
-    expect(region(h, "needs-commander")).toContain("Nothing waiting");
-  });
-
-  it("PR health: failing first, CI state and age, unreadable repos noted", () => {
-    const r = region(html, "pr-health");
-    expect(r.indexOf("#7")).toBeLessThan(r.indexOf("#6"));
-    expect(r).toContain("FAIL");
-    expect(r).toContain("2d");
-    expect(r).toContain("2h");
-    expect(r).toContain("saltylvn/gone");
-  });
-
-  it("PR health: says so when there are no open PRs", () => {
-    expect(region(render({ ...data, github: { status: "ok", data: [] } }), "pr-health")).toContain("No open pull requests.");
+  it("agent colours show on each card's chip; stage headings stay neutral", () => {
+    const wr = projectRow(html, "War Room");
+    expect(wr).toMatch(/data-agent="Breacher" data-color="blue"/);
+    expect(wr).toMatch(/data-agent="Sentinel" data-color="red"/);
+    for (const h of wr.match(/<h4[^>]*class="[^"]*"/g)!) expect(h).not.toMatch(/bg-(red|blue|yellow|green|purple|pink)/);
   });
 
   it("activity: renders comment text as plain text", () => {
@@ -213,29 +166,25 @@ describe("Dashboard: degraded sources", () => {
   });
 
   it("card and PR links stretch over their whole row: a 44px tap target (audit nit 2)", () => {
-    const h = render(data);
-    expect(h).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>\s*<a [^>]*class="[^"]*after:absolute after:inset-0[^"]*"[^>]*>SLTY-25</);
-    expect(h).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>(?:(?!<\/li>)[\s\S])*?after:absolute after:inset-0[^"]*"[^>]*>war-room#6</);
+    expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>\s*<a [^>]*class="[^"]*after:absolute after:inset-0[^"]*"[^>]*>SLTY-25</);
+    expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>(?:(?!<\/li>)[\s\S])*?after:absolute after:inset-0[^"]*"[^>]*>war-room#6</);
   });
 
-  it("Linear down: inline notices, unknown counts, GitHub still renders", () => {
+  it("Linear down: inline notices and unknown counts", () => {
     const h = render({ ...data, linear: { status: "unavailable", reason: "token missing or rejected" } });
-    for (const id of ["needs-commander", "activity"]) expect(region(h, id)).toContain("Linear unavailable: token missing or rejected");
-    expect(h).toMatch(/aria-labelledby="build-loop"[\s\S]*?Linear unavailable/);
-    expect(h).toMatch(/aria-labelledby="agent-loop"[\s\S]*?Linear unavailable/);
-    expect(region(h, "pr-health")).toContain("#7");
+    for (const id of ["build-loop", "projects", "activity"]) expect(h).toMatch(new RegExp(`aria-labelledby="${id}"[\\s\\S]*?Linear unavailable: token missing or rejected`));
     expect(count(h, "Active agents")).toContain("unknown");
     expect(count(h, "Needs Commander")).toContain("unknown");
     expect(count(h, "Open PRs")).toBe("2");
     expect(h).toContain("Needs attention");
   });
 
-  it("GitHub down: inline notice and unknown PR counts", () => {
+  it("GitHub down: inline notice and unknown PR counts; tickets still render", () => {
     const h = render({ ...data, github: { status: "unavailable", reason: "rate limited" } });
-    expect(region(h, "pr-health")).toContain("GitHub unavailable: rate limited");
+    expect(h).toMatch(/aria-labelledby="projects"[\s\S]*?GitHub unavailable: rate limited/);
     expect(count(h, "Open PRs")).toContain("unknown");
     expect(count(h, "Red CI")).toContain("unknown");
-    expect(region(h, "lane-build")).toContain("SLTY-25");
+    expect(projectRow(h, "War Room")).toContain("SLTY-25");
   });
 });
 

@@ -13,6 +13,8 @@ export const UNASSIGNED = "Unassigned";
 export interface FloorRow {
   project: string;
   repo: string | null;
+  /** The project's Linear page (from its tickets), or null when none carries one. */
+  url: string | null;
   cells: Record<FloorStage, LoopCard[]>;
   total: number;
   /** No open work: only Done tickets, or none. */
@@ -42,7 +44,8 @@ export function groupByProject(loopLanes: LoopLane[]): FloorRow[] {
   }
   const rows: FloorRow[] = [...cells].map(([project, c]) => {
     const total = FLOOR_STAGES.reduce((n, s) => n + c[s].length, 0);
-    return { project, repo: repoOf(project), cells: c, total, quiet: total === c.done.length };
+    const url = FLOOR_STAGES.flatMap((s) => c[s]).find((card) => card.projectUrl !== null)?.projectUrl ?? null;
+    return { project, repo: repoOf(project), url, cells: c, total, quiet: total === c.done.length };
   });
   return rows.sort(
     (a, b) =>

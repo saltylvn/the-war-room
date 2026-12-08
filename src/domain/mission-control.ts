@@ -1,5 +1,4 @@
-// Mission-control derivations: header counts, the Commander rail order, PR age. Pure: no I/O.
-import type { Mission } from "@/src/adapters/linear/linear-adapter";
+// Mission-control derivations: header counts and PR age. Pure: no I/O.
 import type { Roster } from "./agents";
 import type { PrHealth } from "./pr-health";
 
@@ -21,11 +20,6 @@ export function headerCounts(roster: Roster | null, prs: PrHealth | null): Heade
   const redCi = prs ? prs.totals.failing : null;
   const attention = roster === null || prs === null || (needsCommander ?? 0) > 0 || (redCi ?? 0) > 0;
   return { activeAgents, openPrs, redCi, needsCommander, attention };
-}
-
-/** The Commander queue for the rail: oldest first, so the longest wait is on top. Returns a new array. */
-export function commanderRail(queue: readonly Mission[]): Mission[] {
-  return [...queue].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
 }
 
 const HOUR_MS = 3_600_000;

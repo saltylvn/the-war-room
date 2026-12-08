@@ -29,13 +29,14 @@ describe("LinearAdapter.getDashboard", () => {
       title: "Linear adapter: read missions, agent labels and activity",
       state: { name: "In Progress", type: "started" },
       project: "War Room",
+      projectUrl: "https://linear.app/saltylvn/project/war-room-6d384966febd",
       labels: ["Breacher", "agent-ok", "Feature"],
       agent: "Breacher",
       assignee: "Tyler",
       updatedAt: "2026-12-05T00:16:30.465Z",
       url: "https://linear.app/saltylvn/issue/SLTY-22",
     });
-    expect(result.missions[1]).toMatchObject({ project: null, assignee: null, agent: null });
+    expect(result.missions[1]).toMatchObject({ project: null, projectUrl: null, assignee: null, agent: null });
 
     expect(result.activity[0]).toEqual({
       issue: "SLTY-22",

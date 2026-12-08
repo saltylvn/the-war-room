@@ -76,8 +76,8 @@ describe("StageLoop", () => {
     }
   });
 
-  it("Merge is #stage-merge and shows a Commander-green need-you badge only when its count > 0", () => {
-    expect(html).toMatch(/<li[^>]*id="stage-merge"[^>]*data-stage="decide"/);
+  it("Merge links to #stage-merge (the first waiting ticket on the floor) with a Commander-green need-you badge only when its count > 0", () => {
+    expect(html).not.toContain('id="stage-merge"');
     expect(stage(html, "decide")).toMatch(/<a[^>]*href="#stage-merge"[^>]*class="[^"]*bg-green[^"]*"[^>]*>2 need you</);
     expect(renderToStaticMarkup(<StageLoop counts={counts(0)} />)).not.toContain("need you");
   });

@@ -105,10 +105,10 @@ describe("buildLoop: ordering", () => {
 });
 
 describe("buildLoop: cards", () => {
-  it("carries id, title, project, agent, url and updatedAt", () => {
+  it("carries id, title, project and its url, agent, url and updatedAt", () => {
     const m = mission("SLTY-9", IN_PROGRESS, { agent: "Breacher", project: "Factory" });
     const [card] = lane(buildLoop([m], [], NOW), "build").cards;
-    expect(card).toEqual({ id: "SLTY-9", title: m.title, project: "Factory", agent: "Breacher", url: m.url, updatedAt: m.updatedAt });
+    expect(card).toEqual({ id: "SLTY-9", title: m.title, project: "Factory", projectUrl: m.projectUrl, agent: "Breacher", url: m.url, updatedAt: m.updatedAt });
   });
 
   it("puts round only on Review cards", () => {

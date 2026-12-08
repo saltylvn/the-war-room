@@ -6,7 +6,7 @@ export const LOOP_STAGES = ["plan", "green_light", "build", "review", "decide", 
 export type LoopStage = (typeof LOOP_STAGES)[number];
 
 /** Display names (the floor's SDLC wording); keys stay. */
-const LABELS: Record<LoopStage, string> = {
+export const STAGE_LABELS: Record<LoopStage, string> = {
   plan: "Plan",
   green_light: "Approve",
   build: "Build",
@@ -28,6 +28,7 @@ export interface LoopCard {
   id: string;
   title: string;
   project: string | null;
+  projectUrl: string | null;
   agent: string | null;
   url: string;
   updatedAt: string;
@@ -77,6 +78,7 @@ const toCard = (m: Mission): LoopCard => ({
   id: m.id,
   title: m.title,
   project: m.project,
+  projectUrl: m.projectUrl,
   agent: m.agent,
   url: m.url,
   updatedAt: m.updatedAt,
@@ -97,9 +99,9 @@ export function buildLoop(missions: Mission[], activity: ActivityItem[], now: Da
     const cards = lanes.get(stage)!;
     if (stage === "done") {
       cards.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      return { stage, label: LABELS[stage], cards: cards.slice(0, DONE_CAP) };
+      return { stage, label: STAGE_LABELS[stage], cards: cards.slice(0, DONE_CAP) };
     }
     cards.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
-    return { stage, label: LABELS[stage], cards };
+    return { stage, label: STAGE_LABELS[stage], cards };
   });
 }

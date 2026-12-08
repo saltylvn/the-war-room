@@ -19,7 +19,7 @@ const QUERY = /* GraphQL */ `
       nodes {
         identifier title url updatedAt
         state { name type }
-        project { name }
+        project { name url }
         assignee { name }
         labels { nodes { name parent { name } } }
       }
@@ -35,6 +35,8 @@ export interface Mission {
   title: string;
   state: { name: string; type: string };
   project: string | null;
+  /** The project's Linear page, when the ticket has a project. */
+  projectUrl: string | null;
   labels: string[];
   /** The Agent-group label (e.g. "Breacher"), if any. */
   agent: string | null;
@@ -107,6 +109,7 @@ export class LinearAdapter {
         title: n.title,
         state: n.state,
         project: n.project?.name ?? null,
+        projectUrl: n.project?.url ?? null,
         labels: n.labels.nodes.map((l) => l.name),
         agent: n.labels.nodes.find((l) => l.parent?.name === AGENT_GROUP)?.name ?? null,
         assignee: n.assignee?.name ?? null,
