@@ -25,6 +25,7 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await onHold.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("list", { name: "Projects on hold" })).toContainText("benchmark");
+  await expect(page.getByText(/quiet project/)).toHaveCount(0);
   // Fixture data, not the "unavailable" notice: the loop lists its six stages.
   await expect(page.getByRole("list", { name: "Build loop" }).locator("> li")).toHaveCount(6);
   await expect(page.getByText(/unavailable/)).toHaveCount(0);
