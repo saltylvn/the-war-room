@@ -10,13 +10,13 @@ import {
   type Signer,
   type TicketActivity,
   type TicketActivityLog,
+  untrustedText,
 } from "@/src/domain/ticket-activity";
-import { linearRequest, validated } from "./graphql";
+import { OPS_TEAM_ID } from "@/src/config/linear";
+import { measuredLinearRequest, validated } from "./graphql";
 import { LinearError } from "./linear-adapter";
 import { type ActivityCommentNode, ticketActivityResponse } from "./ticket-activity.schema";
 
-/** The Linear team's ID (OPS). Never its key: keys get renamed, the ID never changes. */
-const TEAM = "1efec575-6135-407b-8d49-464ddfd09230";
 const DAY_MS = 86_400_000;
 const FIRST_LINE_MAX = 200;
 
@@ -36,11 +36,11 @@ const QUERY = /* GraphQL */ `
       nodes {
         identifier url createdAt
         project { name }
-        history(first: 50) {
+        history(first: 50, orderBy: createdAt) {
           pageInfo { hasNextPage }
           nodes { createdAt fromState { name } toState { name } botActor { name } }
         }
-        comments(first: 50) {
+        comments(first: 50, orderBy: createdAt) {
           pageInfo { hasNextPage }
           nodes { createdAt url body }
         }
@@ -51,15 +51,19 @@ const QUERY = /* GraphQL */ `
 
 // Anchored at the very start of the body: a quoted or indented signature never counts.
 const SIGNED = new RegExp(`^\\[(${SIGNERS.join("|")})\\]`);
-const REASON = /^Suggested reason: ([a-z][a-z0-9-]*)$/;
-const CONTROL = /[\u0000-\u001f\u007f]/g;
+// The whole slug or nothing: a longer or odd one is dropped, never cut down to something that fits.
+const REASON = /^Suggested reason: ([a-z][a-z-]{0,63})$/;
+// C0, DEL and C1 controls; zero-width (U+200B-200D, U+FEFF); bidi marks, embeddings, overrides and
+// isolates (U+200E-200F, U+202A-202E, U+2066-2069), so a signed line cannot hide or reorder text.
+const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 /** A comment as the War Room may keep it: signed → first line and reason slug; unsigned → when and where only. */
 export function reduceComment({ createdAt: at, url, body }: ActivityCommentNode): ActivityComment {
   const signer = SIGNED.exec(body)?.[1] as Signer | undefined;
   if (!signer) return { signed: false, at, url };
   const lines = body.split(/\r?\n/);
-  const firstLine = (lines[0] ?? "").replace(CONTROL, "").slice(0, FIRST_LINE_MAX);
+  // Strip first, then cap: hidden characters cannot use up the 200 and push visible text out.
+  const firstLine = untrustedText((lines[0] ?? "").replace(UNSAFE, "").slice(0, FIRST_LINE_MAX));
   const reason = lines.slice(1).map((l) => REASON.exec(l.trim())?.[1]).find((s) => s !== undefined) ?? null;
   return { signed: true, at, url, signer, firstLine, suggestedReason: reason };
 }
@@ -82,8 +86,13 @@ export async function fetchTicketActivity({
 
   const tickets: TicketActivity[] = [];
   let after: string | null = null;
+  // The most expensive page, as Linear measured it (X-Complexity); the estimate above is checked against it.
+  let complexity: number | undefined;
+  const result = (truncated: boolean): TicketActivityLog => ({ since, tickets, truncated, ...(complexity === undefined ? {} : { complexity }) });
   for (let page = 0; page < MAX_PAGES; page++) {
-    const body = await linearRequest(fetchFn, apiKey, QUERY, { team: TEAM, since, first: PAGE_SIZE, after });
+    const res = await measuredLinearRequest(fetchFn, apiKey, QUERY, { team: OPS_TEAM_ID, since, first: PAGE_SIZE, after });
+    if (res.complexity !== undefined) complexity = Math.max(complexity ?? 0, res.complexity);
+    const body = res.body;
     const { pageInfo, nodes } = validated(ticketActivityResponse, body).data.issues;
     for (const n of nodes) {
       tickets.push({
@@ -98,9 +107,9 @@ export async function fetchTicketActivity({
         truncated: n.history.pageInfo.hasNextPage || n.comments.pageInfo.hasNextPage,
       });
     }
-    if (!pageInfo.hasNextPage) return { since, tickets, truncated: false };
+    if (!pageInfo.hasNextPage) return result(false);
     if (pageInfo.endCursor === null) throw new LinearError("invalid_response", "unexpected response shape at data.issues.pageInfo.endCursor");
     after = pageInfo.endCursor;
   }
-  return { since, tickets, truncated: true };
+  return result(true);
 }

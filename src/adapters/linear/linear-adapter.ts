@@ -1,12 +1,11 @@
 // LinearAdapter: the War Room's only door to Linear (ports and adapters).
 // Server-only: the read-only key never reaches the browser and is never logged.
 import "server-only";
+import { OPS_TEAM_ID as TEAM } from "@/src/config/linear";
 import { type FactorySettings, parseFactorySettings } from "./factory-settings";
 import { dashboardResponse, documentResponse, errorResponse } from "./schema";
 
 const ENDPOINT = "https://api.linear.app/graphql";
-/** The Linear team's ID. Never its key: the key was renamed (SAL → SLTY → OPS), the ID never changes. */
-const TEAM = "1efec575-6135-407b-8d49-464ddfd09230";
 const COMMENTS = 20;
 const EXCERPT_MAX = 200;
 const TIMEOUT_MS = 10_000;

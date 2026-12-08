@@ -7,7 +7,7 @@ A hexagonal (ports and adapters) modular monolith in one Next.js app. Outside da
 | Layer | Path | Holds | May import | May not import (enforced) |
 |---|---|---|---|---|
 | Adapters | `src/adapters/<system>/` | One folder per external system (`linear/`, `github/`): adapters, Zod `schema.ts`, fixtures. `settings-adapter.ts` is the one write | own folder, `domain` (types and schemas, e.g. `src/domain/settings.ts`), `config`, `zod`, `server-only` | `components`, `data`, `app`, `lib`, `react`, `next/*` |
-| Config | `src/config/` | Static Factory facts (`repos.ts`, `projects.ts` mirror `~/Builder/ops/projects.tsv`) and `env.ts`, the one env read outside adapters | only `config` | every other layer, `react`, `next/*` |
+| Config | `src/config/` | Static Factory facts (`repos.ts`, `projects.ts` mirror `~/Builder/ops/projects.tsv`; `linear.ts` holds the OPS team ID) and `env.ts`, the one env read outside adapters | only `config` | every other layer, `react`, `next/*` |
 | Domain | `src/domain/` | Pure functions over plain data (agent status, loop, floor, PR health, colours) and the Factory's own formats (`settings.ts`) | `domain`, `config`, `zod` | `adapters`, `data`, `components`, `app`, `lib`, `react`, `next/*` |
 | Data | `src/data/` | The loader (`load-dashboard.ts`): calls adapters, turns each into a `Source<T>`; fixture mode | `adapters`, `config`, `domain` | `components`, `app` |
 | Components | `src/components/` | React views; `dashboard.tsx` composes the panels; `mission-control/palette.ts` holds every colour class | `domain`, `config`, `lib`, types from `data` | `adapters` |

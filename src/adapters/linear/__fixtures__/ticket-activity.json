@@ -20,14 +20,9 @@
             "pageInfo": { "hasNextPage": false },
             "nodes": [
               {
-                "createdAt": "2026-12-04T09:00:01.000Z",
-                "url": "https://linear.app/saltylvn/issue/OPS-131#comment-a1",
-                "body": "[Breacher] Needs Commander: scope question.\nOptions: (a) keep, (b) split.\nSuggested reason: ambiguous-scope"
-              },
-              {
-                "createdAt": "2026-12-04T10:00:00.000Z",
-                "url": "https://linear.app/saltylvn/issue/OPS-131#comment-a2",
-                "body": "PRIVATE-do-not-keep: call me at 555-0100 about the invoice"
+                "createdAt": "2026-12-04T12:00:00.000Z",
+                "url": "https://linear.app/saltylvn/issue/OPS-131#comment-a4",
+                "body": "[Commander] Reason: missing-context · the doc was stale"
               },
               {
                 "createdAt": "2026-12-04T11:00:00.000Z",
@@ -35,9 +30,14 @@
                 "body": "> [Breacher] quoted line\nPRIVATE-quoted-reply text"
               },
               {
-                "createdAt": "2026-12-04T12:00:00.000Z",
-                "url": "https://linear.app/saltylvn/issue/OPS-131#comment-a4",
-                "body": "[Commander] Reason: missing-context · the doc was stale"
+                "createdAt": "2026-12-04T10:00:00.000Z",
+                "url": "https://linear.app/saltylvn/issue/OPS-131#comment-a2",
+                "body": "PRIVATE-do-not-keep: call me at 555-0100 about the invoice"
+              },
+              {
+                "createdAt": "2026-12-04T09:00:01.000Z",
+                "url": "https://linear.app/saltylvn/issue/OPS-131#comment-a1",
+                "body": "[Breacher] Needs Commander: scope question.\nOptions: (a) keep, (b) split.\nSuggested reason: ambiguous-scope"
               }
             ]
           }
