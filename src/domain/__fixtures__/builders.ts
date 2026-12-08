@@ -16,6 +16,7 @@ export function mission(id: string, state: [name: string, type: string], over: P
     agent: null,
     assignee: null,
     updatedAt: hoursAgo(1),
+    startedAt: null,
     url: `https://linear.app/saltylvn/issue/${id}`,
     ...over,
   };

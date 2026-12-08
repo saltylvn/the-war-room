@@ -9,6 +9,7 @@ export const issueNode = z.object({
   title: z.string(),
   url: z.url(),
   updatedAt: z.iso.datetime(),
+  startedAt: z.iso.datetime().nullable(),
   state: z.object({ name: z.string(), type: z.string() }),
   project: z.object({ name: z.string(), url: z.url() }).nullable(),
   assignee: named.nullable(),

@@ -187,3 +187,100 @@ describe("GitHubAdapter.getMergedCount", () => {
     await expect(new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).rejects.toMatchObject({ kind: "auth" });
   });
 });
+
+describe("GitHubAdapter.getMergedHistory", () => {
+  const node = (n: number, over: Record<string, unknown> = {}) => ({
+    number: n,
+    title: `PR ${n}`,
+    headRefName: `saltylvn/ops-${n}-thing`,
+    createdAt: "2026-12-05T09:00:00Z",
+    mergedAt: "2026-12-05T11:00:00Z",
+    additions: 30,
+    deletions: 12,
+    files: { nodes: [{ path: "src/a.ts" }] },
+    ...over,
+  });
+  const page = (nodes: unknown[], hasNextPage: boolean, endCursor: string | null = null) => ({
+    body: { data: { repository: { pullRequests: { pageInfo: { hasNextPage, endCursor }, nodes } } } },
+  });
+  type Gql = { variables: { owner: string; name: string; after: string | null }; query: string };
+  /** GraphQL mock: answers each POST by repo name and page cursor. */
+  function graphql(answer: (v: Gql["variables"]) => { status?: number; body: unknown; headers?: Record<string, string> }) {
+    return vi.fn<typeof fetch>(async (_input, init) => {
+      const { variables } = JSON.parse(String(init?.body)) as Gql;
+      const { status = 200, body, headers = {} } = answer(variables);
+      return new Response(JSON.stringify(body), { status, headers });
+    });
+  }
+
+  it("reads merged PRs over GraphQL with a bearer token: branch, times, changed lines and files", async () => {
+    const fetchFn = graphql(() => page([node(7), node(8, { files: null, headRefName: "fix/x" })], false));
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getMergedHistory();
+    expect(result).toEqual({
+      unreadable: [],
+      prs: [
+        { repo: "saltylvn/war-room", number: 7, title: "PR 7", branch: "saltylvn/ops-7-thing", createdAt: "2026-12-05T09:00:00Z", mergedAt: "2026-12-05T11:00:00Z", changedLines: 42, files: ["src/a.ts"] },
+        { repo: "saltylvn/war-room", number: 8, title: "PR 8", branch: "fix/x", createdAt: "2026-12-05T09:00:00Z", mergedAt: "2026-12-05T11:00:00Z", changedLines: 42, files: [] },
+      ],
+    });
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://api.github.com/graphql");
+    expect(init?.method).toBe("POST");
+    expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${TOKEN}`);
+    const body = JSON.parse(String(init?.body)) as Gql;
+    expect(body.variables).toEqual({ owner: "saltylvn", name: "war-room", after: null });
+    expect(body.query).toContain("states: MERGED");
+  });
+
+  it("pages with the cursor and stops at 300 PRs per repo", async () => {
+    const fetchFn = graphql((v) => {
+      const n = v.after === null ? 0 : Number(v.after);
+      return page(Array.from({ length: 100 }, (_, i) => node(n + i)), true, String(n + 100));
+    });
+    const { prs } = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getMergedHistory();
+    expect(prs).toHaveLength(300);
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    expect(fetchFn.mock.calls.map(([, i]) => (JSON.parse(String(i?.body)) as Gql).variables.after)).toEqual([null, "100", "200"]);
+  });
+
+  it("names a repo GraphQL can't see instead of dropping it silently", async () => {
+    const fetchFn = graphql((v) =>
+      v.name === "gone" ? { body: { data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve" }] } } : page([node(1)], false),
+    );
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/gone"] }).getMergedHistory();
+    expect(result.unreadable).toEqual(["saltylvn/gone"]);
+    expect(result.prs).toHaveLength(1);
+  });
+
+  it("maps GraphQL rate limiting and 401 to whole-call errors", async () => {
+    const limited = graphql(() => ({ body: { errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded" }] } }));
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: limited, repos: ["saltylvn/war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "rate_limit" });
+    const denied = graphql(() => ({ status: 401, body: { message: "Bad credentials" } }));
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: denied, repos: ["saltylvn/war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "auth" });
+  });
+
+  it("a 5xx on one repo is a partial result naming it; a 5xx on every repo is an API error (GitHub unavailable)", async () => {
+    const down = { status: 502, body: { message: "Bad Gateway" } };
+    const partial = graphql((v) => (v.name === "war-room" ? down : page([node(1)], false)));
+    expect(await new GitHubAdapter({ token: TOKEN, fetch: partial, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory()).toMatchObject({
+      unreadable: ["saltylvn/war-room"],
+      prs: [{ repo: "saltylvn/scope" }],
+    });
+    const all = graphql(() => down);
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: all, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory()).rejects.toMatchObject({ kind: "api" });
+  });
+
+  it("a failure on page 2 drops the whole repo, never keeps page 1 alone", async () => {
+    const fetchFn = graphql((v) =>
+      v.name === "war-room" && v.after === "100" ? { status: 500, body: {} } : v.name === "war-room" ? page([node(1)], true, "100") : page([node(2)], false),
+    );
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory();
+    expect(result).toEqual({ unreadable: ["saltylvn/war-room"], prs: [expect.objectContaining({ repo: "saltylvn/scope", number: 2 })] });
+  });
+
+  it("a malformed page counts as that repo unreadable (as in getMergedCount), never half-read", async () => {
+    const fetchFn = graphql((v) => (v.name === "war-room" ? page([{ number: "seven" }], false) : page([node(1)], false)));
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory();
+    expect(result).toMatchObject({ unreadable: ["saltylvn/war-room"], prs: [{ repo: "saltylvn/scope", number: 1 }] });
+  });
+});

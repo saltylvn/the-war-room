@@ -26,7 +26,7 @@ const QUERY = /* GraphQL */ `
     issues(first: 250, orderBy: updatedAt, filter: { team: { id: { eq: $team } } }) {
       pageInfo { hasNextPage }
       nodes {
-        identifier title url updatedAt
+        identifier title url updatedAt startedAt
         state { name type }
         project { name url }
         assignee { name }
@@ -51,6 +51,8 @@ export interface Mission {
   agent: string | null;
   assignee: string | null;
   updatedAt: string;
+  /** When work started (Linear moves it on entering a started state); null if never. */
+  startedAt: string | null;
   url: string;
 }
 
@@ -123,6 +125,7 @@ export class LinearAdapter {
         agent: n.labels.nodes.find((l) => l.parent?.name === AGENT_GROUP)?.name ?? null,
         assignee: n.assignee?.name ?? null,
         updatedAt: n.updatedAt,
+        startedAt: n.startedAt,
         url: n.url,
       })),
       activity: comments.nodes
