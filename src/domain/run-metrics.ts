@@ -9,7 +9,12 @@ export interface RunItem {
   ok: boolean;
   /** Seconds, tokens, fix attempts, review rounds; null = not reported (never estimated). */
   metrics: { dur: number; tok: number | null; fix: number | null; round: number | null } | null;
+  /** The priority order key dispatch routed by (OPS-105): project priority, due date (YYYY-MM-DD), ticket priority; null parts = unset. Null when the item has no ord. */
+  ord: { projectPriority: number | null; due: string | null; ticketPriority: number | null } | null;
 }
+
+/** Recon's action was renamed intel -> research (OPS-72); old log lines keep intel. Both count as one action. */
+export const canonicalAction = (action: string): string => (action === "intel" ? "research" : action);
 
 export interface DispatchRun {
   /** The run's own timestamp, ISO with the dispatcher's local offset. */

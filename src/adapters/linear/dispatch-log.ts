@@ -5,7 +5,7 @@
 import "server-only";
 import { z } from "zod";
 import { DISPATCH_LOG_ISSUE } from "@/src/config/dispatch";
-import { WINDOW_DAYS, type DispatchLog, type DispatchRun, type RunItem } from "@/src/domain/run-metrics";
+import { canonicalAction, WINDOW_DAYS, type DispatchLog, type DispatchRun, type RunItem } from "@/src/domain/run-metrics";
 import { LinearError } from "./linear-adapter";
 import { errorResponse } from "./schema";
 
@@ -34,19 +34,33 @@ const response = z.object({
   }),
 });
 
-// Same patterns as TS and ITEM in the Factory's dispatch scripts.
+// Same patterns as TS and ITEM in the Factory's dispatch scripts (ITEM: skills/dispatch/scripts/item-rule.sh,
+// with OPS-105's optional last :ord= field and OPS-72's research action beside the old intel).
 const TS = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}([+-][0-9]{4}|Z)$/;
 const ITEM =
-  /^[A-Z]+-[0-9]+:((breacher|sentinel|recon|none):(build|fix|review|intel|escalate)|team-(alpha|bravo):check):(ok|failed)(:dur=[0-9]+:tok=([0-9]+|-):fix=([0-9]+|-):round=([0-9]+|-))?$/;
+  /^[A-Z]+-[0-9]+:((breacher|sentinel|recon|none):(build|fix|review|research|intel|escalate)|team-(alpha|bravo):check):(ok|failed)(:dur=[0-9]+:tok=([0-9]+|-):fix=([0-9]+|-):round=([0-9]+|-))?(:ord=p[1-4-]\.d([0-9]{8}|-)\.t[1-4-])?$/;
 
 const num = (field: string, key: string): number | null => (field.slice(key.length + 1) === "-" ? null : Number(field.slice(key.length + 1)));
+const part = (v: string): string | null => (v === "-" ? null : v);
+// ord=p<1-4|->.d<YYYYMMDD|->.t<1-4|->, already checked by ITEM.
+const ord = (field: string): RunItem["ord"] => {
+  const [p, d, t] = field.slice(4).split(".") as [string, string, string];
+  const due = part(d.slice(1));
+  return {
+    projectPriority: part(p.slice(1)) === null ? null : Number(p.slice(1)),
+    due: due === null ? null : `${due.slice(0, 4)}-${due.slice(4, 6)}-${due.slice(6)}`,
+    ticketPriority: part(t.slice(1)) === null ? null : Number(t.slice(1)),
+  };
+};
 const item = z
   .string()
   .regex(ITEM)
   .transform((s): RunItem => {
-    const [, agent, action, outcome, dur, tok, fix, round] = s.split(":") as [string, string, string, string, ...string[]];
+    const [, agent, action, outcome, ...rest] = s.split(":") as [string, string, string, string, ...string[]];
+    const ordField = rest.at(-1)?.startsWith("ord=") ? rest.pop() : undefined;
+    const [dur, tok, fix, round] = rest;
     const metrics = dur && tok && fix && round ? { dur: Number(dur.slice(4)), tok: num(tok, "tok"), fix: num(fix, "fix"), round: num(round, "round") } : null;
-    return { agent, action, ok: outcome === "ok", metrics };
+    return { agent, action: canonicalAction(action), ok: outcome === "ok", metrics, ord: ordField ? ord(ordField) : null };
   });
 const items = z.union([z.literal("-").transform((): RunItem[] => []), z.string().transform((s) => s.split(",")).pipe(z.array(item))]);
 

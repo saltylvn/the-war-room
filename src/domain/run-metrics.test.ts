@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { NOW } from "./__fixtures__/builders";
-import { runMetrics, type DispatchRun, type RunItem } from "./run-metrics";
+import { canonicalAction, runMetrics, type DispatchRun, type RunItem } from "./run-metrics";
 
-const item = (agent: string, action: string, metrics: RunItem["metrics"] = null, ok = true): RunItem => ({ agent, action, ok, metrics });
+const item = (agent: string, action: string, metrics: RunItem["metrics"] = null, ok = true): RunItem => ({ agent, action, ok, metrics, ord: null });
 const m = (dur: number, tok: number | null, fix: number | null, round: number | null) => ({ dur, tok, fix, round });
 const run = (at: string, ...items: RunItem[]): DispatchRun => ({ at, items });
 
@@ -35,6 +35,15 @@ describe("runMetrics (last 7 days, per agent)", () => {
   it("averages the two middle durations for an even count", () => {
     const rows = runMetrics([run("2026-12-05T09:00:00Z", item("recon", "intel", m(10, 1, 0, null)), item("recon", "intel", m(15, 2, 1, null)))], NOW);
     expect(rows[0]).toMatchObject({ durMedian: 12.5, tokTotal: 3, fixMean: 0.5 });
+  });
+
+  it("shows research and intel as one action (one recon row, ord does not change the metrics)", () => {
+    const ordered: RunItem = { ...item("recon", "research", m(30, null, null, null)), ord: { projectPriority: 2, due: null, ticketPriority: null } };
+    const rows = runMetrics([run("2026-12-05T09:00:00Z", item("recon", "intel", m(10, null, null, null)), ordered)], NOW);
+    expect(rows).toEqual([{ agent: "recon", actions: 2, durMedian: 20, tokTotal: null, fixMean: null, roundMean: null }]);
+    expect(canonicalAction("intel")).toBe("research");
+    expect(canonicalAction("research")).toBe("research");
+    expect(canonicalAction("build")).toBe("build");
   });
 
   it("keeps only the last 7 calendar days, today included", () => {
