@@ -10,6 +10,11 @@ export type FloorStage = LoopStage;
 /** Row for tickets whose project is missing or not in the registry. Always last. */
 export const UNASSIGNED = "Unassigned";
 
+/** Repos on hold (from the Factory settings doc), or why they couldn't be read. Same shape as a data Source. */
+export type Holds = { status: "ok"; data: readonly string[] } | { status: "unavailable"; reason: string };
+/** held: the Commander put the repo on hold. unknown: settings unreadable, so the row is shown as active. */
+export type HoldStatus = "active" | "held" | "unknown";
+
 export interface FloorRow {
   project: string;
   repo: string | null;
@@ -19,6 +24,7 @@ export interface FloorRow {
   total: number;
   /** No open work: only Done tickets, or none. */
   quiet: boolean;
+  hold: HoldStatus;
 }
 
 export interface FloorCounts {
@@ -32,8 +38,12 @@ const emptyCells = (): Record<FloorStage, LoopCard[]> =>
 
 const openCount = (r: FloorRow) => r.total - r.cells.done.length;
 
-/** Rows for every registry project (plus Unassigned when needed), busiest first. */
-export function groupByProject(loopLanes: LoopLane[]): FloorRow[] {
+const NO_HOLDS: Holds = { status: "ok", data: [] };
+
+/** Rows for every registry project (plus Unassigned when needed), busiest first, each with its hold status. */
+export function groupByProject(loopLanes: LoopLane[], holds: Holds = NO_HOLDS): FloorRow[] {
+  const holdOf = (repo: string | null): HoldStatus =>
+    holds.status === "unavailable" ? "unknown" : repo !== null && holds.data.includes(repo) ? "held" : "active";
   const cells = new Map<string, Record<FloorStage, LoopCard[]>>(PROJECTS.map((p) => [p.project, emptyCells()]));
   for (const lane of loopLanes) {
     for (const card of lane.cards) {
@@ -45,7 +55,8 @@ export function groupByProject(loopLanes: LoopLane[]): FloorRow[] {
   const rows: FloorRow[] = [...cells].map(([project, c]) => {
     const total = FLOOR_STAGES.reduce((n, s) => n + c[s].length, 0);
     const url = FLOOR_STAGES.flatMap((s) => c[s]).find((card) => card.projectUrl !== null)?.projectUrl ?? null;
-    return { project, repo: repoOf(project), url, cells: c, total, quiet: total === c.done.length };
+    const repo = repoOf(project);
+    return { project, repo, url, cells: c, total, quiet: total === c.done.length, hold: holdOf(repo) };
   });
   return rows.sort(
     (a, b) =>
@@ -56,8 +67,26 @@ export function groupByProject(loopLanes: LoopLane[]): FloorRow[] {
   );
 }
 
-/** Per-stage totals across all rows, and how many wait on the Commander. */
-export function floorCounts(rows: FloorRow[]): FloorCounts {
+export interface HoldSplit {
+  /** Rows not on hold, in order (unknown hold status counts as active: never hide a project). */
+  active: FloorRow[];
+  held: FloorRow[];
+  /** The settings doc couldn't be read, so no row could be checked. */
+  holdUnknown: boolean;
+}
+
+/** Splits rows into the active floor and the Projects on hold section. */
+export function splitByHold(rows: FloorRow[]): HoldSplit {
+  return {
+    active: rows.filter((r) => r.hold !== "held"),
+    held: rows.filter((r) => r.hold === "held"),
+    holdUnknown: rows.some((r) => r.hold === "unknown"),
+  };
+}
+
+/** Per-stage totals across rows not on hold, and how many wait on the Commander. */
+export function floorCounts(allRows: FloorRow[]): FloorCounts {
+  const rows = splitByHold(allRows).active;
   const stages = Object.fromEntries(
     FLOOR_STAGES.map((s) => [s, rows.reduce((n, r) => n + r.cells[s].length, 0)]),
   ) as unknown as Record<FloorStage, number>;

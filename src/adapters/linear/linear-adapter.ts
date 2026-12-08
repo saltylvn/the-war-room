@@ -1,7 +1,8 @@
 // LinearAdapter: the War Room's only door to Linear (ports and adapters).
 // Server-only: the read-only key never reaches the browser and is never logged.
 import "server-only";
-import { dashboardResponse, errorResponse } from "./schema";
+import { type FactorySettings, parseFactorySettings } from "./factory-settings";
+import { dashboardResponse, documentResponse, errorResponse } from "./schema";
 
 const ENDPOINT = "https://api.linear.app/graphql";
 /** The Linear team's ID. Never its key: the key was renamed (SAL → SLTY → OPS), the ID never changes. */
@@ -11,6 +12,14 @@ const EXCERPT_MAX = 200;
 const TIMEOUT_MS = 10_000;
 /** Linear's Agent label group (Overwatch, Planner, Breacher, Sentinel, Recon). */
 const AGENT_GROUP = "Agent";
+/** The "Factory settings" doc (Factory project): its ID, which survives title and slug changes. */
+const SETTINGS_DOC = "43253051-477c-48f5-a9be-48c6067c2ba0";
+
+const SETTINGS_QUERY = /* GraphQL */ `
+  query FactorySettings($id: String!) {
+    document(id: $id) { content }
+  }
+`;
 
 const QUERY = /* GraphQL */ `
   query WarRoomDashboard($team: ID!, $comments: Int!) {
@@ -93,7 +102,7 @@ export class LinearAdapter {
   }
 
   async getDashboard(): Promise<LinearDashboard> {
-    const body = await this.#post({ team: TEAM, comments: COMMENTS });
+    const body = await this.#post(QUERY, { team: TEAM, comments: COMMENTS });
     const parsed = dashboardResponse.safeParse(body);
     if (!parsed.success) {
       // Report where the shape broke, not the values (they could hold private text).
@@ -127,13 +136,22 @@ export class LinearAdapter {
     };
   }
 
-  async #post(variables: Record<string, unknown>): Promise<unknown> {
+  /** The Factory settings doc, parsed (read-only). Unreadable or malformed → LinearError, never a guess. */
+  async getFactorySettings(): Promise<FactorySettings> {
+    const parsed = documentResponse.safeParse(await this.#post(SETTINGS_QUERY, { id: SETTINGS_DOC }));
+    if (!parsed.success) throw new LinearError("invalid_response", "unexpected settings document shape");
+    const settings = parseFactorySettings(parsed.data.data.document.content ?? "");
+    if (!settings.ok) throw new LinearError("invalid_response", `Factory settings: ${settings.reason}`);
+    return settings.settings;
+  }
+
+  async #post(query: string, variables: Record<string, unknown>): Promise<unknown> {
     let res: Response;
     try {
       res = await this.#fetch(ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: this.#apiKey },
-        body: JSON.stringify({ query: QUERY, variables }),
+        body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
         cache: "no-store",
       });
