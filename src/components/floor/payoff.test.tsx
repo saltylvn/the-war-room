@@ -56,7 +56,9 @@ describe("PayoffPanel", () => {
 
   it("states the caveats", () => {
     expect(text(full)).toContain("“Before” PRs may also be AI-assisted");
-    expect(text(full)).toContain("Rework can miss PRs with more than 100 files");
+    expect(text(full)).toContain("Rework can miss PRs with more than 100 files (only the first 100 files per PR are read)");
+    expect(text(full)).toContain("The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date)");
+    expect(text(full)).toContain("Repos on hold still count: a hold pauses new work, not past PRs");
   });
 
   it("never shows a ratio with fewer than 5 PRs on a side", () => {

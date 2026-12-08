@@ -117,7 +117,9 @@ export function PayoffPanel({ history, linear, now }: { history: DashboardData["
       <ul className="list-disc pl-5 text-xs text-ink-3">
         <li>“Before” PRs may also be AI-assisted.</li>
         <li>n = merged PRs behind each number; fewer than {MIN_SAMPLE} on a side shows “not enough data”.</li>
-        <li>Reworked: a later revert or fix PR within 7 days touched the same file. Rework can miss PRs with more than 100 files (only the first 100 are read). Last 300 merged PRs per repo.</li>
+        <li>Reworked: a later revert or fix PR within 7 days touched the same file. Rework can miss PRs with more than 100 files (only the first 100 files per PR are read).</li>
+        <li>The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date).</li>
+        <li>Repos on hold still count: a hold pauses new work, not past PRs.</li>
         {history.data.unreadable.length > 0 && <li>Not counted (could not read): {history.data.unreadable.join(", ")}</li>}
       </ul>
     </div>
