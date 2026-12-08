@@ -1,7 +1,8 @@
 // Loads everything the page shows, one source at a time: a failing source becomes an
-// inline notice, never a broken page. Cached in memory for 30s to spare the APIs.
+// inline notice, never a broken page. Cached in memory for 30s to spare the APIs; merged PR
+// history (the Payoff panel, up to 24 GraphQL points a load) for 15 minutes.
 import "server-only";
-import { GitHubAdapter, GitHubError, type MergedCount, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import { GitHubAdapter, GitHubError, type MergedCount, type MergedHistory, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
 import { fixtureSources, fixturesEnabled } from "./fixture-sources";
 
@@ -12,6 +13,8 @@ export interface DashboardData {
   github: Source<RepoPullRequests[]>;
   /** Merged PRs across watched repos (footer). */
   merged: Source<MergedCount>;
+  /** Merged PR history across watched repos (Payoff panel). */
+  history: Source<MergedHistory>;
   fetchedAt: string;
 }
 
@@ -32,12 +35,15 @@ interface LoaderDeps {
   linear: () => Promise<LinearDashboard>;
   github: () => Promise<RepoPullRequests[]>;
   merged: () => Promise<MergedCount>;
+  history: () => Promise<MergedHistory>;
   now?: () => number;
   ttlMs?: number;
+  /** History changes slowly and costs the most: its own, longer cache. */
+  historyTtlMs?: number;
   log?: (line: string) => void;
 }
 
-export function createLoader({ linear, github, merged, now = Date.now, ttlMs = 30_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
+export function createLoader({ linear, github, merged, history, now = Date.now, ttlMs = 30_000, historyTtlMs = 15 * 60_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
   async function settle<T>(name: string, fn: () => Promise<T>): Promise<Source<T>> {
     try {
       return { status: "ok", data: await fn() };
@@ -47,14 +53,27 @@ export function createLoader({ linear, github, merged, now = Date.now, ttlMs = 3
     }
   }
 
+  let cachedHistory: { at: number; data: Promise<Source<MergedHistory>> } | null = null;
+  function historySource(t: number): Promise<Source<MergedHistory>> {
+    if (cachedHistory && t - cachedHistory.at < historyTtlMs) return cachedHistory.data;
+    const data = settle("history", history).then((s) => {
+      // Never keep an outage for the long TTL: the next load asks GitHub again.
+      if (s.status === "unavailable" && cachedHistory?.data === data) cachedHistory = null;
+      return s;
+    });
+    cachedHistory = { at: t, data };
+    return data;
+  }
+
   let cached: { at: number; data: Promise<DashboardData> } | null = null;
   return function load(): Promise<DashboardData> {
     const t = now();
     if (cached && t - cached.at < ttlMs) return cached.data;
-    const data = Promise.all([settle("linear", linear), settle("github", github), settle("merged", merged)]).then(([l, g, m]) => ({
+    const data = Promise.all([settle("linear", linear), settle("github", github), settle("merged", merged), historySource(t)]).then(([l, g, m, h]) => ({
       linear: l,
       github: g,
       merged: m,
+      history: h,
       fetchedAt: new Date(t).toISOString(),
     }));
     cached = { at: t, data };
@@ -69,5 +88,6 @@ export const loadDashboard = createLoader(
         linear: () => new LinearAdapter().getDashboard(),
         github: () => new GitHubAdapter().getOpenPullRequests(),
         merged: () => new GitHubAdapter().getMergedCount(),
+        history: () => new GitHubAdapter().getMergedHistory(),
       },
 );

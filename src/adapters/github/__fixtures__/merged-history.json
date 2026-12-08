@@ -1,0 +1,23 @@
+{
+  "data": {
+    "repository": {
+      "pullRequests": {
+        "pageInfo": { "hasNextPage": false, "endCursor": null },
+        "nodes": [
+        {"number": 40, "title": "Factory ticket 1", "headRefName": "saltylvn/ops-60-ticket", "createdAt": "2026-12-07T17:00:00Z", "mergedAt": "2026-12-07T18:00:00Z", "additions": 60, "deletions": 10, "files": {"nodes": [{"path": "src/f0.ts"}]}},
+        {"number": 39, "title": "Factory ticket 2", "headRefName": "saltylvn/ops-61-ticket", "createdAt": "2026-12-06T20:00:00Z", "mergedAt": "2026-12-06T22:00:00Z", "additions": 80, "deletions": 10, "files": {"nodes": [{"path": "src/f1.ts"}]}},
+        {"number": 38, "title": "Factory ticket 3", "headRefName": "saltylvn/ops-62-ticket", "createdAt": "2026-12-05T23:00:00Z", "mergedAt": "2026-12-06T02:00:00Z", "additions": 100, "deletions": 10, "files": {"nodes": [{"path": "src/f2.ts"}]}},
+        {"number": 37, "title": "Factory ticket 4", "headRefName": "saltylvn/ops-63-ticket", "createdAt": "2026-12-05T05:00:00Z", "mergedAt": "2026-12-05T06:00:00Z", "additions": 120, "deletions": 10, "files": {"nodes": [{"path": "src/f3.ts"}]}},
+        {"number": 36, "title": "Factory ticket 5", "headRefName": "saltylvn/ops-64-ticket", "createdAt": "2026-12-04T08:00:00Z", "mergedAt": "2026-12-04T10:00:00Z", "additions": 140, "deletions": 10, "files": {"nodes": [{"path": "src/f4.ts"}]}},
+        {"number": 35, "title": "Factory ticket 6", "headRefName": "saltylvn/ops-65-ticket", "createdAt": "2026-12-03T11:00:00Z", "mergedAt": "2026-12-03T14:00:00Z", "additions": 160, "deletions": 10, "files": {"nodes": [{"path": "src/f5.ts"}]}},
+        {"number": 20, "title": "Fix the loop height", "headRefName": "fix/loop", "createdAt": "2026-11-16T10:00:00Z", "mergedAt": "2026-11-16T18:00:00Z", "additions": 90, "deletions": 20, "files": {"nodes": [{"path": "src/loop.ts"}]}},
+        {"number": 19, "title": "Hand-built change 2", "headRefName": "feature/change-1", "createdAt": "2026-11-13T06:00:00Z", "mergedAt": "2026-11-13T18:00:00Z", "additions": 150, "deletions": 20, "files": {"nodes": [{"path": "src/loop.ts"}]}},
+        {"number": 18, "title": "Hand-built change 3", "headRefName": "feature/change-2", "createdAt": "2026-11-10T02:00:00Z", "mergedAt": "2026-11-10T18:00:00Z", "additions": 210, "deletions": 20, "files": {"nodes": [{"path": "src/loop.ts"}]}},
+        {"number": 17, "title": "Hand-built change 4", "headRefName": "feature/change-3", "createdAt": "2026-11-06T22:00:00Z", "mergedAt": "2026-11-07T18:00:00Z", "additions": 270, "deletions": 20, "files": {"nodes": [{"path": "src/loop.ts"}]}},
+        {"number": 16, "title": "Hand-built change 5", "headRefName": "feature/change-4", "createdAt": "2026-11-03T18:00:00Z", "mergedAt": "2026-11-04T18:00:00Z", "additions": 330, "deletions": 20, "files": {"nodes": [{"path": "src/loop.ts"}]}},
+        {"number": 15, "title": "Hand-built change 6", "headRefName": "feature/change-5", "createdAt": "2026-10-31T14:00:00Z", "mergedAt": "2026-11-01T18:00:00Z", "additions": 390, "deletions": 20, "files": {"nodes": [{"path": "src/loop.ts"}]}}
+        ]
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 // Used by the Playwright smoke test (npm run test:ui). Never on in a Vercel deployment.
 import "server-only";
 import { GitHubAdapter } from "@/src/adapters/github/github-adapter";
+import mergedHistory from "@/src/adapters/github/__fixtures__/merged-history.json";
 import pulls from "@/src/adapters/github/__fixtures__/pulls.json";
 import runsPass from "@/src/adapters/github/__fixtures__/runs-pass.json";
 import statusEmpty from "@/src/adapters/github/__fixtures__/status-empty.json";
@@ -21,7 +22,7 @@ export function fixturesEnabled(env: Record<string, string | undefined>): boolea
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 /** Serves the fixtures by URL; anything unexpected is a 404 so it fails loudly in the adapter, never reaches the network. */
-const fixtureFetch: typeof fetch = async (input) => {
+const fixtureFetch: typeof fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input.toString());
   if (url.hostname === "api.linear.app") return json(linearDashboard);
   if (url.hostname === "api.github.com") {
@@ -29,6 +30,12 @@ const fixtureFetch: typeof fetch = async (input) => {
     if (path.endsWith("/pulls")) return json(path === `/repos/${FIXTURE_REPO}/pulls` ? pulls : []);
     if (path.endsWith("/actions/runs")) return json(runsPass);
     if (/\/commits\/[^/]+\/status$/.test(path)) return json(statusEmpty);
+    // Merged-PR history (GraphQL): the war-room page; every other repo has none.
+    if (path === "/graphql") {
+      const { variables } = JSON.parse(String(init?.body)) as { variables: { owner: string; name: string } };
+      const empty = { data: { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } } };
+      return json(`${variables.owner}/${variables.name}` === FIXTURE_REPO ? mergedHistory : empty);
+    }
     // Merged-PR search: 3 per repo, so the footer shows a stable fixture total.
     if (path === "/search/issues") return json({ total_count: 3, incomplete_results: false, items: [] });
   }
@@ -40,5 +47,6 @@ export function fixtureSources() {
     linear: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getDashboard(),
     github: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getOpenPullRequests(),
     merged: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedCount(),
+    history: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedHistory(),
   };
 }
