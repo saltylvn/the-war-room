@@ -56,6 +56,7 @@ describe("PayoffPanel", () => {
 
   it("states the caveats", () => {
     expect(text(full)).toContain("“Before” PRs may also be AI-assisted");
+    expect(text(full)).toContain("Rework can miss PRs with more than 100 files");
   });
 
   it("never shows a ratio with fewer than 5 PRs on a side", () => {
