@@ -29,7 +29,7 @@ describe("groupByProject", () => {
     for (const r of rows) {
       expect(Object.keys(r.cells)).toEqual([...FLOOR_STAGES]);
       expect(r.total).toBe(0);
-      expect(r.quiet).toBe(true);
+      expect(r).not.toHaveProperty("quiet");
     }
     expect(row(rows, "atlas").repo).toBe("saltylvn/atlas-optim");
   });
@@ -55,17 +55,13 @@ describe("groupByProject", () => {
     expect(rows.some((r) => r.project === UNASSIGNED)).toBe(false);
   });
 
-  it("marks rows with only Done (or nothing) quiet, and rows with open work not quiet", () => {
-    const rows = groupByProject(
-      lanesOf(mission("SLTY-1", DONE, { project: "mesa" }), mission("SLTY-2", TODO, { project: "scope" })),
-    );
-    expect(row(rows, "mesa").quiet).toBe(true);
+  it("keeps a row for a project with zero tickets, and one with only Done", () => {
+    const rows = groupByProject(lanesOf(mission("SLTY-1", DONE, { project: "mesa" })));
     expect(row(rows, "mesa").total).toBe(1);
-    expect(row(rows, "scope").quiet).toBe(false);
-    expect(row(rows, "handoff").quiet).toBe(true);
+    expect(row(rows, "handoff").total).toBe(0);
   });
 
-  it("sorts busiest first by open work, then total, then name; Unassigned stays last", () => {
+  it("sorts projects with open work first (open, then total, then name), the rest by name; Unassigned stays last", () => {
     const rows = groupByProject(
       lanesOf(
         mission("SLTY-1", IN_PROGRESS, { project: "scope" }),
@@ -83,10 +79,10 @@ describe("groupByProject", () => {
       "frisco",
       "benchmark",
       "scope",
-      "mesa",
       "atlas",
       "Factory",
       "handoff",
+      "mesa",
       "War Room",
       UNASSIGNED,
     ]);

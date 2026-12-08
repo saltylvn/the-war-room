@@ -1,5 +1,6 @@
 // Factory floor: one row per project (with its repo, open PRs and CI) × the six loop stages.
-// Projects on hold (Factory settings doc) fold into their own section with only their counts.
+// Two groups only: every project not on hold is a row (even with no tickets or PRs); projects on
+// hold (Factory settings doc) fold into their own section with only their counts.
 // Desktop (lg): a six-column grid under one set of column headers. Mobile: each project stacks
 // its stages in order and hides the empty ones. Colour names agents only: the failing badge is
 // Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
@@ -137,14 +138,7 @@ interface Props {
 export function ProjectRows({ rows, prs, now, truncated }: Props) {
   const byRepo = prs instanceof Map ? prs : null;
   const prsOf = (r: FloorRow) => (r.repo && byRepo ? byRepo.get(r.repo) : undefined);
-  const hasOpenPrs = (r: FloorRow) => {
-    const p = prsOf(r);
-    return p?.status === "ok" && p.open > 0;
-  };
-  const isQuiet = (r: FloorRow) => r.quiet && !hasOpenPrs(r);
-  const { active: moving, held, holdUnknown } = splitByHold(rows);
-  const active = moving.filter((r) => !isQuiet(r));
-  const quiet = moving.filter(isQuiet);
+  const { active, held, holdUnknown } = splitByHold(rows);
   // #stage-merge (header, build-loop and Commander-card links) lands on the first Merge cell with
   // tickets; with none waiting, the first row's Merge cell; with no active rows, the Merge column header.
   const anchorRow = active.find((r) => r.cells.decide.length > 0) ?? active[0];
@@ -162,12 +156,6 @@ export function ProjectRows({ rows, prs, now, truncated }: Props) {
         ))}
       </div>
       <div className="space-y-3">{active.map(draw)}</div>
-      {quiet.length > 0 && (
-        <details className="mt-3">
-          <summary className="cursor-pointer rounded-lg px-1 py-2 text-ink-2">{plural(quiet.length, "quiet project")}</summary>
-          <div className="mt-2 space-y-3">{quiet.map(draw)}</div>
-        </details>
-      )}
       {held.length > 0 && (
         <details data-section="on-hold" className="mt-3">
           <summary className="cursor-pointer rounded-lg px-1 py-2 text-ink-2">Projects on hold ({held.length})</summary>
