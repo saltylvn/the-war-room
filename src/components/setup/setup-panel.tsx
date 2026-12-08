@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import type { Source } from "@/src/data/load-dashboard";
 import { WATCHED_REPOS } from "@/src/config/repos";
 import { MODES, REPO_SETTINGS, modeCap, type Mode, type RepoSetting, type SettingsInput } from "@/src/domain/settings";
-import { newlyHeld, resumeSetting, setRepo, setupGroups, type SaveResult, type SetupRow, type SetupView } from "@/src/domain/setup";
+import { newlyHeld, resumeSetting, setRepo, setupGroups, type SaveRequest, type SaveResult, type SetupRow, type SetupView } from "@/src/domain/setup";
 import { Notice, Region, SENTINEL_TEXT } from "../mission-control/ui";
 
 const MODE_TEXT: Record<Mode, [string, string]> = {
@@ -17,21 +17,24 @@ const OPTION = "flex cursor-pointer items-start gap-2 rounded-lg border border-l
 const BUTTON = "rounded-lg border border-ink px-3 py-1.5 text-ink hover:bg-surface-2";
 const slug = (repo: string) => repo.replace(/[^A-Za-z0-9]/g, "-");
 
-type Action = (input: SettingsInput) => Promise<SaveResult>;
+type Action = (input: SaveRequest) => Promise<SaveResult>;
 
-function RepoRow({ row, value, onPick, onResume }: { row: SetupRow; value: RepoSetting; onPick: (s: RepoSetting) => void; onResume?: () => void }) {
+type Resume = { to: RepoSetting; go: () => void };
+
+function RepoRow({ row, value, onPick, resume }: { row: SetupRow; value: RepoSetting; onPick: (s: RepoSetting) => void; resume?: Resume }) {
   const lockId = `lock-${slug(row.repo)}`;
   return (
     <li>
-      <fieldset aria-describedby={row.lock.reason ? lockId : undefined} className="flex flex-wrap items-center gap-2 py-2">
+      <fieldset className="flex flex-wrap items-center gap-2 py-2">
         <legend className="float-left mr-2 w-40 font-mono text-xs">{row.repo.split("/")[1]}</legend>
         {REPO_SETTINGS.map((s) => (
           <label key={s} className={OPTION}>
-            <input type="radio" name={`repo-${slug(row.repo)}`} value={s} checked={value === s} disabled={!row.lock.allowed.includes(s)} onChange={() => onPick(s)} />
+            <input type="radio" name={`repo-${slug(row.repo)}`} value={s} checked={value === s} disabled={!row.lock.allowed.includes(s)}
+              aria-describedby={row.lock.allowed.includes(s) ? undefined : lockId} onChange={() => onPick(s)} />
             {SETTING_TEXT[s]}
           </label>
         ))}
-        {onResume && <button type="button" className={BUTTON} onClick={onResume}>Resume</button>}
+        {resume && <button type="button" className={BUTTON} onClick={resume.go}>Resume ({SETTING_TEXT[resume.to]})</button>}
         {row.lock.reason && <p id={lockId} className="w-full text-xs text-ink-2">Locked: {row.lock.reason}</p>}
       </fieldset>
     </li>
@@ -45,6 +48,8 @@ function Panel({ view, action }: { view: SetupView; action: Action }) {
   const [previous, setPrevious] = useState<Record<string, RepoSetting>>({});
   const [confirming, setConfirming] = useState<string[]>([]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Held in memory only (never storage), sent with each save.
+  const [passphrase, setPassphrase] = useState("");
   const [pending, startTransition] = useTransition();
   const ctx = { factoryFirst: view.factoryFirst };
   const groups = setupGroups(saved.repos, WATCHED_REPOS, ctx);
@@ -61,27 +66,31 @@ function Panel({ view, action }: { view: SetupView; action: Action }) {
     if (held.length && !confirming.length) return setConfirming(held);
     setConfirming([]);
     startTransition(async () => {
-      const r = await action(draft);
+      const r = await action({ passphrase, settings: draft });
       if (r.ok) {
         const next = { mode: r.settings.mode, repos: r.settings.repos };
         setSaved(next);
         setDraft(next);
-      }
+      } else if (r.saved) setSaved(draft);
       setMessage(r.ok ? { ok: true, text: "Saved. Audit comment posted to the Factory project." } : { ok: false, text: r.error });
     });
+  };
+  const resumeTo = (repo: string): Resume => {
+    const to = resumeSetting(repo, previous, ctx);
+    return { to, go: () => pick(repo, to) };
   };
   const rows = (list: SetupRow[], held: boolean) => (
     <ul className="divide-y divide-line">
       {list.map((row) => (
         <RepoRow key={row.repo} row={row} value={draft.repos[row.repo] ?? "guarded"} onPick={(s) => pick(row.repo, s)}
-          onResume={held && draft.repos[row.repo] === "off" ? () => pick(row.repo, resumeSetting(row.repo, previous, ctx)) : undefined} />
+          resume={held && draft.repos[row.repo] === "off" ? resumeTo(row.repo) : undefined} />
       ))}
     </ul>
   );
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      {!view.canWrite && <p role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-2">Write key not set (LINEAR_SETTINGS_KEY): settings are read-only.</p>}
+      {!view.canWrite && <p role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-2">Setup is read-only: LINEAR_SETTINGS_KEY or SETUP_PASSPHRASE is not set.</p>}
       <p>
         Breacher builds today (UTC): <span className="font-mono">{view.buildsToday ?? "n/a"} / {modeCap(saved.mode)}</span> mode cap
         <span className="text-ink-2"> · sprint cap may be higher</span>
@@ -101,6 +110,13 @@ function Panel({ view, action }: { view: SetupView; action: Action }) {
         {confirming.length > 0 && (
           <p role="alert" className="text-ink">Put {confirming.join(", ")} on hold? Held repos get no dispatch actions.{" "}
             <button type="button" className={BUTTON} onClick={() => setConfirming([])}>Cancel</button>
+          </p>
+        )}
+        {view.canWrite && (
+          <p className="flex flex-col gap-1 self-start">
+            <label htmlFor="setup-passphrase" className="eyebrow">Passphrase</label>
+            <input id="setup-passphrase" type="password" autoComplete="off" required value={passphrase} onChange={(e) => setPassphrase(e.target.value)}
+              className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-ink" />
           </p>
         )}
         {view.canWrite && <button type="submit" className={`${BUTTON} self-start`}>{pending ? "Saving…" : confirming.length ? "Confirm hold and save" : "Save"}</button>}

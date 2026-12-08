@@ -28,9 +28,9 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await page.keyboard.press("Enter");
   await expect(page.getByRole("list", { name: "Projects on hold" })).toContainText("benchmark");
   await expect(page.getByText(/quiet project/)).toHaveCount(0);
-  // Setup: fixture mode has no write key, so the panel is read-only; benchmark is on hold.
+  // Setup: fixture mode has no write key or passphrase, so the panel is read-only; benchmark is on hold.
   const setup = page.getByRole("region", { name: "Setup · mode and repos" });
-  await expect(setup.getByText("settings are read-only")).toBeVisible();
+  await expect(setup.getByText("Setup is read-only")).toBeVisible();
   await expect(setup.getByRole("radio", { name: /Guarded Human in the loop/ })).toBeChecked();
   await expect(setup.getByText(/\/ 6 mode cap/)).toBeVisible();
   await expect(setup.getByRole("group", { name: "benchmark" }).getByRole("radio", { name: "On hold" })).toBeChecked();

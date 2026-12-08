@@ -25,6 +25,16 @@ describe("SetupPanel", () => {
     expect(html).toContain(">Save</button>");
   });
 
+  it("asks for the passphrase in a labelled password field that is never prefilled", () => {
+    const html = render(view());
+    const input = html.match(/<input[^>]*id="setup-passphrase"[^>]*>/)?.[0] ?? "";
+    expect(html).toContain('<label for="setup-passphrase"');
+    expect(input).toContain('type="password"');
+    expect(input).toContain('autoComplete="off"');
+    expect(input).toContain('required=""');
+    expect(input).not.toMatch(/value="[^"]/);
+  });
+
   it("express: the cap is 10 and express is checked", () => {
     const html = render(view({ settings: { ...view().settings, mode: "express" } }));
     expect(radio(html, "mode", "express")).toContain('checked=""');
@@ -35,16 +45,19 @@ describe("SetupPanel", () => {
     const html = render(view());
     expect(html).toContain("On hold (1)");
     expect(html.indexOf("benchmark")).toBeGreaterThan(html.indexOf("On hold (1)"));
-    expect(html).toContain(">Resume</button>");
+    expect(html).toContain(">Resume (Guarded)</button>");
     expect(html).toContain("Locked: The factory repo can never be prototype.");
     expect(radio(html, "repo-saltylvn-factory", "prototype")).toContain('disabled=""');
+    expect(radio(html, "repo-saltylvn-factory", "prototype")).toContain('aria-describedby="lock-saltylvn-factory"');
+    expect(radio(html, "repo-saltylvn-factory", "guarded")).not.toContain("aria-describedby");
     expect(radio(html, "repo-saltylvn-benchmark", "off")).toContain('checked=""');
     expect(html).toContain("Locked: Product repos are locked while Factory-first is on.");
   });
 
   it("without the write key: read-only notice, every control disabled, no save button", () => {
     const html = render(view({ canWrite: false, buildsToday: null }));
-    expect(html).toContain("Write key not set (LINEAR_SETTINGS_KEY): settings are read-only.");
+    expect(html).toContain("Setup is read-only: LINEAR_SETTINGS_KEY or SETUP_PASSPHRASE is not set.");
+    expect(html).not.toContain("setup-passphrase");
     expect(html).toMatch(/<fieldset disabled=""/);
     expect(html).not.toContain(">Save</button>");
     expect(html).toContain("n/a / 6");

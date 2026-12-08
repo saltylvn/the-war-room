@@ -4,15 +4,21 @@ import { type FactorySettings, type LockContext, type RepoLock, type RepoSetting
 /** What the page loads for the Setup panel. */
 export interface SetupView {
   settings: FactorySettings;
-  /** False without LINEAR_SETTINGS_KEY: the panel is read-only. */
+  /** False without LINEAR_SETTINGS_KEY or SETUP_PASSPHRASE: the panel is read-only. */
   canWrite: boolean;
   factoryFirst: boolean;
   /** Breacher builds in today's (UTC) dispatch runs; null when the log couldn't be read. */
   buildsToday: number | null;
 }
 
-/** The server action's answer: the saved settings, or a message safe to show inline. */
-export type SaveResult = { ok: true; settings: FactorySettings } | { ok: false; error: string };
+/** What the panel sends the Server Action. */
+export interface SaveRequest {
+  passphrase: string;
+  settings: SettingsInput;
+}
+
+/** The server action's answer: the saved settings, or a message safe to show inline (`saved`: the doc was written, only the audit comment failed). */
+export type SaveResult = { ok: true; settings: FactorySettings } | { ok: false; error: string; saved?: true };
 
 export interface SetupRow {
   repo: string;
