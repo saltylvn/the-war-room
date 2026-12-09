@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fixtureSources, fixturesEnabled } from "./fixture-sources";
+import { runMetrics, type DispatchRun } from "@/src/domain/run-metrics";
+import { fixtureRuns, fixtureSources, fixturesEnabled, shiftRuns } from "./fixture-sources";
 
 describe("fixturesEnabled", () => {
   it("is on only when WAR_ROOM_FIXTURES=1", () => {
@@ -49,5 +50,34 @@ describe("fixtureSources: Factory settings", () => {
   it("reads the settings fixture through the real adapter: benchmark on hold", async () => {
     const settings = await fixtureSources().settings();
     expect(settings.repos["saltylvn/benchmark"]).toBe("off");
+  });
+});
+
+describe("fixtureSources: dispatch log", () => {
+  it("reads the committed fixture through the real adapter (3 unreadable lines)", async () => {
+    const log = await fixtureSources().runs();
+    expect(log.unreadable).toBe(3);
+    expect(log.runs).toHaveLength(3);
+  });
+});
+
+describe("shiftRuns", () => {
+  const run = (at: string): DispatchRun => ({ at, items: [] });
+
+  it("moves the newest run to now's UTC day and keeps the gaps, whatever date the fixture lines carry", () => {
+    const runs = [run("2026-11-30T09:00:00-0800"), run("2026-12-02T10:30:00-0800"), run("2026-12-01T08:00:00Z")];
+    const shifted = shiftRuns(runs, new Date("2027-03-01T12:00:00.000Z"));
+    expect(shifted.map((r) => r.at)).toEqual(["2027-02-27T09:00:00-0800", "2027-03-01T10:30:00-0800", "2027-02-28T08:00:00Z"]);
+  });
+
+  it("works for a fixture on a different date than 2026-12-05, and is a no-op for an empty list", () => {
+    expect(shiftRuns([run("2025-01-31T23:00:00Z")], new Date("2025-03-01T00:00:00.000Z"))[0]?.at).toBe("2025-03-01T23:00:00Z");
+    expect(shiftRuns([], new Date())).toEqual([]);
+  });
+
+  it("fixture runs stay inside the window as the clock moves on", async () => {
+    const later = new Date("2027-03-01T12:00:00.000Z");
+    const log = await fixtureRuns(later);
+    expect(runMetrics(log.runs, later).map((r) => r.agent)).toEqual(["breacher", "sentinel", "team-alpha"]);
   });
 });

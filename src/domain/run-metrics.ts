@@ -53,14 +53,17 @@ const mean = (xs: number[]): number | null => (xs.length ? sum(xs) / xs.length :
 const present = (xs: (number | null | undefined)[]): number[] => xs.filter((x): x is number => typeof x === "number");
 
 /**
- * Per agent over the last `days` calendar days, today included. A run's day is the date in its own
- * timestamp (the dispatcher's local date, as metrics.sh does); "today" is `now`'s UTC date.
+ * The one window definition (OPS-126): instants, so no time zone is involved. It starts exactly
+ * `days` x 24h before `now` and includes that instant (a run exactly 7 days old is in).
  */
+export const windowStart = (now: Date, days = WINDOW_DAYS): Date => new Date(now.getTime() - days * DAY_MS);
+export const inWindow = (instantMs: number, now: Date, days = WINDOW_DAYS): boolean => instantMs >= windowStart(now, days).getTime();
+
+/** Per agent over the last `days` x 24h. A run's instant is its own timestamp, offset included. */
 export function runMetrics(runs: DispatchRun[], now: Date, days = WINDOW_DAYS): AgentRunMetrics[] {
-  const since = new Date(Date.parse(now.toISOString().slice(0, 10)) - (days - 1) * DAY_MS).toISOString().slice(0, 10);
   const byAgent = new Map<string, RunItem[]>();
   for (const r of runs) {
-    if (r.at.slice(0, 10) < since) continue;
+    if (!inWindow(Date.parse(r.at.replace(/([+-]\d{2})(\d{2})$/, "$1:$2")), now, days)) continue;
     for (const it of r.items) byAgent.set(it.agent, [...(byAgent.get(it.agent) ?? []), it]);
   }
   return [...byAgent.keys()].sort().map((agent) => {

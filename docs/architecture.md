@@ -43,7 +43,7 @@ Linear / GitHub ──fetch──▶ adapter ──Zod schema.safeParse──▶
 
 1. **Data**: if it comes from a system you already read, extend that adapter and its `schema.ts`; for a new system, add `src/adapters/<system>/` with `schema.ts`, the adapter, `__fixtures__/` and tests (mock `fetch`). Its result type is plain data.
 2. **Domain**: `src/domain/run-metrics.ts`, a pure function from the loaded data to what the panel shows, with `run-metrics.test.ts`.
-3. **Loader**: add a field `runs: Source<T>` to `DashboardData` and one `settle("runs", …)` in `createLoader`; add the fixture source in `fixture-sources.ts`.
+3. **Loader**: add a required field `runs: Source<T>` to `DashboardData` and one `settle("runs", …)` in `createLoader`; add the fixture source in `fixture-sources.ts`.
 4. **Component**: `src/components/floor/run-metrics.tsx` takes the domain result (or renders a `Notice` when the source is `unavailable`); wire it in `dashboard.tsx`; test it with `renderToStaticMarkup`.
 5. `npm run check`: the architecture test fails if any step reached across a layer.
 

@@ -4,15 +4,15 @@
       "comments": {
         "pageInfo": { "hasNextPage": false },
         "nodes": [
-          { "body": "[Overwatch] Dispatch run 2026-12-05T09:00:00-0800\tactions=2\tdeferred=0\tOPS-1:breacher:build:ok,OPS-2:sentinel:review:failed" },
-          { "body": "[Overwatch] Dispatch run 2026-12-05T10:00:00-0800 actions=2 deferred=1 OPS-3:breacher:build:ok:dur=420:tok=-:fix=1:round=-,OPS-3:team-alpha:check:ok:dur=30:tok=900:fix=-:round=1\n" },
-          { "body": "[Overwatch] Dispatch run 2026-12-05T11:00:00-0800\tactions=0\tdeferred=3\t-" },
-          { "body": "[Overwatch] Dispatch run 2026-12-05T11:30:00-0800\tevent=cap-reached" },
-          { "body": "[Overwatch] Dispatch run 2026-12-05T12:00:00-0800\tactions=1\tdeferred=0\tOPS-4:breacher:deploy:ok" },
-          { "body": "[Overwatch] Dispatch run 2026-12-05T12:30:00-0800\tactions=2\tdeferred=0\tOPS-5:recon:intel:ok" },
-          { "body": "[Overwatch] Dispatch run yesterday-ish" },
-          { "body": "[Breacher] Started. Branch x." },
-          { "body": "Note: [Overwatch] Dispatch run 2026-12-05T09:00:00-0800\tactions=1\tdeferred=0\tOPS-9:recon:intel:ok" }
+          { "createdAt": "2026-12-05T17:00:00.000Z", "body": "[Overwatch] Dispatch run 2026-12-05T09:00:00-0800\tactions=2\tdeferred=0\tOPS-1:breacher:build:ok,OPS-2:sentinel:review:failed" },
+          { "createdAt": "2026-12-05T18:00:00.000Z", "body": "[Overwatch] Dispatch run 2026-12-05T10:00:00-0800 actions=2 deferred=1 OPS-3:breacher:build:ok:dur=420:tok=-:fix=1:round=-,OPS-3:team-alpha:check:ok:dur=30:tok=900:fix=-:round=1\n" },
+          { "createdAt": "2026-12-05T19:00:00.000Z", "body": "[Overwatch] Dispatch run 2026-12-05T11:00:00-0800\tactions=0\tdeferred=3\t-" },
+          { "createdAt": "2026-12-05T19:30:00.000Z", "body": "[Overwatch] Dispatch run 2026-12-05T11:30:00-0800\tevent=cap-reached" },
+          { "createdAt": "2026-12-05T20:00:00.000Z", "body": "[Overwatch] Dispatch run 2026-12-05T12:00:00-0800\tactions=1\tdeferred=0\tOPS-4:breacher:deploy:ok" },
+          { "createdAt": "2026-12-05T20:30:00.000Z", "body": "[Overwatch] Dispatch run 2026-12-05T12:30:00-0800\tactions=2\tdeferred=0\tOPS-5:recon:intel:ok" },
+          { "createdAt": "2026-12-05T21:00:00.000Z", "body": "[Overwatch] Dispatch run yesterday-ish" },
+          { "createdAt": "2026-12-05T21:05:00.000Z", "body": "[Breacher] Started. Branch x." },
+          { "createdAt": "2026-12-05T21:10:00.000Z", "body": "Note: [Overwatch] Dispatch run 2026-12-05T09:00:00-0800\tactions=1\tdeferred=0\tOPS-9:recon:intel:ok" }
         ]
       }
     }

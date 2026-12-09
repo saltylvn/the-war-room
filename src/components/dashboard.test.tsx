@@ -35,6 +35,7 @@ const data: DashboardData = {
   },
   merged: { status: "ok", data: { status: "ok", total: 44 } },
   history: { status: "ok", data: { prs: [], unreadable: [] } },
+  runs: { status: "ok", data: { runs: [], unreadable: 0, truncated: false } },
   held: { status: "ok", data: [] },
 };
 
@@ -263,5 +264,17 @@ describe("Dashboard: projects on hold", () => {
     expect(h).toContain("Hold status unavailable");
     expect(h).toMatch(/<section[^>]*data-project="War Room"/);
     expect(h).not.toContain('data-section="on-hold"');
+  });
+});
+
+describe("Dashboard: run metrics source", () => {
+  it("a failing dispatch log shows the inline notice in its own panel; other panels render as usual", () => {
+    const h = render({ ...data, runs: { status: "unavailable", reason: "rate limited" } });
+    expect(region(h, "run-metrics")).toContain("Linear unavailable: rate limited");
+    expect(projectRow(h, "War Room")).toContain("SLTY-25");
+  });
+
+  it("an empty but loaded log says so, never a silently empty panel", () => {
+    expect(region(render(data), "run-metrics")).toContain("No dispatch runs in the last 7 days.");
   });
 });

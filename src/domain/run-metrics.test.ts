@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NOW } from "./__fixtures__/builders";
-import { canonicalAction, runMetrics, type DispatchRun, type RunItem } from "./run-metrics";
+import { canonicalAction, inWindow, runMetrics, windowStart, type DispatchRun, type RunItem } from "./run-metrics";
 
 const item = (agent: string, action: string, metrics: RunItem["metrics"] = null, ok = true): RunItem => ({ agent, action, ok, metrics, ord: null });
 const m = (dur: number, tok: number | null, fix: number | null, round: number | null) => ({ dur, tok, fix, round });
@@ -46,8 +46,20 @@ describe("runMetrics (last 7 days, per agent)", () => {
     expect(canonicalAction("build")).toBe("build");
   });
 
-  it("keeps only the last 7 calendar days, today included", () => {
-    const rows = runMetrics([run("2026-11-28T23:59:59Z", item("recon", "intel")), run("2026-11-29T00:00:00Z", item("breacher", "build"))], NOW);
-    expect(rows.map((r) => r.agent)).toEqual(["breacher"]);
+  // The window is one rolling span in one time zone (UTC instants): from now minus 7 days onward.
+  it("keeps a run exactly 7 days old and drops one a second older (boundary, any offset)", () => {
+    const edge = "2026-11-28T12:00:00Z";
+    expect(runMetrics([run(edge, item("breacher", "build"))], NOW).map((r) => r.agent)).toEqual(["breacher"]);
+    expect(runMetrics([run("2026-11-28T11:59:59Z", item("breacher", "build"))], NOW)).toEqual([]);
+    // The same instant written with the dispatcher's offset is in; one second earlier is out.
+    expect(runMetrics([run("2026-11-28T04:00:00-0800", item("breacher", "build"))], NOW)).toHaveLength(1);
+    expect(runMetrics([run("2026-11-28T03:59:59-0800", item("breacher", "build"))], NOW)).toEqual([]);
+  });
+
+  it("windowStart is now minus 7 days; inWindow includes the start instant", () => {
+    expect(windowStart(NOW).toISOString()).toBe("2026-11-28T12:00:00.000Z");
+    expect(inWindow(Date.parse("2026-11-28T12:00:00Z"), NOW)).toBe(true);
+    expect(inWindow(Date.parse("2026-11-28T11:59:59Z"), NOW)).toBe(false);
+    expect(inWindow(Number.NaN, NOW)).toBe(false);
   });
 });
