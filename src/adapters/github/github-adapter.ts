@@ -3,6 +3,7 @@
 import "server-only";
 import type { z } from "zod";
 import { WATCHED_REPOS } from "@/src/config/repos";
+import type { CiState, PullRequestSummary, RepoPullRequests } from "@/src/domain/model";
 import type { MergedPr } from "@/src/domain/payoff";
 import { combinedStatus, graphqlErrors, mergedPage, pullRequests, searchCount, workflowRuns, type CommitStatus, type RunState, type WorkflowRun } from "./schema";
 
@@ -10,24 +11,8 @@ const API = "https://api.github.com";
 const TIMEOUT_MS = 10_000;
 const BOTS = new Set(["dependabot[bot]", "renovate[bot]"]);
 
-export type CiState = "pass" | "FAIL" | "pending" | "none";
-
-export interface PullRequestSummary {
-  repo: string;
-  number: number;
-  title: string;
-  url: string;
-  draft: boolean;
-  /** Opened by Dependabot, Renovate or another bot account. */
-  bot: boolean;
-  ci: CiState;
-  /** When the PR was opened (ISO), for its age. */
-  createdAt: string;
-}
-
-export type RepoPullRequests =
-  | { repo: string; status: "ok"; pullRequests: PullRequestSummary[] }
-  | { repo: string; status: "unavailable"; reason: string };
+/** The model types live in the domain (dependencies point inward); re-exported for callers. */
+export type { CiState, PullRequestSummary, RepoPullRequests };
 
 /** Merged PRs across watched repos. Never a partial sum: if any repo can't be read, the failed repos are named instead. */
 export type MergedCount = { status: "ok"; total: number } | { status: "partial"; failed: string[] };

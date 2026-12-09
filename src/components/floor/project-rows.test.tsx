@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import type { RepoPullRequests } from "@/src/domain/model";
 import { PROJECTS } from "@/src/config/projects";
 import { groupByProject } from "@/src/domain/floor";
 import { buildLoop } from "@/src/domain/loop";

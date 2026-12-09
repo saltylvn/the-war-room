@@ -1,5 +1,5 @@
 // Agent loop: every mission at its stage, so the view draws lanes with no logic of its own. Pure: no I/O.
-import type { ActivityItem, Mission } from "@/src/adapters/linear/linear-adapter";
+import type { ActivityItem, Mission } from "@/src/domain/model";
 import { DONE_WINDOW_MS } from "./ops-board";
 
 export const LOOP_STAGES = ["plan", "green_light", "build", "review", "decide", "done"] as const;

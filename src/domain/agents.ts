@@ -1,5 +1,5 @@
 // Agent roster: who is doing what, derived from the ops board. Pure: no I/O.
-import type { ActivityItem, Mission } from "@/src/adapters/linear/linear-adapter";
+import type { ActivityItem, Mission } from "@/src/domain/model";
 import type { LoopStage } from "./loop";
 
 export const CALL_SIGNS = ["Overwatch", "Planner", "Breacher", "Sentinel", "Recon"] as const;

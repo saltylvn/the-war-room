@@ -4,7 +4,7 @@
 // Desktop (lg): a six-column grid under one set of column headers. Mobile: each project stacks
 // its stages in order and hides the empty ones. Colour names agents only: the failing badge is
 // Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
-import type { CiState, PullRequestSummary } from "@/src/adapters/github/github-adapter";
+import type { CiState, PullRequestSummary } from "@/src/domain/model";
 import { FLOOR_STAGES, splitByHold, type FloorRow, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
