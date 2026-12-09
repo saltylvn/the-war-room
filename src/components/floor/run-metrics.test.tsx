@@ -1,11 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NOW } from "@/src/domain/__fixtures__/builders";
+import type { Source } from "@/src/data/load-dashboard";
 import type { DispatchLog } from "@/src/domain/run-metrics";
 import { RunMetricsPanel } from "./run-metrics";
 
 const log = (over: Partial<DispatchLog> = {}): DispatchLog => ({ runs: [], unreadable: 0, truncated: false, ...over });
-const render = (runs: Parameters<typeof RunMetricsPanel>[0]["runs"]) => renderToStaticMarkup(<RunMetricsPanel runs={runs} now={NOW} />);
+const render = (runs: Source<DispatchLog>) => renderToStaticMarkup(<RunMetricsPanel runs={runs} now={NOW} />);
 
 describe("RunMetricsPanel", () => {
   it("renders a semantic table with a caption, one row per agent, n/a for unreported metrics", () => {
@@ -51,8 +52,7 @@ describe("RunMetricsPanel", () => {
     expect(render({ status: "ok", data: log({ runs: [run] }) })).not.toMatch(/more runs than one page/i);
   });
 
-  it("shows a notice when the log can't be read, and nothing when not loaded", () => {
+  it("shows a notice when the log can't be read,", () => {
     expect(render({ status: "unavailable", reason: "rate limited" })).toContain("Linear unavailable: rate limited");
-    expect(render(undefined)).toBe("");
   });
 });

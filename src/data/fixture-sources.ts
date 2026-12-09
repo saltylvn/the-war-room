@@ -3,6 +3,9 @@
 // Used by the Playwright smoke test (npm run test:ui). Never on in a Vercel deployment.
 import "server-only";
 import { GitHubAdapter } from "@/src/adapters/github/github-adapter";
+import { fetchDispatchLog } from "@/src/adapters/linear/dispatch-log";
+import dispatchLogFixture from "@/src/adapters/linear/__fixtures__/dispatch-log.json";
+import type { DispatchLog, DispatchRun } from "@/src/domain/run-metrics";
 import mergedHistory from "@/src/adapters/github/__fixtures__/merged-history.json";
 import pulls from "@/src/adapters/github/__fixtures__/pulls.json";
 import runsPass from "@/src/adapters/github/__fixtures__/runs-pass.json";
@@ -51,5 +54,42 @@ export function fixtureSources() {
     merged: (skip: readonly string[]) => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedCount(skip),
     settings: () => new LinearAdapter({ apiKey: FAKE_TOKEN, fetch: fixtureFetch }).getFactorySettings(),
     history: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedHistory(),
+    runs: () => fixtureRuns(),
   };
+}
+
+const DAY_MS = 86_400_000;
+/** A run line's instant: the dispatcher writes offsets as +HHMM, which Date.parse wants as +HH:MM. */
+const instantOf = (at: string) => Date.parse(at.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+
+/** `at` with its calendar date moved by whole days; the time and offset stay as written. */
+function moveDays(at: string, days: number): string {
+  const day = new Date(Date.parse(`${at.slice(0, 10)}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+  return day + at.slice(10);
+}
+
+/**
+ * Shifts fixture runs by whole days so the newest run falls on `now`'s UTC date and the gaps
+ * between runs stay as committed. Relative to the fixture's own newest run, so it does not matter
+ * which dates the fixture lines carry.
+ */
+export function shiftRuns(runs: DispatchRun[], now: Date): DispatchRun[] {
+  if (runs.length === 0) return runs;
+  const newest = Math.max(...runs.map((r) => instantOf(r.at)));
+  const newestDay = Date.parse(new Date(newest).toISOString().slice(0, 10));
+  const today = Date.parse(now.toISOString().slice(0, 10));
+  const days = Math.round((today - newestDay) / DAY_MS);
+  return runs.map((r) => ({ ...r, at: moveDays(r.at, days) }));
+}
+
+/** The fixture's own clock: its newest comment. The adapter reads the log as of then; the runs are then moved to `now`. */
+const FIXTURE_CLOCK = new Date(Math.max(...dispatchLogFixture.data.issue.comments.nodes.map((n) => Date.parse(n.createdAt))));
+
+/**
+ * The real dispatch-log adapter over the committed fixture (no token, no network), with the runs
+ * shifted to `now` so the panel keeps showing rows as the real clock moves on.
+ */
+export async function fixtureRuns(now = new Date()): Promise<DispatchLog> {
+  const log = await fetchDispatchLog({ apiKey: FAKE_TOKEN, now: FIXTURE_CLOCK, fetch: async () => json(dispatchLogFixture) });
+  return { ...log, runs: shiftRuns(log.runs, now) };
 }

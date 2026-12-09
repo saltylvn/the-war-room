@@ -93,6 +93,26 @@ describe("fetchDispatchLog", () => {
     expect((init?.headers as Record<string, string>).authorization).toBe(KEY);
   });
 
+  it("counts unreadable lines only when their comment is inside the 7-day window", async () => {
+    const bad = (createdAt: string) => ({ body: "[Overwatch] Dispatch run garbled", createdAt });
+    const body = {
+      data: {
+        issue: {
+          comments: {
+            pageInfo: { hasNextPage: false },
+            nodes: [
+              bad("2026-11-28T12:00:00.000Z"), // exactly 7 days old: in
+              bad("2026-11-28T11:59:59.000Z"), // a second older: out (fetched only to cover time zones)
+              bad("2026-12-05T11:00:00.000Z"),
+            ],
+          },
+        },
+      },
+    };
+    const result = await fetchDispatchLog({ apiKey: KEY, fetch: respond(body), now: new Date("2026-12-05T12:00:00.000Z") });
+    expect(result.unreadable).toBe(2);
+  });
+
   it("rejects an unexpected shape and Linear errors as LinearError", async () => {
     await expect(fetchDispatchLog({ apiKey: KEY, fetch: respond({ data: { issue: null } }) })).rejects.toMatchObject({ kind: "invalid_response" });
     await expect(fetchDispatchLog({ apiKey: KEY, fetch: respond(ratelimited) })).rejects.toMatchObject({ kind: "rate_limit" });
