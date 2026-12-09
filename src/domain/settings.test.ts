@@ -3,6 +3,7 @@ import {
   type FactorySettings,
   auditComment,
   breacherBuildsOn,
+  heldRepos,
   lockViolations,
   modeCap,
   parseSettingsDoc,
@@ -33,6 +34,24 @@ describe("parseSettingsDoc (format: playbook/patterns/modes.md)", () => {
     const result = parseSettingsDoc(markdown);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).not.toBe("");
+  });
+  it("never echoes doc text in the reason", () => {
+    const result = parseSettingsDoc(doc(JSON.stringify({ ...BLOCK, mode: "secret-value" })));
+    expect(JSON.stringify(result)).not.toContain("secret-value");
+  });
+});
+
+describe("heldRepos", () => {
+  it("lists repos set to off, sorted", () => {
+    const settings: FactorySettings = {
+      ...BLOCK,
+      repos: { "saltylvn/factory": "guarded", "saltylvn/scope": "off", "saltylvn/benchmark": "off" },
+    };
+    expect(heldRepos(settings)).toEqual(["saltylvn/benchmark", "saltylvn/scope"]);
+  });
+
+  it("is empty when nothing is on hold", () => {
+    expect(heldRepos(BLOCK)).toEqual([]);
   });
 });
 

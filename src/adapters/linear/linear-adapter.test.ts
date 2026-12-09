@@ -154,7 +154,7 @@ describe("LinearAdapter.getFactorySettings", () => {
     const bad = { data: { document: { content: "```json\n{ \"version\": 2 }\n```" } } };
     const err = await settingsFailure(respond(bad));
     expect(err.kind).toBe("invalid_response");
-    expect(err.message).toContain("Factory settings: invalid settings at");
+    expect(err.message).toContain("Factory settings: settings json is invalid at");
   });
 
   it("treats an empty doc as missing its json block", async () => {

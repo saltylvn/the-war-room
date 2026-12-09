@@ -52,7 +52,3 @@ Linear / GitHub ──fetch──▶ adapter ──Zod schema.safeParse──▶
 Each has a ticket and is listed in `KNOWN` in `src/architecture.test.ts`, which allows only a type-only import from that module; the test fails when one is fixed but still listed.
 
 None today. (OPS-107 moved the shared model types into `src/domain/model.ts`, which cleared the last six.)
-
-Not test-enforced:
-
-- `src/adapters/linear/factory-settings.ts` is a second schema for the settings doc (and holds `heldRepos`, domain logic) beside `src/domain/settings.ts`: OPS-124

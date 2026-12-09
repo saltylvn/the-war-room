@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { GitHubError } from "@/src/adapters/github/github-adapter";
-import type { FactorySettings } from "@/src/adapters/linear/factory-settings";
+import type { FactorySettings } from "@/src/domain/settings";
 import { LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
 import { createLoader, reasonOf } from "./load-dashboard";
 
