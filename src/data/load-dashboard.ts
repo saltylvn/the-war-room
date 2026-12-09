@@ -3,7 +3,7 @@
 // history (the Payoff panel, up to 24 GraphQL points a load) for 15 minutes when complete.
 import "server-only";
 import { GitHubAdapter, GitHubError, type MergedCount, type MergedHistory, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
-import { type FactorySettings, heldRepos } from "@/src/adapters/linear/factory-settings";
+import { type FactorySettings, heldRepos } from "@/src/domain/settings";
 import { LinearAdapter, LinearError, type LinearDashboard } from "@/src/adapters/linear/linear-adapter";
 import { fixtureFlags } from "@/src/config/env";
 import type { DispatchLog } from "@/src/domain/run-metrics";

@@ -2,7 +2,7 @@
 // Server-only: the read-only key never reaches the browser and is never logged.
 import "server-only";
 import { OPS_TEAM_ID as TEAM } from "@/src/config/linear";
-import { type FactorySettings, parseFactorySettings } from "./factory-settings";
+import { type FactorySettings, parseSettingsDoc } from "@/src/domain/settings";
 import { dashboardResponse, documentResponse, errorResponse } from "./schema";
 
 const ENDPOINT = "https://api.linear.app/graphql";
@@ -142,7 +142,7 @@ export class LinearAdapter {
   async getFactorySettings(): Promise<FactorySettings> {
     const parsed = documentResponse.safeParse(await this.#post(SETTINGS_QUERY, { id: SETTINGS_DOC }));
     if (!parsed.success) throw new LinearError("invalid_response", "unexpected settings document shape");
-    const settings = parseFactorySettings(parsed.data.data.document.content ?? "");
+    const settings = parseSettingsDoc(parsed.data.data.document.content ?? "");
     if (!settings.ok) throw new LinearError("invalid_response", `Factory settings: ${settings.reason}`);
     return settings.settings;
   }

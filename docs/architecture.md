@@ -59,7 +59,3 @@ Each has a ticket and is listed in `KNOWN` in `src/architecture.test.ts`, which 
 - `src/components/mission-control/activity.tsx` imports `ActivityItem` from the Linear adapter: OPS-107
 
 The fix (OPS-107) moves those model types into `src/domain` so the adapters depend on the domain, not the reverse. Deferred because four panel tickets were editing both adapters at the same time.
-
-Not test-enforced:
-
-- `src/adapters/linear/factory-settings.ts` is a second schema for the settings doc (and holds `heldRepos`, domain logic) beside `src/domain/settings.ts`: OPS-124
