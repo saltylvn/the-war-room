@@ -14,16 +14,19 @@ const factorySettings: FactorySettings = {
 };
 const settings = async () => factorySettings;
 const history = async () => ({ prs: [], unreadable: [] });
+const dispatchLog = { runs: [], unreadable: 0, truncated: false };
+const runs = async () => dispatchLog;
 
 describe("createLoader", () => {
   it("returns both sources and the fetch time", async () => {
-    const load = createLoader({ linear: async () => linearData, github: async () => [], merged, settings, history, now: () => Date.parse("2026-12-05T12:00:00Z") });
+    const load = createLoader({ linear: async () => linearData, github: async () => [], merged, settings, history, runs, now: () => Date.parse("2026-12-05T12:00:00Z") });
     expect(await load()).toEqual({
       linear: { status: "ok", data: linearData },
       github: { status: "ok", data: [] },
       merged: { status: "ok", data: { status: "ok", total: 7 } },
       held: { status: "ok", data: ["saltylvn/benchmark", "saltylvn/scope"] },
       history: { status: "ok", data: { prs: [], unreadable: [] } },
+      runs: { status: "ok", data: dispatchLog },
       fetchedAt: "2026-12-05T12:00:00.000Z",
     });
   });
@@ -37,6 +40,7 @@ describe("createLoader", () => {
       merged,
       settings,
       history,
+      runs,
       log: () => {},
     });
     const data = await load();
@@ -47,7 +51,7 @@ describe("createLoader", () => {
   it("caches for the TTL, then fetches again", async () => {
     let t = 0;
     const linear = vi.fn(async () => linearData);
-    const load = createLoader({ linear, github: async () => [], merged, settings, history, now: () => t, ttlMs: 30_000 });
+    const load = createLoader({ linear, github: async () => [], merged, settings, history, runs, now: () => t, ttlMs: 30_000 });
     await load();
     t = 29_999;
     await load();
@@ -67,6 +71,7 @@ describe("createLoader", () => {
       merged,
       settings,
       history,
+      runs,
       log,
     });
     await load();
@@ -85,6 +90,7 @@ describe("createLoader: merged count", () => {
       },
       settings,
       history,
+      runs,
       log: () => {},
     });
     const data = await load();
@@ -96,7 +102,7 @@ describe("createLoader: merged count", () => {
 describe("createLoader: projects on hold", () => {
   it("leaves held repos out of the merged count", async () => {
     const mergedFn = vi.fn(merged);
-    await createLoader({ linear: async () => linearData, github: async () => [], merged: mergedFn, settings, history })();
+    await createLoader({ linear: async () => linearData, github: async () => [], merged: mergedFn, settings, history, runs })();
     expect(mergedFn).toHaveBeenCalledWith(["saltylvn/benchmark", "saltylvn/scope"]);
   });
 
@@ -111,6 +117,7 @@ describe("createLoader: projects on hold", () => {
         throw new LinearError("invalid_response", "Factory settings: bad JSON");
       },
       history,
+      runs,
       log,
     })();
     expect(data.held).toEqual({ status: "unavailable", reason: "unexpected response" });
@@ -122,7 +129,7 @@ describe("createLoader: projects on hold", () => {
 });
 
 describe("createLoader: merged history (Payoff)", () => {
-  const base = { linear: async () => linearData, github: async () => [], merged, settings, log: () => {} };
+  const base = { linear: async () => linearData, github: async () => [], merged, settings, runs, log: () => {} };
 
   it("keeps a complete history for its own, longer TTL while the rest refreshes", async () => {
     let t = 0;
@@ -172,5 +179,40 @@ describe("reasonOf", () => {
     [new Error("boom"), "unexpected error"],
   ])("%s → %s", (err, reason) => {
     expect(reasonOf(err)).toBe(reason);
+  });
+});
+
+describe("createLoader: dispatch log (run metrics)", () => {
+  const base = { linear: async () => linearData, github: async () => [], merged, settings, history };
+
+  it("a failing dispatch log is an unavailable source (inline notice); the other panels are unaffected", async () => {
+    const log = vi.fn();
+    const data = await createLoader({
+      ...base,
+      runs: async () => {
+        throw new LinearError("rate_limit", "secret detail");
+      },
+      log,
+    })();
+    expect(data.runs).toEqual({ status: "unavailable", reason: "rate limited" });
+    expect(data.linear.status).toBe("ok");
+    expect(data.github.status).toBe("ok");
+    expect(data.merged.status).toBe("ok");
+    expect(data.history.status).toBe("ok");
+    expect(log).toHaveBeenCalledWith("runs unavailable: rate_limit");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("secret detail");
+  });
+
+  it("a failing Linear dashboard does not take the dispatch log down", async () => {
+    const data = await createLoader({
+      ...base,
+      linear: async () => {
+        throw new LinearError("auth", "x");
+      },
+      runs,
+      log: () => {},
+    })();
+    expect(data.linear.status).toBe("unavailable");
+    expect(data.runs).toEqual({ status: "ok", data: dispatchLog });
   });
 });

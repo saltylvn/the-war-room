@@ -1,6 +1,6 @@
 // Test builders for domain tests (not shipped to the page).
-import type { ActivityItem, Mission } from "@/src/adapters/linear/linear-adapter";
-import type { PullRequestSummary } from "@/src/adapters/github/github-adapter";
+import type { ActivityItem, Mission } from "@/src/domain/model";
+import type { PullRequestSummary } from "@/src/domain/model";
 
 export const NOW = new Date("2026-12-05T12:00:00.000Z");
 export const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();

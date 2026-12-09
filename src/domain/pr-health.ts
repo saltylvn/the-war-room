@@ -1,5 +1,5 @@
 // PR health across watched repos: failing first, bots grouped, totals. Pure: no I/O.
-import type { CiState, PullRequestSummary, RepoPullRequests } from "@/src/adapters/github/github-adapter";
+import type { CiState, PullRequestSummary, RepoPullRequests } from "@/src/domain/model";
 
 const CI_ORDER: Record<CiState, number> = { FAIL: 0, pending: 1, none: 2, pass: 3 };
 

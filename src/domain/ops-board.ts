@@ -1,5 +1,5 @@
 // Ops board columns from Linear missions. Pure: no I/O.
-import type { Mission } from "@/src/adapters/linear/linear-adapter";
+import type { Mission } from "@/src/domain/model";
 
 export const COLUMNS = ["Backlog", "Todo", "In Progress", "In Review", "Done"] as const;
 export type Column = (typeof COLUMNS)[number];

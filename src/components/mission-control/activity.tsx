@@ -1,5 +1,5 @@
 // Recent Linear comments, newest first, as plain text.
-import type { ActivityItem } from "@/src/adapters/linear/linear-adapter";
+import type { ActivityItem } from "@/src/domain/model";
 import { Time } from "./ui";
 
 export function Activity({ items }: { items: ActivityItem[] }) {

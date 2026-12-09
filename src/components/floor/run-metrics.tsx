@@ -66,9 +66,8 @@ function Body({ log, now }: { log: DispatchLog; now: Date }) {
   );
 }
 
-/** Nothing when the log was not loaded; a notice when it couldn't be read. */
-export function RunMetricsPanel({ runs, now }: { runs: Source<DispatchLog> | undefined; now: Date }) {
-  if (!runs) return null;
+/** The rows, or an inline notice when the log couldn't be read (never silently empty). */
+export function RunMetricsPanel({ runs, now }: { runs: Source<DispatchLog>; now: Date }) {
   return (
     <Region id="run-metrics" title="Run metrics">
       {runs.status === "ok" ? <Body log={runs.data} now={now} /> : <Notice source="Linear" reason={runs.reason} announce={false} />}

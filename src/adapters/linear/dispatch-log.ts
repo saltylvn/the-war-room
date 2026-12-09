@@ -5,7 +5,7 @@
 import "server-only";
 import { z } from "zod";
 import { DISPATCH_LOG_ISSUE } from "@/src/config/dispatch";
-import { canonicalAction, WINDOW_DAYS, type DispatchLog, type DispatchRun, type RunItem } from "@/src/domain/run-metrics";
+import { canonicalAction, inWindow, WINDOW_DAYS, type DispatchLog, type DispatchRun, type RunItem } from "@/src/domain/run-metrics";
 import { LinearError } from "./linear-adapter";
 import { errorResponse } from "./schema";
 
@@ -20,7 +20,7 @@ const QUERY = /* GraphQL */ `
     issue(id: $issue) {
       comments(first: 250, filter: { createdAt: { gte: $since } }) {
         pageInfo { hasNextPage }
-        nodes { body }
+        nodes { body createdAt }
       }
     }
   }
@@ -29,7 +29,7 @@ const QUERY = /* GraphQL */ `
 const response = z.object({
   data: z.object({
     issue: z.object({
-      comments: z.object({ pageInfo: z.object({ hasNextPage: z.boolean() }), nodes: z.array(z.object({ body: z.string() })) }),
+      comments: z.object({ pageInfo: z.object({ hasNextPage: z.boolean() }), nodes: z.array(z.object({ body: z.string(), createdAt: z.string() })) }),
     }),
   }),
 });
@@ -125,10 +125,10 @@ export async function fetchDispatchLog({ apiKey = process.env.LINEAR_API_KEY ?? 
   const { pageInfo, nodes } = parsed.data.data.issue.comments;
   const runs: DispatchRun[] = [];
   let unreadable = 0;
-  for (const { body: text } of nodes) {
+  for (const { body: text, createdAt } of nodes) {
     const p = parseDispatchComment(text);
     if (p.kind === "run") runs.push(p.run);
-    else if (p.kind === "unreadable") unreadable++;
+    else if (p.kind === "unreadable" && inWindow(Date.parse(createdAt), now)) unreadable++; // only lines inside the window
   }
   return { runs, unreadable, truncated: pageInfo.hasNextPage };
 }
