@@ -36,20 +36,7 @@ const FETCH_LAYERS: readonly Layer[] = ["adapters"];
  * docs/architecture.md; an entry that no longer fires fails the test, so fixed ones get removed.
  * Each allows only a type-only import: a value import from the same module is a new offence.
  */
-const KNOWN: readonly { offence: string; ticket: string }[] = [
-  { offence: "src/domain/agents.ts: domain imports adapters (@/src/adapters/linear/linear-adapter) [type only]", ticket: "OPS-107" },
-  { offence: "src/domain/loop.ts: domain imports adapters (@/src/adapters/linear/linear-adapter) [type only]", ticket: "OPS-107" },
-  { offence: "src/domain/ops-board.ts: domain imports adapters (@/src/adapters/linear/linear-adapter) [type only]", ticket: "OPS-107" },
-  { offence: "src/domain/pr-health.ts: domain imports adapters (@/src/adapters/github/github-adapter) [type only]", ticket: "OPS-107" },
-  {
-    offence: "src/components/floor/project-rows.tsx: components imports adapters (@/src/adapters/github/github-adapter) [type only]",
-    ticket: "OPS-107",
-  },
-  {
-    offence: "src/components/mission-control/activity.tsx: components imports adapters (@/src/adapters/linear/linear-adapter) [type only]",
-    ticket: "OPS-107",
-  },
-];
+const KNOWN: readonly { offence: string; ticket: string }[] = [];
 
 const sources = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => {

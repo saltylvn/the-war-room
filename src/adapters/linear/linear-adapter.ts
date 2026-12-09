@@ -2,6 +2,7 @@
 // Server-only: the read-only key never reaches the browser and is never logged.
 import "server-only";
 import { OPS_TEAM_ID as TEAM } from "@/src/config/linear";
+import type { ActivityItem, Mission } from "@/src/domain/model";
 import { type FactorySettings, parseFactorySettings } from "./factory-settings";
 import { dashboardResponse, documentResponse, errorResponse } from "./schema";
 
@@ -38,30 +39,8 @@ const QUERY = /* GraphQL */ `
   }
 `;
 
-export interface Mission {
-  id: string;
-  title: string;
-  state: { name: string; type: string };
-  project: string | null;
-  /** The project's Linear page, when the ticket has a project. */
-  projectUrl: string | null;
-  labels: string[];
-  /** The Agent-group label (e.g. "Breacher"), if any. */
-  agent: string | null;
-  assignee: string | null;
-  updatedAt: string;
-  /** When work started (Linear moves it on entering a started state); null if never. */
-  startedAt: string | null;
-  url: string;
-}
-
-export interface ActivityItem {
-  issue: string | null;
-  /** Comment author; "Integration" when Linear has no user (bots, GitHub sync). */
-  author: string;
-  excerpt: string;
-  createdAt: string;
-}
+/** The model types live in the domain (dependencies point inward); re-exported for callers. */
+export type { ActivityItem, Mission };
 
 export interface LinearDashboard {
   missions: Mission[];

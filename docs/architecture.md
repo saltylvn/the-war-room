@@ -14,7 +14,7 @@ A hexagonal (ports and adapters) modular monolith in one Next.js app. Outside da
 | App | `app/` | Next.js routes: `page.tsx` loads and renders, icons, manifest | anything (composition root) | nothing |
 | Lib | `lib/` | Design tokens, logo, icon, manifest (shared by `app/` and components) | `lib`, `next` | `src/*`, `app` |
 
-Dependencies point inward: adapters may import domain types and schemas (OPS-107 relies on it); the domain never imports adapters. No other folder or loose file may sit under `src/`: the test fails until a new layer is added here and to the test.
+Dependencies point inward: adapters may import domain types and schemas; the domain never imports adapters. The plain types adapters return (`Mission`, `ActivityItem`, `CiState`, `PullRequestSummary`, `RepoPullRequests`) live in `src/domain/model.ts`; adapters map their Zod-parsed responses onto them and re-export them for the loader. No other folder or loose file may sit under `src/`: the test fails until a new layer is added here and to the test.
 
 Plus, everywhere: `process.env` only in adapters and `src/config`; `fetch(` only in adapters. Tests and `__fixtures__` are not scanned (they may cross layers to build inputs).
 
@@ -51,14 +51,7 @@ Linear / GitHub ──fetch──▶ adapter ──Zod schema.safeParse──▶
 
 Each has a ticket and is listed in `KNOWN` in `src/architecture.test.ts`, which allows only a type-only import from that module; the test fails when one is fixed but still listed.
 
-- `src/domain/agents.ts` imports `Mission`, `ActivityItem` types from the Linear adapter: OPS-107
-- `src/domain/loop.ts` imports `Mission`, `ActivityItem` types from the Linear adapter: OPS-107
-- `src/domain/ops-board.ts` imports `Mission` from the Linear adapter: OPS-107
-- `src/domain/pr-health.ts` imports `CiState`, `PullRequestSummary`, `RepoPullRequests` from the GitHub adapter: OPS-107
-- `src/components/floor/project-rows.tsx` imports `CiState`, `PullRequestSummary` from the GitHub adapter: OPS-107
-- `src/components/mission-control/activity.tsx` imports `ActivityItem` from the Linear adapter: OPS-107
-
-The fix (OPS-107) moves those model types into `src/domain` so the adapters depend on the domain, not the reverse. Deferred because four panel tickets were editing both adapters at the same time.
+None today. (OPS-107 moved the shared model types into `src/domain/model.ts`, which cleared the last six.)
 
 Not test-enforced:
 
