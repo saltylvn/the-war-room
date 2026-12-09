@@ -57,6 +57,14 @@ export function parseSettingsDoc(markdown: string): ParsedSettings {
   return { ok: true, settings: parsed.data };
 }
 
+/** Repos the Commander has put on hold (set to "off"), sorted. */
+export function heldRepos(settings: FactorySettings): string[] {
+  return Object.entries(settings.repos)
+    .filter(([, s]) => s === "off")
+    .map(([repo]) => repo)
+    .sort();
+}
+
 /** The doc with its one json block swapped for `settings`; prose is kept. Throws if the doc has no single closed block. */
 export function replaceSettingsBlock(markdown: string, settings: FactorySettings): string {
   const lines = markdown.split("\n");
