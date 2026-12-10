@@ -18,8 +18,8 @@ const missions = [
 ];
 const activity = [{ issue: "OPS-3", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(1) }];
 const github: RepoPullRequests[] = [
-  { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 6, "pass"), pr("saltylvn/war-room", 7, "FAIL")] },
-  { repo: "saltylvn/factory", status: "ok", pullRequests: [pr("saltylvn/factory", 30, "pending")] },
+  { repo: "saltylvn/the-war-room", status: "ok", pullRequests: [pr("saltylvn/the-war-room", 6, "pass"), pr("saltylvn/the-war-room", 7, "FAIL")] },
+  { repo: "saltylvn/the-factory", status: "ok", pullRequests: [pr("saltylvn/the-factory", 30, "pending")] },
   { repo: "saltylvn/frisco", status: "ok", pullRequests: [pr("saltylvn/frisco", 2, "pass")] },
   { repo: "saltylvn/benchmark", status: "unavailable", reason: "HTTP 404" },
 ];
@@ -67,15 +67,15 @@ describe("ProjectRows", () => {
   });
 
   it("links the repo to GitHub in the row header", () => {
-    expect(row(html, "War Room")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/war-room"[^>]*>saltylvn\/war-room<\/a>/);
+    expect(row(html, "War Room")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-war-room"[^>]*>saltylvn\/the-war-room<\/a>/);
     expect(row(html, "Unassigned")).not.toContain("github.com");
   });
 
   it("counts open PRs per repo and lists them under the row", () => {
     const wr = row(html, "War Room");
     expect(wr).toContain("2 open PRs");
-    expect(wr).toMatch(/aria-label="Pull requests for saltylvn\/war-room"/);
-    expect(wr).toMatch(/war-room#7[\s\S]*war-room#6/);
+    expect(wr).toMatch(/aria-label="Pull requests for saltylvn\/the-war-room"/);
+    expect(wr).toMatch(/the-war-room#7[\s\S]*the-war-room#6/);
     expect(row(html, "Factory")).toContain("1 open PR<");
   });
 

@@ -44,15 +44,15 @@ export function ticket(id: string, transitions: StateTransition[], comments: Act
 
 export const commit = (at: string, byAgent: boolean | null, sha = at.replace(/\D/g, "")): FactoryPrCommit => ({
   at,
-  url: `https://github.com/saltylvn/war-room/commit/${sha}`,
+  url: `https://github.com/saltylvn/the-war-room/commit/${sha}`,
   byAgent,
 });
 
 export function mergedPr(n: number, ticketN: number, mergedAt: string, over: Partial<MergedFactoryPr> = {}): MergedFactoryPr {
   return {
-    repo: "saltylvn/war-room",
+    repo: "saltylvn/the-war-room",
     number: n,
-    url: `https://github.com/saltylvn/war-room/pull/${n}`,
+    url: `https://github.com/saltylvn/the-war-room/pull/${n}`,
     branch: `saltylvn/ops-${ticketN}-some-feature`,
     mergedAt,
     mergedByAgent: false,

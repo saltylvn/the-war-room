@@ -10,7 +10,7 @@ let seq = 0;
 function pr(branch: string, mergedAgoH: number, openH: number, over: Partial<MergedPr> = {}): MergedPr {
   seq += 1;
   return {
-    repo: "saltylvn/war-room",
+    repo: "saltylvn/the-war-room",
     number: seq,
     title: `PR ${seq}`,
     branch,

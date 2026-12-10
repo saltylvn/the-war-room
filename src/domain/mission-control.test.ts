@@ -17,7 +17,7 @@ const roster = agentStatus(
   NOW,
 );
 const prs = prHealth([
-  { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 1, "FAIL"), pr("saltylvn/war-room", 2, "pass"), pr("saltylvn/war-room", 3, "FAIL", true)] },
+  { repo: "saltylvn/the-war-room", status: "ok", pullRequests: [pr("saltylvn/the-war-room", 1, "FAIL"), pr("saltylvn/the-war-room", 2, "pass"), pr("saltylvn/the-war-room", 3, "FAIL", true)] },
 ]);
 
 describe("headerCounts", () => {

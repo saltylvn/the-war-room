@@ -4,17 +4,17 @@ import { pr } from "./__fixtures__/builders";
 
 describe("prHealth", () => {
   const result = prHealth([
-    { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 3, "pass"), pr("saltylvn/war-room", 2, "pending"), pr("saltylvn/war-room", 8, "FAIL", true)] },
-    { repo: "saltylvn/factory", status: "ok", pullRequests: [pr("saltylvn/factory", 9, "none"), pr("saltylvn/factory", 7, "FAIL"), pr("saltylvn/factory", 5, "pass", true)] },
+    { repo: "saltylvn/the-war-room", status: "ok", pullRequests: [pr("saltylvn/the-war-room", 3, "pass"), pr("saltylvn/the-war-room", 2, "pending"), pr("saltylvn/the-war-room", 8, "FAIL", true)] },
+    { repo: "saltylvn/the-factory", status: "ok", pullRequests: [pr("saltylvn/the-factory", 9, "none"), pr("saltylvn/the-factory", 7, "FAIL"), pr("saltylvn/the-factory", 5, "pass", true)] },
     { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },
   ]);
 
   it("orders human PRs FAIL, pending, none, pass", () => {
     expect(result.pullRequests.map((p) => `${p.repo}#${p.number}`)).toEqual([
-      "saltylvn/factory#7",
-      "saltylvn/war-room#2",
-      "saltylvn/factory#9",
-      "saltylvn/war-room#3",
+      "saltylvn/the-factory#7",
+      "saltylvn/the-war-room#2",
+      "saltylvn/the-factory#9",
+      "saltylvn/the-war-room#3",
     ]);
   });
 
@@ -42,19 +42,19 @@ describe("prHealth", () => {
 
 describe("repoPrs", () => {
   const byRepo = repoPrs([
-    { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 3, "pass"), pr("saltylvn/war-room", 8, "FAIL", true), pr("saltylvn/war-room", 2, "FAIL")] },
-    { repo: "saltylvn/factory", status: "ok", pullRequests: [] },
+    { repo: "saltylvn/the-war-room", status: "ok", pullRequests: [pr("saltylvn/the-war-room", 3, "pass"), pr("saltylvn/the-war-room", 8, "FAIL", true), pr("saltylvn/the-war-room", 2, "FAIL")] },
+    { repo: "saltylvn/the-factory", status: "ok", pullRequests: [] },
     { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },
   ]);
 
   it("lists every PR of a repo (bots too), failing first, with open and failing counts", () => {
-    const wr = byRepo.get("saltylvn/war-room");
+    const wr = byRepo.get("saltylvn/the-war-room");
     expect(wr?.status).toBe("ok");
     if (wr?.status !== "ok") return;
     expect(wr.pullRequests.map((p) => p.number)).toEqual([2, 8, 3]);
     expect(wr.open).toBe(3);
     expect(wr.failing).toBe(2);
-    expect(byRepo.get("saltylvn/factory")).toEqual({ status: "ok", pullRequests: [], open: 0, failing: 0 });
+    expect(byRepo.get("saltylvn/the-factory")).toEqual({ status: "ok", pullRequests: [], open: 0, failing: 0 });
   });
 
   it("keeps an unreadable repo's reason, and has no entry for unwatched repos", () => {

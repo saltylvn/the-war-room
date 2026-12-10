@@ -7,8 +7,8 @@ export const REPO_SETTINGS = ["guarded", "express", "prototype", "off"] as const
 export type Mode = (typeof MODES)[number];
 export type RepoSetting = (typeof REPO_SETTINGS)[number];
 
-const FACTORY_REPO = "saltylvn/factory";
-const WAR_ROOM_REPO = "saltylvn/war-room";
+const FACTORY_REPO = "saltylvn/the-factory";
+const WAR_ROOM_REPO = "saltylvn/the-war-room";
 /** Same pattern as settings.sh: date-time with optional seconds/fraction and a Z or ±hh[:]mm offset. */
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
 

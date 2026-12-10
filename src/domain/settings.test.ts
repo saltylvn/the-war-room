@@ -12,7 +12,7 @@ import {
   settingsInput,
 } from "./settings";
 
-const BLOCK: FactorySettings = { version: 1, mode: "guarded", repos: { "saltylvn/factory": "guarded" }, updatedAt: "2026-12-08T00:00:00Z" };
+const BLOCK: FactorySettings = { version: 1, mode: "guarded", repos: { "saltylvn/the-factory": "guarded" }, updatedAt: "2026-12-08T00:00:00Z" };
 const doc = (json: string) => `Intro prose.\n\n\`\`\`json\n${json}\n\`\`\`\n\nOutro.`;
 
 describe("parseSettingsDoc (format: playbook/patterns/modes.md)", () => {
@@ -27,7 +27,7 @@ describe("parseSettingsDoc (format: playbook/patterns/modes.md)", () => {
     ["bad JSON", doc("{ nope")],
     ["version 2", doc(JSON.stringify({ ...BLOCK, version: 2 }))],
     ["an unknown mode", doc(JSON.stringify({ ...BLOCK, mode: "turbo" }))],
-    ["an unknown repo setting", doc(JSON.stringify({ ...BLOCK, repos: { "saltylvn/factory": "on" } }))],
+    ["an unknown repo setting", doc(JSON.stringify({ ...BLOCK, repos: { "saltylvn/the-factory": "on" } }))],
     ["a repo name that isn't owner/repo", doc(JSON.stringify({ ...BLOCK, repos: { factory: "guarded" } }))],
     ["a non-ISO updatedAt", doc(JSON.stringify({ ...BLOCK, updatedAt: "yesterday" }))],
   ])("fails closed on %s", (_, markdown) => {
@@ -45,7 +45,7 @@ describe("heldRepos", () => {
   it("lists repos set to off, sorted", () => {
     const settings: FactorySettings = {
       ...BLOCK,
-      repos: { "saltylvn/factory": "guarded", "saltylvn/scope": "off", "saltylvn/benchmark": "off" },
+      repos: { "saltylvn/the-factory": "guarded", "saltylvn/scope": "off", "saltylvn/benchmark": "off" },
     };
     expect(heldRepos(settings)).toEqual(["saltylvn/benchmark", "saltylvn/scope"]);
   });
@@ -73,7 +73,7 @@ describe("replaceSettingsBlock", () => {
 describe("locks", () => {
   it("the factory repo can never be prototype", () => {
     for (const factoryFirst of [true, false]) {
-      const lock = repoLock("saltylvn/factory", { factoryFirst });
+      const lock = repoLock("saltylvn/the-factory", { factoryFirst });
       expect(lock.allowed).toEqual(["guarded", "express", "off"]);
       expect(lock.reason).toMatch(/never be prototype/);
     }
@@ -88,16 +88,16 @@ describe("locks", () => {
   });
 
   it("war-room is never locked", () => {
-    expect(repoLock("saltylvn/war-room", { factoryFirst: true })).toEqual({
+    expect(repoLock("saltylvn/the-war-room", { factoryFirst: true })).toEqual({
       allowed: ["guarded", "express", "prototype", "off"],
       reason: null,
     });
   });
 
   it("lists every repo setting a lock forbids", () => {
-    const repos = { "saltylvn/factory": "prototype", "saltylvn/mesa": "express", "saltylvn/war-room": "prototype" } as const;
+    const repos = { "saltylvn/the-factory": "prototype", "saltylvn/mesa": "express", "saltylvn/the-war-room": "prototype" } as const;
     expect(lockViolations(repos, { factoryFirst: true })).toEqual([
-      "saltylvn/factory cannot be prototype: The factory repo can never be prototype.",
+      "saltylvn/the-factory cannot be prototype: The factory repo can never be prototype.",
       "saltylvn/mesa cannot be express: Product repos are locked while Factory-first is on.",
     ]);
     expect(lockViolations({ "saltylvn/mesa": "express" }, { factoryFirst: false })).toEqual([]);
@@ -106,7 +106,7 @@ describe("locks", () => {
 
 describe("settingsInput", () => {
   it("accepts a mode and repos only", () => {
-    expect(settingsInput.safeParse({ mode: "express", repos: { "saltylvn/war-room": "express" } }).success).toBe(true);
+    expect(settingsInput.safeParse({ mode: "express", repos: { "saltylvn/the-war-room": "express" } }).success).toBe(true);
     expect(settingsInput.safeParse({ mode: "express", repos: {}, version: 2 }).success).toBe(false);
     expect(settingsInput.safeParse({ mode: "fast", repos: {} }).success).toBe(false);
   });
@@ -114,8 +114,8 @@ describe("settingsInput", () => {
 
 describe("auditComment", () => {
   it("names the mode and every repo, sorted", () => {
-    expect(auditComment({ mode: "express", repos: { "saltylvn/war-room": "express", "saltylvn/factory": "guarded" } })).toBe(
-      "[Commander] Mode → express; repos: saltylvn/factory=guarded, saltylvn/war-room=express",
+    expect(auditComment({ mode: "express", repos: { "saltylvn/the-war-room": "express", "saltylvn/the-factory": "guarded" } })).toBe(
+      "[Commander] Mode → express; repos: saltylvn/the-factory=guarded, saltylvn/the-war-room=express",
     );
     expect(auditComment({ mode: "guarded", repos: {} })).toBe("[Commander] Mode → guarded; repos: none");
   });

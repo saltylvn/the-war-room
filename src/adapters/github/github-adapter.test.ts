@@ -51,7 +51,7 @@ describe("ciState (same rules as sitrep-github.sh)", () => {
 
 describe("GitHubAdapter.getOpenPullRequests", () => {
   const happy = {
-    "/repos/saltylvn/war-room/pulls?state=open&per_page=50": { body: pulls },
+    "/repos/saltylvn/the-war-room/pulls?state=open&per_page=50": { body: pulls },
     "/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100": { body: runsPass },
     "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status": { body: statusEmpty },
     "/actions/runs?head_sha=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&per_page=100": { body: runsRunning },
@@ -61,16 +61,16 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
 
   it("returns PRs with CI and bot flags, and reports an unreadable repo", async () => {
     const fetchFn = router(happy);
-    const adapter = new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/gone"] });
+    const adapter = new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room", "saltylvn/gone"] });
     const result = await adapter.getOpenPullRequests();
 
     expect(result).toEqual([
       {
-        repo: "saltylvn/war-room",
+        repo: "saltylvn/the-war-room",
         status: "ok",
         pullRequests: [
-          { repo: "saltylvn/war-room", number: 7, title: "Add the GitHub adapter", url: "https://github.com/saltylvn/war-room/pull/7", draft: false, bot: false, ci: "pass", createdAt: "2026-12-05T09:00:00Z" },
-          { repo: "saltylvn/war-room", number: 8, title: "Bump next from 16.5.0 to 16.5.1", url: "https://github.com/saltylvn/war-room/pull/8", draft: true, bot: true, ci: "pending", createdAt: "2026-12-03T12:00:00Z" },
+          { repo: "saltylvn/the-war-room", number: 7, title: "Add the GitHub adapter", url: "https://github.com/saltylvn/the-war-room/pull/7", draft: false, bot: false, ci: "pass", createdAt: "2026-12-05T09:00:00Z" },
+          { repo: "saltylvn/the-war-room", number: 8, title: "Bump next from 16.5.0 to 16.5.1", url: "https://github.com/saltylvn/the-war-room/pull/8", draft: true, bot: true, ci: "pending", createdAt: "2026-12-03T12:00:00Z" },
         ],
       },
       { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },
@@ -79,9 +79,9 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
 
   it("calls the REST API with a bearer token and API version", async () => {
     const fetchFn = router(happy);
-    await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests();
+    await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getOpenPullRequests();
     const [url, init] = fetchFn.mock.calls[0] ?? [];
-    expect(String(url)).toBe("https://api.github.com/repos/saltylvn/war-room/pulls?state=open&per_page=50");
+    expect(String(url)).toBe("https://api.github.com/repos/saltylvn/the-war-room/pulls?state=open&per_page=50");
     const headers = new Headers(init?.headers);
     expect(headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
     expect(headers.get("x-github-api-version")).toBe("2022-11-28");
@@ -94,34 +94,34 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
       "/actions/runs?head_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&per_page=100": { status: 403, body: { message: "Resource not accessible by personal access token" } },
       "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status": { status: 403, body: { message: "Resource not accessible by personal access token" } },
     });
-    const [repo] = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests();
+    const [repo] = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getOpenPullRequests();
     expect(repo?.status).toBe("ok");
     expect(repo?.status === "ok" && repo.pullRequests.map((p) => p.ci)).toEqual(["none", "pending"]);
   });
 
   it("still uses workflow runs when only the legacy status call is forbidden", async () => {
     const fetchFn = router({ ...happy, "/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/status": { status: 403, body: { message: "nope" } } });
-    const [repo] = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests();
+    const [repo] = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getOpenPullRequests();
     expect(repo?.status === "ok" && repo.pullRequests[0]?.ci).toBe("pass");
   });
 
   it("defaults to the Factory repo list", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => new Response("[]", { status: 200 }));
     const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn }).getOpenPullRequests();
-    expect(result.map((r) => r.repo)).toContain("saltylvn/war-room");
+    expect(result.map((r) => r.repo)).toContain("saltylvn/the-war-room");
     expect(result.every((r) => r.status === "ok")).toBe(true);
   });
 
   it("rejects an invalid payload with a typed error", async () => {
     const fetchFn = router({ "/pulls?state=open&per_page=50": { body: [{ number: "seven" }] } });
-    const err = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests().catch((e: unknown) => e);
+    const err = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getOpenPullRequests().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(GitHubError);
     expect((err as GitHubError).kind).toBe("invalid_response");
   });
 
   it("maps 401 to an auth error for the whole run", async () => {
     const fetchFn = router({ "/pulls?state=open&per_page=50": { status: 401, body: { message: "Bad credentials" } } });
-    const err = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests().catch((e: unknown) => e);
+    const err = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getOpenPullRequests().catch((e: unknown) => e);
     expect((err as GitHubError).kind).toBe("auth");
   });
 
@@ -131,7 +131,7 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
       { status: 403, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0" } },
     ]) {
       const fetchFn = router({ "/pulls?state=open&per_page=50": route });
-      const err = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getOpenPullRequests().catch((e: unknown) => e);
+      const err = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getOpenPullRequests().catch((e: unknown) => e);
       expect((err as GitHubError).kind).toBe("rate_limit");
     }
   });
@@ -140,7 +140,7 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
     const fetchFn = vi.fn<typeof fetch>(async () => {
       throw new TypeError(`fetch failed for ${TOKEN}`);
     });
-    const err = (await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] })
+    const err = (await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] })
       .getOpenPullRequests()
       .catch((e: unknown) => e)) as GitHubError;
     expect(err.kind).toBe("network");
@@ -153,7 +153,7 @@ describe("GitHubAdapter.getOpenPullRequests", () => {
 });
 
 describe("GitHubAdapter.getMergedCount", () => {
-  const repos = ["saltylvn/factory", "saltylvn/war-room"];
+  const repos = ["saltylvn/the-factory", "saltylvn/the-war-room"];
   const search = (repo: string) => `/search/issues?q=repo:${repo}+is:pr+is:merged&per_page=1`;
   const count = (n: number) => ({ body: { total_count: n, incomplete_results: false, items: [] } });
 
@@ -167,17 +167,17 @@ describe("GitHubAdapter.getMergedCount", () => {
 
   it("never sums a partial total: one unreadable repo names it instead", async () => {
     const fetchFn = router({ [search(repos[0]!)]: count(21), [search(repos[1]!)]: { status: 404, body: notFound } });
-    expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/war-room"] });
+    expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/the-war-room"] });
   });
 
   it("a malformed response counts as that repo failing", async () => {
     const fetchFn = router({ [search(repos[0]!)]: { body: { total_count: "lots" } }, [search(repos[1]!)]: count(2) });
-    expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/factory"] });
+    expect(await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount()).toEqual({ status: "partial", failed: ["saltylvn/the-factory"] });
   });
 
   it("skips repos on hold: not asked, not counted, never named as failed", async () => {
     const fetchFn = router({ [search(repos[0]!)]: count(21), [search(repos[1]!)]: { status: 404, body: notFound } });
-    const result = await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount(["saltylvn/war-room"]);
+    const result = await new GitHubAdapter({ token: TOKEN, repos, fetch: fetchFn }).getMergedCount(["saltylvn/the-war-room"]);
     expect(result).toEqual({ status: "ok", total: 21 });
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
@@ -215,12 +215,12 @@ describe("GitHubAdapter.getMergedHistory", () => {
 
   it("reads merged PRs over GraphQL with a bearer token: branch, times, changed lines and files", async () => {
     const fetchFn = graphql(() => page([node(7), node(8, { files: null, headRefName: "fix/x" })], false));
-    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getMergedHistory();
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getMergedHistory();
     expect(result).toEqual({
       unreadable: [],
       prs: [
-        { repo: "saltylvn/war-room", number: 7, title: "PR 7", branch: "saltylvn/ops-7-thing", createdAt: "2026-12-05T09:00:00Z", mergedAt: "2026-12-05T11:00:00Z", changedLines: 42, files: ["src/a.ts"] },
-        { repo: "saltylvn/war-room", number: 8, title: "PR 8", branch: "fix/x", createdAt: "2026-12-05T09:00:00Z", mergedAt: "2026-12-05T11:00:00Z", changedLines: 42, files: [] },
+        { repo: "saltylvn/the-war-room", number: 7, title: "PR 7", branch: "saltylvn/ops-7-thing", createdAt: "2026-12-05T09:00:00Z", mergedAt: "2026-12-05T11:00:00Z", changedLines: 42, files: ["src/a.ts"] },
+        { repo: "saltylvn/the-war-room", number: 8, title: "PR 8", branch: "fix/x", createdAt: "2026-12-05T09:00:00Z", mergedAt: "2026-12-05T11:00:00Z", changedLines: 42, files: [] },
       ],
     });
     const [url, init] = fetchFn.mock.calls[0] ?? [];
@@ -228,7 +228,7 @@ describe("GitHubAdapter.getMergedHistory", () => {
     expect(init?.method).toBe("POST");
     expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${TOKEN}`);
     const body = JSON.parse(String(init?.body)) as Gql;
-    expect(body.variables).toEqual({ owner: "saltylvn", name: "war-room", after: null });
+    expect(body.variables).toEqual({ owner: "saltylvn", name: "the-war-room", after: null });
     expect(body.query).toContain("states: MERGED");
   });
 
@@ -237,7 +237,7 @@ describe("GitHubAdapter.getMergedHistory", () => {
       const n = v.after === null ? 0 : Number(v.after);
       return page(Array.from({ length: 100 }, (_, i) => node(n + i)), true, String(n + 100));
     });
-    const { prs } = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room"] }).getMergedHistory();
+    const { prs } = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room"] }).getMergedHistory();
     expect(prs).toHaveLength(300);
     expect(fetchFn).toHaveBeenCalledTimes(3);
     expect(fetchFn.mock.calls.map(([, i]) => (JSON.parse(String(i?.body)) as Gql).variables.after)).toEqual([null, "100", "200"]);
@@ -247,40 +247,40 @@ describe("GitHubAdapter.getMergedHistory", () => {
     const fetchFn = graphql((v) =>
       v.name === "gone" ? { body: { data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve" }] } } : page([node(1)], false),
     );
-    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/gone"] }).getMergedHistory();
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room", "saltylvn/gone"] }).getMergedHistory();
     expect(result.unreadable).toEqual(["saltylvn/gone"]);
     expect(result.prs).toHaveLength(1);
   });
 
   it("maps GraphQL rate limiting and 401 to whole-call errors", async () => {
     const limited = graphql(() => ({ body: { errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded" }] } }));
-    await expect(new GitHubAdapter({ token: TOKEN, fetch: limited, repos: ["saltylvn/war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "rate_limit" });
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: limited, repos: ["saltylvn/the-war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "rate_limit" });
     const denied = graphql(() => ({ status: 401, body: { message: "Bad credentials" } }));
-    await expect(new GitHubAdapter({ token: TOKEN, fetch: denied, repos: ["saltylvn/war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "auth" });
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: denied, repos: ["saltylvn/the-war-room"] }).getMergedHistory()).rejects.toMatchObject({ kind: "auth" });
   });
 
   it("a 5xx on one repo is a partial result naming it; a 5xx on every repo is an API error (GitHub unavailable)", async () => {
     const down = { status: 502, body: { message: "Bad Gateway" } };
-    const partial = graphql((v) => (v.name === "war-room" ? down : page([node(1)], false)));
-    expect(await new GitHubAdapter({ token: TOKEN, fetch: partial, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory()).toMatchObject({
-      unreadable: ["saltylvn/war-room"],
+    const partial = graphql((v) => (v.name === "the-war-room" ? down : page([node(1)], false)));
+    expect(await new GitHubAdapter({ token: TOKEN, fetch: partial, repos: ["saltylvn/the-war-room", "saltylvn/scope"] }).getMergedHistory()).toMatchObject({
+      unreadable: ["saltylvn/the-war-room"],
       prs: [{ repo: "saltylvn/scope" }],
     });
     const all = graphql(() => down);
-    await expect(new GitHubAdapter({ token: TOKEN, fetch: all, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory()).rejects.toMatchObject({ kind: "api" });
+    await expect(new GitHubAdapter({ token: TOKEN, fetch: all, repos: ["saltylvn/the-war-room", "saltylvn/scope"] }).getMergedHistory()).rejects.toMatchObject({ kind: "api" });
   });
 
   it("a failure on page 2 drops the whole repo, never keeps page 1 alone", async () => {
     const fetchFn = graphql((v) =>
-      v.name === "war-room" && v.after === "100" ? { status: 500, body: {} } : v.name === "war-room" ? page([node(1)], true, "100") : page([node(2)], false),
+      v.name === "the-war-room" && v.after === "100" ? { status: 500, body: {} } : v.name === "the-war-room" ? page([node(1)], true, "100") : page([node(2)], false),
     );
-    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory();
-    expect(result).toEqual({ unreadable: ["saltylvn/war-room"], prs: [expect.objectContaining({ repo: "saltylvn/scope", number: 2 })] });
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room", "saltylvn/scope"] }).getMergedHistory();
+    expect(result).toEqual({ unreadable: ["saltylvn/the-war-room"], prs: [expect.objectContaining({ repo: "saltylvn/scope", number: 2 })] });
   });
 
   it("a malformed page counts as that repo unreadable (as in getMergedCount), never half-read", async () => {
-    const fetchFn = graphql((v) => (v.name === "war-room" ? page([{ number: "seven" }], false) : page([node(1)], false)));
-    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/war-room", "saltylvn/scope"] }).getMergedHistory();
-    expect(result).toMatchObject({ unreadable: ["saltylvn/war-room"], prs: [{ repo: "saltylvn/scope", number: 1 }] });
+    const fetchFn = graphql((v) => (v.name === "the-war-room" ? page([{ number: "seven" }], false) : page([node(1)], false)));
+    const result = await new GitHubAdapter({ token: TOKEN, fetch: fetchFn, repos: ["saltylvn/the-war-room", "saltylvn/scope"] }).getMergedHistory();
+    expect(result).toMatchObject({ unreadable: ["saltylvn/the-war-room"], prs: [{ repo: "saltylvn/scope", number: 1 }] });
   });
 });
