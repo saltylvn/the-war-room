@@ -1,6 +1,6 @@
 # War Room
 
-**Factory · Agentic Build System.** A personal, for-fun build that shows how the [Factory](https://github.com/saltylvn/the-factory) is built and how it runs: who's on what ticket, the backlog, and every PR with its CI, live on one page. Strictly read-only: it reads GitHub and writes nothing anywhere.
+**Factory · Agentic Build System.** A personal, for-fun build that shows how the Factory (a private, agent-run build system) is built and how it runs: who's on what ticket, the backlog, and every PR with its CI, live on one page. Strictly read-only: it reads GitHub and writes nothing anywhere.
 
 Next.js (App Router) · TypeScript strict · Tailwind v4 · Vitest · deployed on Vercel (Hobby). There is no database, no auth library and no Server Action: nothing on the page can change anything.
 
