@@ -15,7 +15,7 @@ import linearDashboard from "@/src/adapters/linear/__fixtures__/dashboard.json";
 import linearSettings from "@/src/adapters/linear/__fixtures__/settings.json";
 
 /** The one repo with fixture PRs; every other watched repo has none. */
-const FIXTURE_REPO = "saltylvn/war-room";
+const FIXTURE_REPO = "saltylvn/the-war-room";
 /** Placeholder credential: the fake fetch never sends it anywhere. */
 const FAKE_TOKEN = "fixture";
 

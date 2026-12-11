@@ -299,7 +299,7 @@ describe("interventions: incomplete input (Sentinel round 1)", () => {
     const unreadMergedByPerson = mergedPr(62, 63, t(10), { commits: null });
     const none = mergedPr(63, 64, t(10), { mergedByAgent: true, commits: [] });
     const log = interventions({ activity: [], merged: [unread, unreadMergedByPerson, none], now: NOW });
-    expect(log.prsWithUnreadCommits).toEqual(["saltylvn/war-room#61", "saltylvn/war-room#62"]);
+    expect(log.prsWithUnreadCommits).toEqual(["saltylvn/the-war-room#61", "saltylvn/the-war-room#62"]);
     expect(only(log.items)).toMatchObject({ ticket: "OPS-63", trigger: "pr-merged", commitsUnknown: true });
     expect(log.items.some((i) => i.trigger === "non-agent-commit")).toBe(false);
   });

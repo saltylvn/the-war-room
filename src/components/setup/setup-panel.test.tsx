@@ -4,7 +4,7 @@ import type { SetupView } from "@/src/domain/setup";
 import { SetupPanel } from "./setup-panel";
 
 const view = (over: Partial<SetupView> = {}): SetupView => ({
-  settings: { version: 1, mode: "guarded", repos: { "saltylvn/factory": "guarded", "saltylvn/benchmark": "off" }, updatedAt: "2026-12-08T00:00:00Z" },
+  settings: { version: 1, mode: "guarded", repos: { "saltylvn/the-factory": "guarded", "saltylvn/benchmark": "off" }, updatedAt: "2026-12-08T00:00:00Z" },
   canWrite: true,
   factoryFirst: true,
   buildsToday: 4,
@@ -47,9 +47,9 @@ describe("SetupPanel", () => {
     expect(html.indexOf("benchmark")).toBeGreaterThan(html.indexOf("On hold (1)"));
     expect(html).toContain(">Resume (Guarded)</button>");
     expect(html).toContain("Locked: The factory repo can never be prototype.");
-    expect(radio(html, "repo-saltylvn-factory", "prototype")).toContain('disabled=""');
-    expect(radio(html, "repo-saltylvn-factory", "prototype")).toContain('aria-describedby="lock-saltylvn-factory"');
-    expect(radio(html, "repo-saltylvn-factory", "guarded")).not.toContain("aria-describedby");
+    expect(radio(html, "repo-saltylvn-the-factory", "prototype")).toContain('disabled=""');
+    expect(radio(html, "repo-saltylvn-the-factory", "prototype")).toContain('aria-describedby="lock-saltylvn-the-factory"');
+    expect(radio(html, "repo-saltylvn-the-factory", "guarded")).not.toContain("aria-describedby");
     expect(radio(html, "repo-saltylvn-benchmark", "off")).toContain('checked=""');
     expect(html).toContain("Locked: Product repos are locked while Factory-first is on.");
   });

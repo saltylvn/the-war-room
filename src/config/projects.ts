@@ -8,14 +8,14 @@ export interface ProjectRepo {
 }
 
 export const PROJECTS: readonly ProjectRepo[] = [
-  { project: "Factory", repo: "saltylvn/factory" },
+  { project: "Factory", repo: "saltylvn/the-factory" },
   { project: "mesa", repo: "saltylvn/mesa" },
   { project: "frisco", repo: "saltylvn/frisco" },
   { project: "scope", repo: "saltylvn/scope" },
   { project: "atlas", repo: "saltylvn/atlas-optim" },
   { project: "benchmark", repo: "saltylvn/benchmark" },
   { project: "handoff", repo: "saltylvn/handoff" },
-  { project: "War Room", repo: "saltylvn/war-room" },
+  { project: "War Room", repo: "saltylvn/the-war-room" },
 ];
 
 const BY_PROJECT: ReadonlyMap<string, string> = new Map(PROJECTS.map((p) => [p.project, p.repo]));

@@ -15,9 +15,9 @@ describe("PROJECTS", () => {
   });
 
   it("mirrors the registry names where they differ from the repo", () => {
-    expect(repoOf("Factory")).toBe("saltylvn/factory");
+    expect(repoOf("Factory")).toBe("saltylvn/the-factory");
     expect(repoOf("atlas")).toBe("saltylvn/atlas-optim");
-    expect(repoOf("War Room")).toBe("saltylvn/war-room");
+    expect(repoOf("War Room")).toBe("saltylvn/the-war-room");
   });
 
   it("returns null for unknown or missing projects", () => {

@@ -8,7 +8,7 @@ const DOC_ID = "43253051-477c-48f5-a9be-48c6067c2ba0";
 const FACTORY_PROJECT = "22231638-74ad-4d69-8769-1c67582a0029";
 const NOW = new Date("2026-12-08T18:30:00.000Z");
 const CONTENT =
-  'Prose.\n\n```json\n{ "version": 1, "mode": "guarded", "repos": { "saltylvn/factory": "guarded" }, "updatedAt": "2026-12-08T00:00:00Z" }\n```\n\nMore prose.';
+  'Prose.\n\n```json\n{ "version": 1, "mode": "guarded", "repos": { "saltylvn/the-factory": "guarded" }, "updatedAt": "2026-12-08T00:00:00Z" }\n```\n\nMore prose.';
 
 type Call = { key: string; query: string; variables: Record<string, unknown> };
 
@@ -78,7 +78,7 @@ describe("SettingsAdapter.breacherBuildsOn", () => {
 });
 
 describe("SettingsAdapter.save", () => {
-  const input = { mode: "express", repos: { "saltylvn/factory": "guarded", "saltylvn/war-room": "express" } };
+  const input = { mode: "express", repos: { "saltylvn/the-factory": "guarded", "saltylvn/the-war-room": "express" } };
 
   it("writes only the Factory settings doc, then adds the audit comment on the Factory project, with the settings key", async () => {
     const { calls, fetchFn } = linear();
@@ -96,7 +96,7 @@ describe("SettingsAdapter.save", () => {
     expect(writes[1]?.query).toContain("commentCreate");
     expect(writes[1]?.variables).toEqual({
       projectId: FACTORY_PROJECT,
-      body: "[Commander] Mode → express; repos: saltylvn/factory=guarded, saltylvn/war-room=express",
+      body: "[Commander] Mode → express; repos: saltylvn/the-factory=guarded, saltylvn/the-war-room=express",
     });
   });
 
@@ -120,7 +120,7 @@ describe("SettingsAdapter.save", () => {
   it("checks the locks again on the server", async () => {
     const { fetchFn } = linear();
     const err = await adapter(fetchFn)
-      .save({ mode: "express", repos: { "saltylvn/factory": "prototype", "saltylvn/frisco": "express" } }, NOW)
+      .save({ mode: "express", repos: { "saltylvn/the-factory": "prototype", "saltylvn/frisco": "express" } }, NOW)
       .catch((e: unknown) => e);
     expect((err as SettingsError).kind).toBe("locked");
     expect((err as SettingsError).message).toContain("saltylvn/frisco cannot be express");
@@ -135,12 +135,12 @@ describe("SettingsAdapter.save", () => {
   });
 
   it("merges over the doc's repos: an omitted repo keeps its setting, and repos {} changes no repo", async () => {
-    const doc = { data: { document: { id: DOC_ID, content: CONTENT.replace('"saltylvn/factory": "guarded"', '"saltylvn/factory": "guarded", "saltylvn/scope": "off"') } } };
+    const doc = { data: { document: { id: DOC_ID, content: CONTENT.replace('"saltylvn/the-factory": "guarded"', '"saltylvn/the-factory": "guarded", "saltylvn/scope": "off"') } } };
     const one = linear({ doc });
-    const saved = await adapter(one.fetchFn).save({ mode: "guarded", repos: { "saltylvn/war-room": "express" } }, NOW);
-    expect(saved.repos).toEqual({ "saltylvn/factory": "guarded", "saltylvn/scope": "off", "saltylvn/war-room": "express" });
+    const saved = await adapter(one.fetchFn).save({ mode: "guarded", repos: { "saltylvn/the-war-room": "express" } }, NOW);
+    expect(saved.repos).toEqual({ "saltylvn/the-factory": "guarded", "saltylvn/scope": "off", "saltylvn/the-war-room": "express" });
     const empty = linear({ doc });
-    expect((await adapter(empty.fetchFn).save({ mode: "guarded", repos: {} }, NOW)).repos).toEqual({ "saltylvn/factory": "guarded", "saltylvn/scope": "off" });
+    expect((await adapter(empty.fetchFn).save({ mode: "guarded", repos: {} }, NOW)).repos).toEqual({ "saltylvn/the-factory": "guarded", "saltylvn/scope": "off" });
     expect(String(empty.calls.find((c) => c.query.includes("commentCreate"))?.variables.body)).toContain("saltylvn/scope=off");
   });
 

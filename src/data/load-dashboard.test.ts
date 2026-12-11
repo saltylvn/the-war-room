@@ -9,7 +9,7 @@ const merged = async () => ({ status: "ok" as const, total: 7 });
 const factorySettings: FactorySettings = {
   version: 1,
   mode: "guarded",
-  repos: { "saltylvn/war-room": "guarded", "saltylvn/scope": "off", "saltylvn/benchmark": "off" },
+  repos: { "saltylvn/the-war-room": "guarded", "saltylvn/scope": "off", "saltylvn/benchmark": "off" },
   updatedAt: "2026-12-08T18:22:00Z",
 };
 const settings = async () => factorySettings;

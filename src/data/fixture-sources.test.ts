@@ -25,14 +25,14 @@ describe("fixtureSources", () => {
 
   it("reads GitHub fixtures through the real adapter: PRs on war-room, none elsewhere", async () => {
     const repos = await fixtureSources().github();
-    const warRoom = repos.find((r) => r.repo === "saltylvn/war-room");
+    const warRoom = repos.find((r) => r.repo === "saltylvn/the-war-room");
     expect(warRoom?.status).toBe("ok");
     if (warRoom?.status !== "ok") return;
     expect(warRoom.pullRequests.map((p) => [p.number, p.ci])).toEqual([
       [7, "pass"],
       [8, "pass"],
     ]);
-    const others = repos.filter((r) => r.repo !== "saltylvn/war-room");
+    const others = repos.filter((r) => r.repo !== "saltylvn/the-war-room");
     expect(others.length).toBeGreaterThan(0);
     for (const r of others) expect(r).toEqual({ repo: r.repo, status: "ok", pullRequests: [] });
   });
@@ -40,7 +40,7 @@ describe("fixtureSources", () => {
   it("reads merged history through the real adapter: 6 Factory and 6 before PRs on war-room", async () => {
     const { prs, unreadable } = await fixtureSources().history();
     expect(unreadable).toEqual([]);
-    expect(prs.every((p) => p.repo === "saltylvn/war-room")).toBe(true);
+    expect(prs.every((p) => p.repo === "saltylvn/the-war-room")).toBe(true);
     expect(prs.filter((p) => p.branch.startsWith("saltylvn/ops-"))).toHaveLength(6);
     expect(prs).toHaveLength(12);
   });

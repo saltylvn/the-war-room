@@ -8,7 +8,7 @@ describe("WATCHED_REPOS", () => {
   });
 
   it("includes the Factory and the War Room itself", () => {
-    expect(WATCHED_REPOS).toContain("saltylvn/factory");
-    expect(WATCHED_REPOS).toContain("saltylvn/war-room");
+    expect(WATCHED_REPOS).toContain("saltylvn/the-factory");
+    expect(WATCHED_REPOS).toContain("saltylvn/the-war-room");
   });
 });

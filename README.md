@@ -1,6 +1,6 @@
 # War Room
 
-**Factory · Agentic Build System.** A personal, for-fun build that shows how the [Factory](https://github.com/saltylvn/factory) is built and how it runs: who's on what ticket, the backlog, and every PR with its CI, live on one page. Read-only, except the Setup panel's one write (the Factory settings doc).
+**Factory · Agentic Build System.** A personal, for-fun build that shows how the [Factory](https://github.com/saltylvn/the-factory) is built and how it runs: who's on what ticket, the backlog, and every PR with its CI, live on one page. Read-only, except the Setup panel's one write (the Factory settings doc).
 
 Next.js (App Router) · TypeScript strict · Tailwind v4 · Vitest · deployed on Vercel (Hobby). Vercel's Standard Protection covers preview URLs, not the production domain, so the one write is gated by `SETUP_PASSPHRASE` in the Server Action itself.
 

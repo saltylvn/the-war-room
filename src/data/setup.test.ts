@@ -5,7 +5,7 @@ import type { FactorySettings } from "@/src/domain/settings";
 import { loadSetupWith, passphraseMatches, saveSettingsWith } from "./setup";
 
 const NOW = new Date("2026-12-08T18:30:00Z");
-const SETTINGS: FactorySettings = { version: 1, mode: "guarded", repos: { "saltylvn/war-room": "guarded" }, updatedAt: "2026-12-08T00:00:00Z" };
+const SETTINGS: FactorySettings = { version: 1, mode: "guarded", repos: { "saltylvn/the-war-room": "guarded" }, updatedAt: "2026-12-08T00:00:00Z" };
 const WRITE_KEY = "lin_api_write_secret";
 const PASS = "correct horse battery staple";
 

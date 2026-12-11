@@ -29,7 +29,7 @@ const data: DashboardData = {
   github: {
     status: "ok",
     data: [
-      { repo: "saltylvn/war-room", status: "ok", pullRequests: [pr("saltylvn/war-room", 6, "pass"), { ...pr("saltylvn/war-room", 7, "FAIL"), createdAt: hoursAgo(50) }] },
+      { repo: "saltylvn/the-war-room", status: "ok", pullRequests: [pr("saltylvn/the-war-room", 6, "pass"), { ...pr("saltylvn/the-war-room", 7, "FAIL"), createdAt: hoursAgo(50) }] },
       { repo: "saltylvn/gone", status: "unavailable", reason: "HTTP 404" },
     ],
   },
@@ -162,7 +162,7 @@ describe("Dashboard: project rows", () => {
 
   it("the row shows its repo, open PRs failing first, CI state and age; unwatched repos are not shown", () => {
     const wr = projectRow(html, "War Room");
-    expect(wr).toContain('href="https://github.com/saltylvn/war-room"');
+    expect(wr).toContain('href="https://github.com/saltylvn/the-war-room"');
     expect(wr).toContain("2 open PRs");
     expect(wr.indexOf("war-room#7")).toBeLessThan(wr.indexOf("war-room#6"));
     expect(wr).toContain("FAIL");
@@ -179,7 +179,7 @@ describe("Dashboard: project rows", () => {
 
   it("agent cards sit below the projects, live from the tickets", () => {
     const agents = /aria-labelledby="agents"[\s\S]*?<\/ul>/.exec(html)![0];
-    expect(agents).toMatch(/data-card="Breacher"[\s\S]*?data-live[^>]*>on <a[^>]*>SLTY-25<\/a> · war-room/);
+    expect(agents).toMatch(/data-card="Breacher"[\s\S]*?data-live[^>]*>on <a[^>]*>SLTY-25<\/a> · the-war-room/);
     expect(agents).toMatch(/<a href="#stage-merge"[^>]*>2 waiting<\/a>/);
   });
 
@@ -209,7 +209,7 @@ describe("Dashboard: degraded sources", () => {
 
   it("card and PR links stretch over their whole row: a 44px tap target (audit nit 2)", () => {
     expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>\s*<a [^>]*class="[^"]*after:absolute after:inset-0[^"]*"[^>]*>SLTY-25</);
-    expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>(?:(?!<\/li>)[\s\S])*?after:absolute after:inset-0[^"]*"[^>]*>war-room#6</);
+    expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>(?:(?!<\/li>)[\s\S])*?after:absolute after:inset-0[^"]*"[^>]*>the-war-room#6</);
   });
 
   it("Linear down: inline notices and unknown counts", () => {
@@ -252,7 +252,7 @@ describe("Dashboard: SDLC wording", () => {
 
 describe("Dashboard: projects on hold", () => {
   it("a held project moves to Projects on hold and leaves the build loop counts", () => {
-    const h = render({ ...data, held: { status: "ok", data: ["saltylvn/war-room"] } });
+    const h = render({ ...data, held: { status: "ok", data: ["saltylvn/the-war-room"] } });
     expect(h).toMatch(/<details[^>]*data-section="on-hold"[\s\S]*data-held="War Room"/);
     expect(h).not.toMatch(/<section[^>]*data-project="War Room"/);
     const loop = /aria-labelledby="build-loop"[\s\S]*?<\/ol>/.exec(h)![0];

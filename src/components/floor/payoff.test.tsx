@@ -11,7 +11,7 @@ const at = (h: number) => new Date(NOW.getTime() - h * H).toISOString();
 let seq = 0;
 function pr(branch: string, mergedAgoH: number, openH: number, changedLines = 50): MergedPr {
   seq += 1;
-  return { repo: "saltylvn/war-room", number: seq, title: `PR ${seq}`, branch, createdAt: at(mergedAgoH + openH), mergedAt: at(mergedAgoH), changedLines, files: [`f${seq}`] };
+  return { repo: "saltylvn/the-war-room", number: seq, title: `PR ${seq}`, branch, createdAt: at(mergedAgoH + openH), mergedAt: at(mergedAgoH), changedLines, files: [`f${seq}`] };
 }
 const six = (branch: string, openH: number, from: number) => Array.from({ length: 6 }, (_, i) => pr(branch, from + i * 24, openH));
 
