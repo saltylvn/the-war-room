@@ -32,6 +32,8 @@ export interface LoopCard {
   agent: string | null;
   url: string;
   updatedAt: string;
+  /** Why a held (Needs Commander) ticket is held: its reason slug, or `unexplained`. Null when the ticket is not held. */
+  holdReason: string | null;
   /** Review lane only: latest Sentinel round, or null when none is found (view shows "R?"). */
   round?: Round | null;
 }
@@ -82,6 +84,7 @@ const toCard = (m: Mission): LoopCard => ({
   agent: m.agent,
   url: m.url,
   updatedAt: m.updatedAt,
+  holdReason: m.holdReason ?? null,
 });
 
 export function buildLoop(missions: Mission[], activity: ActivityItem[], now: Date): LoopLane[] {

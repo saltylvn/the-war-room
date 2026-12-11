@@ -202,3 +202,46 @@ describe("ProjectRows: projects on hold", () => {
     expect(rowOrder(down)).toContain("scope");
   });
 });
+
+describe("ProjectRows: hold reason chip", () => {
+  const held = [
+    mission("GH-1", NEEDS_COMMANDER, { project: "War Room", holdReason: "failed-verification" }),
+    mission("GH-2", NEEDS_COMMANDER, { project: "War Room", holdReason: "unexplained" }),
+    mission("GH-3", NEEDS_COMMANDER, { project: "War Room", holdReason: '<img src=x onerror=alert(1)> "><a href="https://evil.example">x</a>' }),
+    mission("GH-4", IN_PROGRESS, { project: "War Room" }),
+  ];
+  const h = renderToStaticMarkup(<ProjectRows rows={groupByProject(buildLoop(held, [], NOW))} prs={repoPrs([])} now={NOW} truncated={false} />);
+  /** One card, by its ticket id link. */
+  const card = (id: string) => new RegExp(`<li[^>]*>(?:(?!</li>)[\\s\\S])*>${id}</a>[\\s\\S]*?</li>`).exec(h)?.[0] ?? "";
+
+  it("shows the humanized reason slug on a held ticket's card, next to needs you", () => {
+    const c = card("GH-1");
+    expect(c).toContain("needs you");
+    expect(c).toMatch(/data-hold-chip[^>]*>[\s\S]*failed verification<\/span>/);
+  });
+
+  it("shows `unexplained` as no reason given", () => {
+    expect(card("GH-2")).toMatch(/data-hold-chip[^>]*>[\s\S]*no reason given<\/span>/);
+  });
+
+  it("shows no chip on a ticket that is not held", () => {
+    expect(card("GH-4")).not.toBe("");
+    expect(card("GH-4")).not.toContain("data-hold-chip");
+  });
+
+  it("shows no chip when a held ticket carries no reason (null)", () => {
+    const none = groupByProject(buildLoop([mission("GH-5", NEEDS_COMMANDER, { project: "War Room" })], [], NOW));
+    const out = renderToStaticMarkup(<ProjectRows rows={none} prs={repoPrs([])} now={NOW} truncated={false} />);
+    expect(out).toContain("needs you");
+    expect(out).not.toContain("data-hold-chip");
+  });
+
+  it("keeps an injection-shaped reason inert: escaped text inside the chip, never a tag, link or attribute", () => {
+    const c = card("GH-3");
+    expect(c).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect([...c.matchAll(/<a[\s>]/g)]).toHaveLength(1); // only the card's own id link
+    expect(c).not.toMatch(/<img/i);
+    expect(c).not.toContain("evil.example\"");
+    expect(h).not.toMatch(/<img/i);
+  });
+});

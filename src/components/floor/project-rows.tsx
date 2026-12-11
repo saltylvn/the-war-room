@@ -9,6 +9,7 @@ import { FLOOR_STAGES, splitByHold, type FloorRow, type FloorStage } from "@/src
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
 import type { RepoPrs } from "@/src/domain/pr-health";
+import { HoldReasonChip } from "../mission-control/hold-reason-chip";
 import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, Notice, type Tone } from "../mission-control/ui";
 
 /** Cards shown per cell before "+n more". */
@@ -30,11 +31,12 @@ function Card({ card, stage }: { card: LoopCard; stage: FloorStage }) {
     <li className={`relative rounded-xl bg-surface p-3 ${needsYou ? COMMANDER_OUTLINE : "border border-line-strong"}`}>
       <a href={card.url} className={`font-mono text-xs ${linkClass} after:absolute after:inset-0 after:rounded-[inherit]`}>{card.id}</a>
       <p className="mt-1 break-words text-ink">{card.title}</p>
-      {(card.agent || stage === "review" || needsYou) && (
+      {(card.agent || stage === "review" || needsYou || card.holdReason != null) && (
         <p className="mt-2 flex flex-wrap gap-1.5">
           {card.agent && <AgentChip agent={card.agent} />}
           {stage === "review" && <Badge tone={card.round === 3 ? "sentinel" : "neutral"}>{roundText(card.round)}</Badge>}
           {needsYou && <Badge tone="commander">needs you</Badge>}
+          <HoldReasonChip reason={card.holdReason} />
         </p>
       )}
     </li>
