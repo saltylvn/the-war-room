@@ -11,13 +11,13 @@ export function mission(id: string, state: [name: string, type: string], over: P
     title: `Mission ${id}`,
     state: { name: state[0], type: state[1] },
     project: "War Room",
-    projectUrl: "https://linear.app/saltylvn/project/war-room",
+    projectUrl: "https://github.com/saltylvn/the-war-room",
     labels: [],
     agent: null,
     assignee: null,
     updatedAt: hoursAgo(1),
     startedAt: null,
-    url: `https://linear.app/saltylvn/issue/${id}`,
+    url: `https://github.com/saltylvn/the-factory/issues/${id.replace(/^\D+/, "")}`,
     holdReason: null,
     ...over,
   };
@@ -36,6 +36,15 @@ export const comment = (excerpt: string, createdAt: string, issue: string | null
   author: "Tyler",
   excerpt,
   createdAt,
+});
+
+/** A Sentinel review round as the board adapter gives it: `verified` is true only for the Sentinel App's own account. */
+export const review = (excerpt: string, createdAt: string, issue: string | null = "SLTY-1", verified = true): ActivityItem => ({
+  issue,
+  author: verified ? "Sentinel" : "Sentinel (unverified)",
+  excerpt,
+  createdAt,
+  verified,
 });
 
 export function pr(repo: string, number: number, ci: PullRequestSummary["ci"], bot = false): PullRequestSummary {

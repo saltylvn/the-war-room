@@ -35,7 +35,7 @@ jobs:
         run: npm run build
 
   # Browser smoke test (Playwright, Chromium headless shell) against a production build
-  # served with fixture data: no Linear or GitHub token in CI.
+  # served with fixture data: no GitHub token in CI.
   ui:
     runs-on: ubuntu-latest
     timeout-minutes: 15

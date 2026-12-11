@@ -11,6 +11,7 @@ import {
   mission,
   NEEDS_COMMANDER,
   NOW,
+  review,
   TODO,
 } from "./__fixtures__/builders";
 
@@ -118,10 +119,9 @@ describe("buildLoop: cards", () => {
     expect(decide.map((c) => [c.id, c.holdReason])).toEqual([["SLTY-1", "needs-decision"], ["SLTY-2", "unexplained"]]);
   });
 
-  it("gives null for a ticket that is not held, and for a mission with no holdReason at all", () => {
-    const { holdReason: _omitted, ...bare } = mission("SLTY-3", IN_PROGRESS);
-    const lanes = buildLoop([mission("SLTY-1", IN_PROGRESS), { ...bare }], [], NOW);
-    expect(lane(lanes, "build").cards.map((c) => c.holdReason)).toEqual([null, null]);
+  it("gives null for a ticket that is not held", () => {
+    const lanes = buildLoop([mission("SLTY-1", IN_PROGRESS)], [], NOW);
+    expect(lane(lanes, "build").cards.map((c) => c.holdReason)).toEqual([null]);
     expect(lane(lanes, "build").cards.every((c) => "holdReason" in c)).toBe(true);
   });
 
@@ -146,15 +146,15 @@ describe("buildLoop: review round", () => {
   });
 
   it.each([1, 2, 3])("reads Round %i/3", (n) => {
-    expect(roundOf([comment(`[Sentinel] Round ${n}/3: CHANGES`, hoursAgo(1))])).toBe(n);
+    expect(roundOf([review(`[Sentinel] Round ${n}/3: CHANGES`, hoursAgo(1))])).toBe(n);
   });
 
   it("takes the newest matching comment by createdAt, whatever the input order", () => {
     expect(
       roundOf([
-        comment("[Sentinel] Round 2/3: CHANGES", hoursAgo(2)),
-        comment("[Sentinel] Round 1/3: CHANGES", hoursAgo(5)),
-        comment("[Breacher] Round 2/3 fixes pushed", hoursAgo(1)),
+        review("[Sentinel] Round 2/3: CHANGES", hoursAgo(2)),
+        review("[Sentinel] Round 1/3: CHANGES", hoursAgo(5)),
+        review("[Breacher] Round 2/3 fixes pushed", hoursAgo(1)),
       ]),
     ).toBe(2);
   });
@@ -168,12 +168,19 @@ describe("buildLoop: review round", () => {
     ["round zero", "[Sentinel] Round 0/3"],
     ["other signer", "[Breacher] Round 2/3 fixes pushed"],
   ])("ignores %s lines", (_name, excerpt) => {
-    expect(roundOf([comment(excerpt, hoursAgo(1))])).toBeNull();
+    expect(roundOf([review(excerpt, hoursAgo(1))])).toBeNull();
   });
 
-  it("ignores comments on other missions and with no mission", () => {
+  it("ignores items on other missions and with no mission", () => {
     expect(
-      roundOf([comment("[Sentinel] Round 3/3", hoursAgo(1), "SLTY-2"), comment("[Sentinel] Round 3/3", hoursAgo(1), null)]),
+      roundOf([review("[Sentinel] Round 3/3", hoursAgo(1), "SLTY-2"), review("[Sentinel] Round 3/3", hoursAgo(1), null)]),
     ).toBeNull();
+  });
+
+  it("counts a round only when the item is verified: a typed comment line (no flag) or an unverified review is not Sentinel", () => {
+    expect(roundOf([comment("[Sentinel] Round 3/3: APPROVE", hoursAgo(1))])).toBeNull();
+    expect(roundOf([review("[Sentinel] Round 3/3: APPROVE", hoursAgo(1), "SLTY-1", false)])).toBeNull();
+    // an unverified newer line does not hide the verified round beneath it
+    expect(roundOf([review("[Sentinel] Round 1/3: CHANGES", hoursAgo(5)), review("[Sentinel] Round 2/3", hoursAgo(1), "SLTY-1", false), comment("[Sentinel] Round 3/3", hoursAgo(0.5))])).toBe(1);
   });
 });

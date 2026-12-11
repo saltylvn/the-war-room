@@ -4,6 +4,7 @@
 // Desktop (lg): a six-column grid under one set of column headers. Mobile: each project stacks
 // its stages in order and hides the empty ones. Colour names agents only: the failing badge is
 // Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
+import { QUEUE_ISSUES_URL } from "@/src/config/github";
 import type { CiState, PullRequestSummary } from "@/src/domain/model";
 import { FLOOR_STAGES, splitByHold, type FloorRow, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
@@ -14,8 +15,7 @@ import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, Notice, type Tone } fro
 
 /** Cards shown per cell before "+n more". */
 export const CELL_CAP = 5;
-/** Where "+n more" goes when a row has no Linear project page (Unassigned). */
-const LINEAR_TEAM_URL = "https://linear.app/saltylvn/team/OPS/all";
+/** Where "+n more" goes when a row has no repo page (Unassigned): the queue's issue list. */
 const GRID = "lg:grid lg:grid-cols-6 lg:gap-2";
 /** CI fail is Sentinel red; pass, pending and none are neutral (the label says which). */
 const CI_TONE: Record<CiState, Tone> = { FAIL: "sentinel", pending: "neutral", none: "neutral", pass: "neutral" };
@@ -61,7 +61,7 @@ function Cell({ row, stage, anchor }: { row: FloorRow; stage: FloorStage; anchor
         <ol className="space-y-2">{cards.slice(0, CELL_CAP).map((c) => <Card key={c.id} card={c} stage={stage} />)}</ol>
       )}
       {more > 0 && (
-        <a href={row.url ?? LINEAR_TEAM_URL} className={`mt-2 inline-block px-1 font-mono text-xs ${linkClass}`}>+{more} more</a>
+        <a href={row.url ?? QUEUE_ISSUES_URL} className={`mt-2 inline-block px-1 font-mono text-xs ${linkClass}`}>+{more} more</a>
       )}
     </div>
   );
@@ -134,10 +134,13 @@ interface Props {
   /** PRs by repo, or why GitHub couldn't be read. */
   prs: Map<string, RepoPrs> | { unavailable: string };
   now: Date;
+  /** The board read only part of the queue (more tickets than one read returns). */
   truncated: boolean;
+  /** Open tickets left off because they break the queue rules (the Factory skips them too). */
+  skipped?: number;
 }
 
-export function ProjectRows({ rows, prs, now, truncated }: Props) {
+export function ProjectRows({ rows, prs, now, truncated, skipped = 0 }: Props) {
   const byRepo = prs instanceof Map ? prs : null;
   const prsOf = (r: FloorRow) => (r.repo && byRepo ? byRepo.get(r.repo) : undefined);
   const { active, held, holdUnknown } = splitByHold(rows);
@@ -166,7 +169,12 @@ export function ProjectRows({ rows, prs, now, truncated }: Props) {
           </ul>
         </details>
       )}
-      {truncated && <p className="mt-2 text-xs text-ink-3">Showing the 250 most recently updated tickets.</p>}
+      {skipped > 0 && (
+        <p className="mt-2 text-xs text-ink-3">
+          {plural(skipped, "open ticket")} not shown: {skipped === 1 ? "it breaks" : "they break"} the queue rules (one state label, one project label, at most one valid priority label).
+        </p>
+      )}
+      {truncated && <p className="mt-2 text-xs text-ink-3">Some tickets are not shown: the queue has more than one read returns.</p>}
     </>
   );
 }

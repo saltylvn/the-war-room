@@ -7,6 +7,3 @@ export const fixtureFlags = (): Record<string, string | undefined> => ({
   WAR_ROOM_FIXTURES: process.env.WAR_ROOM_FIXTURES,
   VERCEL: process.env.VERCEL,
 });
-
-/** The Setup panel's write passphrase (Vercel Sensitive); empty means the panel is read-only. Never log it. */
-export const setupPassphrase = (): string => process.env.SETUP_PASSPHRASE ?? "";

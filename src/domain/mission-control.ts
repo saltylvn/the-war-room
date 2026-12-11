@@ -12,7 +12,7 @@ export interface HeaderCounts {
   attention: boolean;
 }
 
-/** Header counts from the roster (Linear) and PR health (GitHub); either may be unavailable (null). */
+/** Header counts from the roster (tickets) and PR health (pull requests); either may be unavailable (null). */
 export function headerCounts(roster: Roster | null, prs: PrHealth | null): HeaderCounts {
   const activeAgents = roster ? roster.agents.filter((a) => a.activity.kind === "on_mission" || a.activity.kind === "reviewing").length : null;
   const needsCommander = roster ? roster.commanderQueue.length : null;

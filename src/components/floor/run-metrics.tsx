@@ -70,7 +70,7 @@ function Body({ log, now }: { log: DispatchLog; now: Date }) {
 export function RunMetricsPanel({ runs, now }: { runs: Source<DispatchLog>; now: Date }) {
   return (
     <Region id="run-metrics" title="Run metrics">
-      {runs.status === "ok" ? <Body log={runs.data} now={now} /> : <Notice source="Linear" reason={runs.reason} announce={false} />}
+      {runs.status === "ok" ? <Body log={runs.data} now={now} /> : <Notice source="Dispatch log" reason={runs.reason} announce={false} />}
     </Region>
   );
 }

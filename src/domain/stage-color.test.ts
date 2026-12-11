@@ -24,7 +24,7 @@ describe("agentColor", () => {
     expect(new Set(colors).size).toBe(colors.length);
   });
 
-  it("is neutral for a name it doesn't know (agent names come from Linear text)", () => {
+  it("is neutral for a name it doesn't know (agent names come from ticket text)", () => {
     expect(agentColor("Someone")).toBe("neutral");
     expect(agentColor("__proto__")).toBe("neutral");
   });

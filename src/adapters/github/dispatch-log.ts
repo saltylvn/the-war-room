@@ -1,7 +1,8 @@
 // Dispatch log line parser: the "[Overwatch] Dispatch run <line>" comments on the dispatch log issue.
-// Moved from the Linear adapter (src/adapters/linear/dispatch-log.ts) with the same line rules, which
-// match the Factory's skills/dispatch/scripts/item-rule.sh and budget.sh exactly. A line that breaks
-// them is "unreadable", never guessed. Pure: the HTTP read is in factory-log.ts.
+// Ported (a copy, not a move) from the previous tracker's adapter, whose last version is kept in git
+// history at the tag named in README.md. The line rules are the same and match the Factory's
+// skills/dispatch/scripts/item-rule.sh and budget.sh exactly. A line that breaks them is "unreadable",
+// never guessed. Pure: the HTTP read is in factory-log.ts.
 import "server-only";
 import { z } from "zod";
 import { canonicalAction, type DispatchRun, type RunItem } from "@/src/domain/run-metrics";
@@ -52,8 +53,8 @@ const KEY_LINE = /<!-- factory-key: [A-Za-z0-9._:-]{1,80} -->\s*$/;
 
 /**
  * The comment text without the writer's trailing key line. Only a marker at the very end, on its own
- * line, is dropped; one anywhere else stays part of the text. Linear time: a body is untrusted, and a
- * quantified newline pattern here would be quadratic on a long run of newlines.
+ * line, is dropped; one anywhere else stays part of the text. Runs in time proportional to the body: it
+ * is untrusted, and a quantified newline pattern here would be quadratic on a long run of newlines.
  */
 export function stripFactoryKey(body: string): string {
   const key = KEY_LINE.exec(body);

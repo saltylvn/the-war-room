@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reduceComment } from "@/src/adapters/linear/ticket-activity";
+import { reduceComment } from "@/src/adapters/github/comments";
 import { commit, mergedPr, move, NOW, signed, t, ticket, ticketUrl, unsigned } from "./__fixtures__/interventions";
 import { type Intervention, interventions, INTERVENTION_REASONS } from "./interventions";
 
@@ -255,11 +255,13 @@ describe("interventions: anchoring and spoofing", () => {
   });
 
   it("a body starting with a zero-width character then [Commander] stays unsigned end to end", () => {
-    const body = "​[Commander] Reason: missing-context";
-    const reduced = reduceComment({ createdAt: t(5), url: "https://linear.app/x#zw", body });
+    const body = "\u200b[Commander] Reason: missing-context";
+    // The adapter reduces it to unsigned (only when, never what); the ticket then carries it as unsigned.
+    const reduced = reduceComment({ createdAt: t(5), body });
     expect(reduced.signed).toBe(false);
+    const comment = unsigned(reduced.at, "https://github.com/saltylvn/the-factory/issues/42#zw");
     // Unsigned and outside Needs Commander: its own event, and it cannot explain the earlier one.
-    const tk = ticket("OPS-42", [move("OPS-42", t(0), "Done", "Todo")], [reduced]);
+    const tk = ticket("OPS-42", [move("OPS-42", t(0), "Done", "Todo")], [comment]);
     expect(interventions({ activity: [tk], merged: [], now: NOW }).items.map((i) => [i.trigger, i.reasonFrom])).toEqual([
       ["reopened", "none"],
       ["unsigned-comment", "none"],
@@ -322,7 +324,7 @@ describe("interventions: incomplete input (Sentinel round 1)", () => {
   });
 
   it("same-time events come out in a fixed order whatever the input order", () => {
-    const a = ticket("OPS-69", [move("OPS-69", t(0), "Done", "Todo")], [unsigned(t(0), "https://linear.app/x#b")]);
+    const a = ticket("OPS-69", [move("OPS-69", t(0), "Done", "Todo")], [unsigned(t(0), "https://github.com/saltylvn/the-factory/issues/69#b")]);
     const b = ticket("OPS-68", [move("OPS-68", t(0), "Backlog", "Todo")]);
     const order = (activity: ReturnType<typeof ticket>[]) =>
       interventions({ activity, merged: [], now: NOW }).items.map((i) => `${i.ticket}:${i.trigger}`);

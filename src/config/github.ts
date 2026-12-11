@@ -27,6 +27,21 @@ export const SENTINEL_LOGIN = "factory-sentinel-agent[bot]";
 /** The Factory settings doc, relative to the queue repo's root. */
 export const SETTINGS_PATH = "ops/factory-settings.md";
 
+/** The queue's issue list on GitHub. */
+export const QUEUE_ISSUES_URL = `https://github.com/${QUEUE_REPO.full}/issues`;
+
+/** Where the settings file is changed (through a pull request): its page on the queue repo's main branch. */
+export const SETTINGS_URL = `https://github.com/${QUEUE_REPO.full}/blob/main/${SETTINGS_PATH}`;
+
+/**
+ * A ticket's GitHub page from its `GH-<n>` id, or null when the id is not exactly that. Built from the
+ * number alone (never from comment or ticket text), so it can only ever point at the queue repo's issues.
+ */
+export function ticketUrl(id: string): string | null {
+  const m = /^GH-([1-9][0-9]{0,8})$/.exec(id);
+  return m ? `${QUEUE_ISSUES_URL}/${m[1]}` : null;
+}
+
 /** A link is only ever built from GitHub API url fields that start with this. */
 export const ALLOWED_LINK_PREFIX = "https://github.com/saltylvn/";
 

@@ -2,27 +2,33 @@ import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DashboardData } from "@/src/data/load-dashboard";
+import { KILL_SWITCH_UNKNOWN } from "@/src/domain/model";
 import { DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr, TODO } from "@/src/domain/__fixtures__/builders";
 import { logoSvg } from "@/lib/logo";
 import { Dashboard } from "./dashboard";
 
+const settings = { version: 1 as const, mode: "guarded" as const, repos: { "saltylvn/the-war-room": "express" as const, "saltylvn/benchmark": "off" as const }, updatedAt: "2026-12-10T00:00:00Z" };
 const data: DashboardData = {
   fetchedAt: NOW.toISOString(),
-  linear: {
+  killSwitch: { on: false, reason: null, since: "2026-12-10T08:00:00Z", reportedAt: "2026-12-10T08:00:05Z" },
+  settings: { status: "ok", data: settings },
+  buildsToday: 3,
+  tickets: {
     status: "ok",
     data: {
+      skipped: 0,
       truncated: false,
       missions: [
-        mission("SLTY-25", IN_PROGRESS, { agent: "Breacher", title: "War Room page" }),
-        mission("SLTY-40", IN_REVIEW, { agent: "Sentinel" }),
-        mission("SLTY-41", IN_REVIEW, { agent: "Breacher" }),
-        mission("SLTY-18", TODO, { labels: ["human"], title: "Create tokens", updatedAt: hoursAgo(1) }),
-        mission("SLTY-19", NEEDS_COMMANDER, { title: "Pick a palette", updatedAt: hoursAgo(30) }),
-        mission("SLTY-10", DONE, { title: "Shipped thing", updatedAt: hoursAgo(2) }),
+        mission("GH-25", IN_PROGRESS, { agent: "Breacher", title: "War Room page" }),
+        mission("GH-40", IN_REVIEW, { agent: "Sentinel" }),
+        mission("GH-41", IN_REVIEW, { agent: "Breacher" }),
+        mission("GH-18", TODO, { labels: ["human"], title: "Create tokens", updatedAt: hoursAgo(1) }),
+        mission("GH-19", NEEDS_COMMANDER, { title: "Pick a palette", updatedAt: hoursAgo(30) }),
+        mission("GH-10", DONE, { title: "Shipped thing", updatedAt: hoursAgo(2) }),
       ],
       activity: [
-        { issue: "SLTY-25", author: "Tyler", excerpt: "[Breacher] On mission. <script>alert(1)</script>", createdAt: hoursAgo(1) },
-        { issue: "SLTY-40", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(2) },
+        { issue: "GH-25", author: "Tyler", excerpt: "[Breacher] On mission. <script>alert(1)</script>", createdAt: hoursAgo(1) },
+        { issue: "GH-40", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(2) },
       ],
     },
   },
@@ -46,6 +52,13 @@ const region = (h: string, id: string) => {
   const m = new RegExp(`<section[^>]*aria-labelledby="${id}"[^>]*>([\\s\\S]*?)</section>`).exec(h);
   if (!m) throw new Error(`no region ${id}`);
   return m[1]!;
+};
+/** Everything from one region's opening to the next one's (a region may hold nested sections). */
+const between = (h: string, from: string, to: string) => {
+  const a = h.indexOf(`aria-labelledby="${from}"`);
+  const b = h.indexOf(`aria-labelledby="${to}"`, a);
+  if (a < 0 || b < 0) throw new Error(`no region ${from} .. ${to}`);
+  return h.slice(a, b);
 };
 /** A landmark's opening tag, by element name and a distinguishing attribute. */
 const openTag = (h: string, tag: string, attr: string) => {
@@ -92,7 +105,7 @@ describe("Dashboard: header", () => {
   it("header state: Needs attention has the Commander-green dot; All clear a neutral one; no red", () => {
     const dot = (h: string) => /<span aria-hidden="true" data-state-dot="([^"]+)"/.exec(header(h))?.[1];
     expect(dot(html)).toBe("commander");
-    const calm = render({ ...data, linear: { status: "ok", data: { missions: [], activity: [], truncated: false } }, github: { status: "ok", data: [] } });
+    const calm = render({ ...data, tickets: { status: "ok", data: { missions: [], activity: [], truncated: false, skipped: 0 } }, github: { status: "ok", data: [] } });
     expect(dot(calm)).toBe("neutral");
     expect(header(html)).not.toMatch(/bg-red|text-red-ink[^"]*">Needs attention/);
   });
@@ -111,7 +124,7 @@ describe("Dashboard: header", () => {
   });
 
   it("all clear when nothing waits", () => {
-    const quiet: DashboardData = { ...data, linear: { status: "ok", data: { missions: [], activity: [], truncated: false } }, github: { status: "ok", data: [] } };
+    const quiet: DashboardData = { ...data, tickets: { status: "ok", data: { missions: [], activity: [], truncated: false, skipped: 0 } }, github: { status: "ok", data: [] } };
     const h = render(quiet);
     expect(h).toContain("All clear");
     expect(count(h, "Needs Commander")).toBe("0");
@@ -155,8 +168,8 @@ describe("Dashboard: layout and semantics", () => {
 describe("Dashboard: project rows", () => {
   it("every ticket sits in its project's row, under its stage", () => {
     const wr = projectRow(html, "War Room");
-    expect(wr).toMatch(/data-stage="build"[\s\S]*?SLTY-25/);
-    expect(wr).toMatch(/data-stage="review"[\s\S]*?SLTY-40[\s\S]*?SLTY-41/);
+    expect(wr).toMatch(/data-stage="build"[\s\S]*?GH-25/);
+    expect(wr).toMatch(/data-stage="review"[\s\S]*?GH-40[\s\S]*?GH-41/);
     expect(wr).toMatch(/data-stage="decide"[\s\S]*?Pick a palette/);
   });
 
@@ -179,7 +192,7 @@ describe("Dashboard: project rows", () => {
 
   it("agent cards sit below the projects, live from the tickets", () => {
     const agents = /aria-labelledby="agents"[\s\S]*?<\/ul>/.exec(html)![0];
-    expect(agents).toMatch(/data-card="Breacher"[\s\S]*?data-live[^>]*>on <a[^>]*>SLTY-25<\/a> · the-war-room/);
+    expect(agents).toMatch(/data-card="Breacher"[\s\S]*?data-live[^>]*>on <a[^>]*>GH-25<\/a> · the-war-room/);
     expect(agents).toMatch(/<a href="#stage-merge"[^>]*>2 waiting<\/a>/);
   });
 
@@ -202,19 +215,19 @@ describe("Dashboard: project rows", () => {
 });
 
 describe("Dashboard: degraded sources", () => {
-  it("Linear down: the outage is announced once, not once per region (audit nit 3)", () => {
-    const h = render({ ...data, linear: { status: "unavailable", reason: "token missing or rejected" } });
-    expect(h.match(/role="status"[^>]*>(?:(?!<\/p>)[\s\S])*Linear unavailable/g)).toHaveLength(1);
+  it("tickets down: the outage is announced once, not once per region (audit nit 3)", () => {
+    const h = render({ ...data, tickets: { status: "unavailable", reason: "token missing or rejected" } });
+    expect(h.match(/role="status"[^>]*>(?:(?!<\/p>)[\s\S])*Tickets unavailable/g)).toHaveLength(1);
   });
 
   it("card and PR links stretch over their whole row: a 44px tap target (audit nit 2)", () => {
-    expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>\s*<a [^>]*class="[^"]*after:absolute after:inset-0[^"]*"[^>]*>SLTY-25</);
+    expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>\s*<a [^>]*class="[^"]*after:absolute after:inset-0[^"]*"[^>]*>GH-25</);
     expect(html).toMatch(/<li class="[^"]*relative[^"]*"[^>]*>(?:(?!<\/li>)[\s\S])*?after:absolute after:inset-0[^"]*"[^>]*>the-war-room#6</);
   });
 
-  it("Linear down: inline notices and unknown counts", () => {
-    const h = render({ ...data, linear: { status: "unavailable", reason: "token missing or rejected" } });
-    for (const id of ["build-loop", "projects", "activity"]) expect(h).toMatch(new RegExp(`aria-labelledby="${id}"[\\s\\S]*?Linear unavailable: token missing or rejected`));
+  it("tickets down: inline notices and unknown counts", () => {
+    const h = render({ ...data, tickets: { status: "unavailable", reason: "token missing or rejected" } });
+    for (const id of ["build-loop", "projects", "activity"]) expect(h).toMatch(new RegExp(`aria-labelledby="${id}"[\\s\\S]*?Tickets unavailable: token missing or rejected`));
     expect(count(h, "Active agents")).toContain("unknown");
     expect(count(h, "Needs Commander")).toContain("unknown");
     expect(count(h, "Open PRs")).toBe("2");
@@ -226,7 +239,7 @@ describe("Dashboard: degraded sources", () => {
     expect(h).toMatch(/aria-labelledby="projects"[\s\S]*?GitHub unavailable: rate limited/);
     expect(count(h, "Open PRs")).toContain("unknown");
     expect(count(h, "Red CI")).toContain("unknown");
-    expect(projectRow(h, "War Room")).toContain("SLTY-25");
+    expect(projectRow(h, "War Room")).toContain("GH-25");
   });
 });
 
@@ -234,19 +247,58 @@ describe("Dashboard: SDLC wording", () => {
   it("renders none of the old Factory terms (agent names and Needs Commander stay)", () => {
     const clean: DashboardData = {
       ...data,
-      linear: {
+      tickets: {
         status: "ok",
         data: {
+          skipped: 2,
           truncated: true,
-          // Default fixture titles say "Mission …" (Linear data, not UI text): retitle them.
-          missions: (data.linear.status === "ok" ? data.linear.data.missions : []).map((m) => ({ ...m, title: `Ticket ${m.id}` })),
-          activity: [{ issue: "SLTY-40", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(2) }],
+          // Default fixture titles say "Mission …" (ticket data, not UI text): retitle them.
+          missions: (data.tickets.status === "ok" ? data.tickets.data.missions : []).map((m) => ({ ...m, title: `Ticket ${m.id}` })),
+          activity: [{ issue: "GH-40", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(2) }],
         },
       },
     };
     const visible = render(clean).replace(/<[^>]*>/g, " ");
     expect(visible).not.toMatch(/\b(green[ -]?light(s|ing)?|missions?|sitrep|intel|opord|ops board|stand[ -]down)\b/i);
     expect(visible).toContain("Needs Commander");
+  });
+});
+
+describe("Dashboard: kill switch, stale data and settings", () => {
+  it("the header shows the kill switch from the data: off, on with its reason, or unknown", () => {
+    expect(html).toMatch(/data-kill-switch="off"/);
+    const on = render({ ...data, killSwitch: { on: true, reason: "runaway builds", since: "2026-12-11T01:00:00Z", reportedAt: "2026-12-11T01:00:05Z" } });
+    expect(on).toMatch(/data-kill-switch="on"[^>]*>[\s\S]*?Kill switch ON[\s\S]*?runaway builds/);
+    expect(render({ ...data, killSwitch: KILL_SWITCH_UNKNOWN })).toMatch(/data-kill-switch="unknown"/);
+  });
+
+  it("the stale banner shows only when the data says the board is the last good one", () => {
+    expect(html).not.toContain("data-stale");
+    const stale = render({ ...data, staleSince: "2026-12-11T11:00:00.000Z" });
+    expect(stale).toMatch(/data-stale[^>]*>Stale: GitHub unreachable since/);
+    expect(stale).toContain("2026-12-11");
+  });
+
+  it("the Settings panel is a read-only region after the agents, with the mode and the on-hold repos", () => {
+    const s = between(html, "settings", "run-metrics");
+    expect(html.indexOf('aria-labelledby="settings"')).toBeGreaterThan(html.indexOf('aria-labelledby="agents"'));
+    expect(s).toContain("Guarded");
+    expect(s).toContain("3 / 6</span> mode cap");
+    expect(s).toContain("On hold (1)");
+    expect(s).toContain("ops/factory-settings.md");
+    for (const tag of ["<form", "<input", "<button", "<select"]) expect(s).not.toContain(tag);
+  });
+
+  it("settings unreadable: a notice inside the region, the rest of the page unaffected", () => {
+    const h = render({ ...data, settings: { status: "unavailable", reason: "rate limited" } });
+    expect(between(h, "settings", "run-metrics")).toContain("Factory settings unavailable: rate limited");
+    expect(projectRow(h, "War Room")).toContain("GH-25");
+  });
+
+  it("open tickets the queue rules left off are noted in Projects", () => {
+    const withSkipped = render({ ...data, tickets: { status: "ok", data: { ...(data.tickets.status === "ok" ? data.tickets.data : { missions: [], activity: [], truncated: false }), skipped: 2 } } });
+    expect(between(withSkipped, "projects", "agents")).toContain("2 open tickets not shown");
+    expect(between(html, "projects", "agents")).not.toContain("not shown");
   });
 });
 
@@ -270,8 +322,8 @@ describe("Dashboard: projects on hold", () => {
 describe("Dashboard: run metrics source", () => {
   it("a failing dispatch log shows the inline notice in its own panel; other panels render as usual", () => {
     const h = render({ ...data, runs: { status: "unavailable", reason: "rate limited" } });
-    expect(region(h, "run-metrics")).toContain("Linear unavailable: rate limited");
-    expect(projectRow(h, "War Room")).toContain("SLTY-25");
+    expect(region(h, "run-metrics")).toContain("Dispatch log unavailable: rate limited");
+    expect(projectRow(h, "War Room")).toContain("GH-25");
   });
 
   it("an empty but loaded log says so, never a silently empty panel", () => {

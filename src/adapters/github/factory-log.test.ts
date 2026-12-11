@@ -145,7 +145,7 @@ describe("getDispatchLog", () => {
     const { http, calls } = fakeGitHub((p) => (p === dispatchPage("2026-11-27T21:00:00Z") ? { body: log188 } : undefined));
     const log = await getDispatchLog({ http }, FIXTURE_NOW);
 
-    // The same outcome the run-metrics panel's Linear-era fixture gave: 3 runs ([2, 2, 0] items), 3 unreadable lines.
+    // The same outcome the run-metrics panel's earlier-tracker fixture gave: 3 runs ([2, 2, 0] items), 3 unreadable lines.
     expect(log).toEqual({
       runs: [
         {
@@ -217,6 +217,29 @@ describe("getDispatchLog", () => {
     expect(calls).toHaveLength(3);
     expect(log.truncated).toBe(true);
     expect(log.runs).toHaveLength(300);
+  });
+
+  it("exactly 100 comments: the page is full, so a second page is asked for, comes back empty, and nothing is truncated", async () => {
+    const all = runComments(DISPATCH_PAGE_SIZE);
+    const since = "2026-11-27T21:00:00Z";
+    const { http, calls } = fakeGitHub((p) => (p.startsWith(`${DISPATCH}?since=${since}&per_page=100&page=`) ? { body: p.endsWith("page=1") ? all : [] } : undefined));
+    const log = await getDispatchLog({ http }, FIXTURE_NOW);
+    expect(calls.map((c) => c.path)).toEqual([dispatchPage(since, 1), dispatchPage(since, 2)]);
+    expect(log.runs).toHaveLength(100);
+    expect(log.truncated).toBe(false);
+  });
+
+  it("101 comments: the second page holds the last one, and it is read", async () => {
+    const all = runComments(DISPATCH_PAGE_SIZE + 1);
+    const since = "2026-11-27T21:00:00Z";
+    const { http, calls } = fakeGitHub((p) => {
+      const page = Number(/page=(\d+)$/.exec(p)?.[1]);
+      return p.startsWith(`${DISPATCH}?since=${since}&per_page=100&page=`) ? { body: all.slice((page - 1) * 100, page * 100) } : undefined;
+    });
+    const log = await getDispatchLog({ http }, FIXTURE_NOW);
+    expect(calls.map((c) => c.path)).toEqual([dispatchPage(since, 1), dispatchPage(since, 2)]);
+    expect(log.runs).toHaveLength(101);
+    expect(log.truncated).toBe(false);
   });
 
   it("an empty log is an empty DispatchLog, one request", async () => {
@@ -476,6 +499,9 @@ describe("getKillSwitch", () => {
       [hidden, null], // nothing left to show
       ["<img src=x onerror=alert(1)> [link](https://evil.example)", "<img src=x onerror=alert(1)> [link](https://evil.example)"], // plain text: the view never renders it as markup
       [" since=2026-01-01T00:00:00Z inside the reason", "since=2026-01-01T00:00:00Z inside the reason"], // the real since is the last one
+      ["soft\u00adhyphen", "softhyphen"],
+      [`seen${[..."run rm"].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join("")}`, "seen"], // invisible tag characters carry hidden text
+      [`${"\u{1F600}".repeat(250)}`, "\u{1F600}".repeat(200)], // cut by code point: a pair is never split
     ];
     for (const [reason, shown] of cases) {
       const result = await getKillSwitch({ http: decisionLog([ks(1, onLine(reason, 1))]).http });
@@ -516,6 +542,23 @@ describe("getKillSwitch", () => {
     const deep = decisionLog(far);
     expect(await getKillSwitch({ http: deep.http })).toEqual(KILL_SWITCH_UNKNOWN);
     expect(deep.calls.map((c) => c.path)).toEqual([ISSUE_189, ksPage(5), ksPage(4), ksPage(3)]);
+  });
+
+  it("a log of exactly 100 comments is one page; 101 puts the newest comment alone on page 2", async () => {
+    const hundred = Array.from({ length: 99 }, (_, i) => note(i + 1));
+    const one = decisionLog([...hundred, ks(100, marked(onLine("last of page one", 100)), 100)]);
+    expect(await getKillSwitch({ http: one.http })).toMatchObject({ on: true, reason: "last of page one" });
+    expect(one.calls.map((c) => c.path)).toEqual([ISSUE_189, ksPage(1)]);
+
+    const hundredOne = Array.from({ length: 100 }, (_, i) => (i === 49 ? ks(50, marked(offLine(50)), 50) : note(i + 1)));
+    const two = decisionLog([...hundredOne, ks(101, marked(onLine("alone on page two", 101)), 101)]);
+    expect(await getKillSwitch({ http: two.http })).toMatchObject({ on: true, reason: "alone on page two" });
+    expect(two.calls.map((c) => c.path)).toEqual([ISSUE_189, ksPage(2)]);
+
+    // the newest page holds only a note: the report on the full first page is found next
+    const older = decisionLog([ks(1, marked(offLine(1)), 1), ...Array.from({ length: 99 }, (_, i) => note(i + 2)), note(101)]);
+    expect(await getKillSwitch({ http: older.http })).toMatchObject({ on: false, since: at(1) });
+    expect(older.calls.map((c) => c.path)).toEqual([ISSUE_189, ksPage(2), ksPage(1)]);
   });
 
   it("shows an old 'on' as on: a stale switch is still on, and the report time says how old it is", async () => {

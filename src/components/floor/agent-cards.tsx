@@ -1,10 +1,9 @@
 // Agent grid (factory.png), live: who each agent is, what it is doing now, and what it never does.
 // Copy comes from AGENT_CARDS (src/domain/agents.ts); live lines from agentStatus. Pure: props in, markup out.
+import { ticketUrl } from "@/src/config/github";
 import { AGENT_CARDS, liveStatus, TEAMS, type AgentCard, type Roster } from "@/src/domain/agents";
 import { agentColor } from "@/src/domain/stage-color";
 import { linkClass, SWATCH } from "../mission-control/ui";
-
-const ISSUE_URL = "https://linear.app/saltylvn/issue/";
 
 function Dot({ agent }: { agent: string }) {
   const dot = "h-3 w-3 shrink-0 rounded-full border border-line-strong";
@@ -29,9 +28,11 @@ function Live({ card, roster, repoOfTicket }: { card: AgentCard; roster: Roster 
   const status = roster.agents.find((a) => a.callSign === card.live);
   const l = status ? liveStatus(status.activity, repoOfTicket) : ({ kind: "idle" } as const);
   if (l.kind === "idle") return <>idle</>;
+  // The link is built from the GH-<n> id alone; an id of any other shape shows as plain text.
+  const href = ticketUrl(l.ticket);
   return (
     <>
-      {l.kind} <a href={`${ISSUE_URL}${l.ticket}`} className={linkClass}>{l.ticket}</a>
+      {l.kind} {href ? <a href={href} className={linkClass}>{l.ticket}</a> : l.ticket}
       {l.repo && ` · ${l.repo}`}
       {l.more > 0 && ` +${l.more}`}
     </>
@@ -39,7 +40,7 @@ function Live({ card, roster, repoOfTicket }: { card: AgentCard; roster: Roster 
 }
 
 interface Props {
-  /** Live status from Linear; null when Linear is down (live lines read "unknown"). */
+  /** Live status from the tickets; null when they are unavailable (live lines read "unknown"). */
   roster: Roster | null;
   /** Ticket id → repo short name, for the live line. */
   repoOfTicket: (id: string) => string | null;

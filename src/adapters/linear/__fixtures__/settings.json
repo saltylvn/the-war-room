@@ -1,8 +1,0 @@
-{
-  "data": {
-    "document": {
-      "id": "43253051-477c-48f5-a9be-48c6067c2ba0",
-      "content": "The Factory's mode settings (format: `playbook/patterns/modes.md`).\n\n```json\n{\n  \"version\": 1,\n  \"mode\": \"guarded\",\n  \"repos\": {\n    \"saltylvn/the-factory\": \"guarded\",\n    \"saltylvn/the-war-room\": \"guarded\",\n    \"saltylvn/benchmark\": \"off\"\n  },\n  \"updatedAt\": \"2026-12-08T18:22:00Z\"\n}\n```\n\nChanging a value is a Commander decision."
-    }
-  }
-}
