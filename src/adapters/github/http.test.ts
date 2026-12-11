@@ -109,7 +109,7 @@ describe("GitHubHttp requests", () => {
 
   it("refuses anything but a path on api.github.com, so the token can never be sent elsewhere", async () => {
     const { http, fetchFn } = client([{}]);
-    for (const bad of ["https://evil.example/x", "//evil.example/x", "repos/x", "/a b", "/a\\b", "/a\nb", "", "@evil.example/x"]) {
+    for (const bad of ["https://evil.example/x", "//evil.example/x", "repos/x", "/a b", "/a\\b", "/a\nb", "", "@evil.example/x", "/repos/../user", "/repos/%2e%2e/user", "/repos/%2E%2E/user", "/a%2fb", "/a%5Cb", "/a/./b", "/.."]) {
       await expect(http.getJson(bad), bad).rejects.toBeInstanceOf(TypeError);
       await expect(http.getText(bad), bad).rejects.toBeInstanceOf(TypeError);
     }
@@ -415,7 +415,11 @@ describe("GitHubHttp graphql", () => {
     }
     expect(fetchFn).toHaveBeenCalledTimes(4);
     fetchFn.mockClear();
-    for (const bad of ["mutation M { addStar(input: {starrableId: \"x\"}) { clientMutationId } }", "# query\nmutation M { x }", "subscription S { x }", "fragment F on User { login } query Q { viewer { ...F } }", "", "   "]) {
+    for (const bad of ["mutation M { addStar(input: {starrableId: \"x\"}) { clientMutationId } }", "# query\nmutation M { x }", "subscription S { x }", "fragment F on User { login } query Q { viewer { ...F } }", "", "   ",
+      // Sentinel round 1 on #46: GraphQL ends a comment at \r too, so this is one mutation.
+      "# c\rmutation M\n{ addStar(input: {starrableId: \"x\"}) { clientMutationId } }", "# c\r\nmutation M { x }",
+      // A mutation or subscription keyword anywhere is refused, even behind a valid query.
+      "query Q { a } mutation M { b }", "query Q { a }\n# x\rsubscription S { b }", "query Q { a } MUTATION M { b }"]) {
       await expect(http.graphql(bad), bad).rejects.toBeInstanceOf(TypeError);
     }
     expect(fetchFn).not.toHaveBeenCalled();

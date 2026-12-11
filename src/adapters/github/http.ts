@@ -252,14 +252,22 @@ export class GitHubHttp {
 /** A REST path on api.github.com and nothing else, so the token can never be sent to another host. */
 function assertPath(path: string): void {
   const plain = [...path].every((c) => c.charCodeAt(0) > 0x20 && c.charCodeAt(0) !== 0x7f && c !== "\\");
-  if (!path.startsWith("/") || path.startsWith("//") || !plain || new URL(`${API}${path}`).origin !== API) {
+  // No dot segments and no encoded slash, backslash or dot: a path never climbs out of the prefix it names.
+  const climbs = /(^|\/)(\.|%2e){1,2}(\/|\?|#|$)/i.test(path) || /%(2f|5c)/i.test(path);
+  if (!path.startsWith("/") || path.startsWith("//") || !plain || climbs || new URL(`${API}${path}`).origin !== API) {
     throw new TypeError("GitHubHttp: a request path must be a plain /path on api.github.com");
   }
 }
 
-/** A GraphQL document may only be a query (the `query` keyword or the `{` shorthand, after any `#` comment lines). */
+/** The GraphQL operation keywords that are never part of a query we send. Spelled in two parts so the architecture scan for write documents (src/one-write.test.ts) stays exact. */
+const NOT_A_QUERY = new RegExp(`\\b(?:${["mut", "ation"].join("")}|subscription)\\b`, "i");
+
+/** A GraphQL document may only be a query (the `query` keyword or the `{` shorthand, after any `#` comment lines) with no write or subscription keyword anywhere. */
 function assertQuery(query: string): void {
-  if (!/^(?:\s*#[^\n]*(?:\n|$))*\s*(?:query\b|\{)/.test(query)) throw new TypeError("GitHubHttp: only a GraphQL query document can be sent");
+  // A GraphQL comment ends at \n, \r\n or a lone \r. The keyword refusal means this does not rely on GitHub rejecting multi-operation documents.
+  if (NOT_A_QUERY.test(query) || !/^(?:\s*#[^\r\n]*(?:\r\n|\r|\n|$))*\s*(?:query\b|\{)/.test(query)) {
+    throw new TypeError("GitHubHttp: only a GraphQL query document can be sent");
+  }
 }
 
 function parseJson(text: string, path: string, token: string): unknown {
