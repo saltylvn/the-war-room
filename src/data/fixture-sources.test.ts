@@ -16,6 +16,17 @@ describe("fixturesEnabled", () => {
   it("is never on in a Vercel deployment, even when set", () => {
     expect(fixturesEnabled({ WAR_ROOM_FIXTURES: "1", VERCEL: "1" })).toBe(false);
   });
+
+  it("is on for the public demo (WAR_ROOM_DEMO=1), in Vercel too", () => {
+    expect(fixturesEnabled({ WAR_ROOM_DEMO: "1" })).toBe(true);
+    expect(fixturesEnabled({ WAR_ROOM_DEMO: "1", VERCEL: "1" })).toBe(true);
+    expect(fixturesEnabled({ WAR_ROOM_DEMO: "true", VERCEL: "1" })).toBe(false);
+  });
+
+  it("refuses to start the demo beside a GitHub token, so a public demo can never serve real data", () => {
+    expect(() => fixturesEnabled({ WAR_ROOM_DEMO: "1", VERCEL: "1", GITHUB_TOKEN_SET: "1" })).toThrow(/refusing to start/);
+    expect(() => fixturesEnabled({ WAR_ROOM_DEMO: "1", GITHUB_TOKEN_SET: "1" })).toThrow(/refusing to start/);
+  });
 });
 
 describe("fixtureSources", () => {

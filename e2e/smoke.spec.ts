@@ -24,6 +24,8 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await expect(page.locator("footer dd").first()).toHaveText("9");
   // The kill switch, from the recorded decision log: on, with its reason.
   await expect(page.getByRole("banner").getByText("Kill switch ON")).toBeVisible();
+  // Fixture mode always says it is showing sample data.
+  await expect(page.getByRole("banner").getByText("Demo · sample data, not live")).toBeVisible();
   // Projects on hold: a closed disclosure that opens from the keyboard.
   const onHold = page.getByText("Projects on hold (5)");
   await onHold.focus();

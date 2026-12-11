@@ -3,7 +3,9 @@
 // while the tab is visible. Read-only: nothing here writes to GitHub.
 import { connection } from "next/server";
 import { AutoRefresh } from "@/src/components/auto-refresh";
+import { fixtureFlags } from "@/src/config/env";
 import { Dashboard } from "@/src/components/dashboard";
+import { fixturesEnabled } from "@/src/data/fixture-sources";
 import { loadDashboard } from "@/src/data/load-dashboard";
 
 export default async function Page() {
@@ -11,7 +13,7 @@ export default async function Page() {
   const data = await loadDashboard();
   return (
     <>
-      <Dashboard data={data} now={new Date(data.fetchedAt)} />
+      <Dashboard data={data} now={new Date(data.fetchedAt)} sampleData={fixturesEnabled(fixtureFlags())} />
       <AutoRefresh />
     </>
   );

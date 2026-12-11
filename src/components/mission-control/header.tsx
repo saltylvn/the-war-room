@@ -6,7 +6,7 @@ import type { KillSwitch } from "@/src/domain/model";
 import { agentColor } from "@/src/domain/stage-color";
 import { KillSwitchBadge, StaleBanner } from "./header-status";
 import { Logo } from "./logo";
-import { NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, Time } from "./ui";
+import { Badge, NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, Time } from "./ui";
 
 const COUNTS: ReadonlyArray<[label: string, key: Exclude<keyof HeaderCounts, "attention">]> = [
   ["Active agents", "activeAgents"],
@@ -27,9 +27,11 @@ interface Props {
   killSwitch?: KillSwitch;
   /** ISO time GitHub became unreachable, when the page is showing the last good data. */
   staleSince?: string;
+  /** The page is showing recorded sample data (fixture mode or the public demo), not the live queue. */
+  sampleData?: boolean;
 }
 
-export function Header({ counts, fetchedAt, killSwitch, staleSince }: Props) {
+export function Header({ counts, fetchedAt, killSwitch, staleSince, sampleData }: Props) {
   const { attention } = counts;
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-6">
@@ -42,6 +44,7 @@ export function Header({ counts, fetchedAt, killSwitch, staleSince }: Props) {
           <h1 className="text-xl text-ink">War Room</h1>
         </div>
         <span className={`font-mono text-xs ${attention ? "text-ink" : "text-ink-2"}`}>{attention ? "Needs attention" : "All clear"}</span>
+        {sampleData && <span data-sample-data><Badge tone="neutral">Demo · sample data, not live</Badge></span>}
       </div>
       {killSwitch && <KillSwitchBadge killSwitch={killSwitch} />}
       <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs">

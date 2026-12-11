@@ -24,7 +24,7 @@ import { Header } from "./mission-control/header";
 import { Notice, Region } from "./mission-control/ui";
 import { SettingsPanel } from "./settings/settings-panel";
 
-export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
+export function Dashboard({ data, now, sampleData = false }: { data: DashboardData; now: Date; sampleData?: boolean }) {
   const board = data.tickets.status === "ok" ? data.tickets.data : null;
   const roster = board ? agentStatus(board.missions, board.activity, now) : null;
   const health = data.github.status === "ok" ? prHealth(data.github.data) : null;
@@ -41,7 +41,7 @@ export function Dashboard({ data, now }: { data: DashboardData; now: Date }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
         Skip to main content
       </a>
-      <Header counts={headerCounts(roster, health)} fetchedAt={data.fetchedAt} killSwitch={data.killSwitch} staleSince={data.staleSince} />
+      <Header counts={headerCounts(roster, health)} fetchedAt={data.fetchedAt} killSwitch={data.killSwitch} staleSince={data.staleSince} sampleData={sampleData} />
       <main id="main" className="mx-auto flex max-w-screen-2xl flex-col gap-4 p-4 sm:p-6">
         <Region id="build-loop" title="Build loop · SDLC">
           {rows ? <StageLoop counts={floorCounts(rows)} /> : ticketsDown(true)}
