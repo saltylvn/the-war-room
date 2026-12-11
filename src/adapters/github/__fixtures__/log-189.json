@@ -1,0 +1,104 @@
+[
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810001",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/189#issuecomment-7613810001",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/189",
+    "id": 7613810001,
+    "node_id": "IC_placeholder_7613810001",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-07T15:00:00Z",
+    "updated_at": "2026-12-07T15:00:00Z",
+    "author_association": "NONE",
+    "body": "[Commander] Decision: placeholder text for a decision.\n\n<!-- factory-key: decision-aaaaaaaaaaaaaaaa -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810002",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/189#issuecomment-7613810002",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/189",
+    "id": 7613810002,
+    "node_id": "IC_placeholder_7613810002",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-08T09:15:30Z",
+    "updated_at": "2026-12-08T09:15:30Z",
+    "author_association": "NONE",
+    "body": "[Commander] Kill switch on: placeholder reason one since=2026-12-08T09:15:00Z\n\n<!-- factory-key: kill-switch-on-1796721300 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810003",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/189#issuecomment-7613810003",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/189",
+    "id": 7613810003,
+    "node_id": "IC_placeholder_7613810003",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-08T11:40:20Z",
+    "updated_at": "2026-12-08T11:40:20Z",
+    "author_association": "NONE",
+    "body": "[Commander] Kill switch off since=2026-12-08T11:40:00Z\n\n<!-- factory-key: kill-switch-off-1796730000 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810004",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/189#issuecomment-7613810004",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/189",
+    "id": 7613810004,
+    "node_id": "IC_placeholder_7613810004",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-09T08:00:00Z",
+    "updated_at": "2026-12-09T08:00:00Z",
+    "author_association": "NONE",
+    "body": "[Commander] Decision: another placeholder decision.\n\n<!-- factory-key: decision-bbbbbbbbbbbbbbbb -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810005",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/189#issuecomment-7613810005",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/189",
+    "id": 7613810005,
+    "node_id": "IC_placeholder_7613810005",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-10T22:05:30Z",
+    "updated_at": "2026-12-10T22:05:30Z",
+    "author_association": "NONE",
+    "body": "[Commander] Kill switch on: placeholder reason two since=2026-12-10T22:05:00Z\n\n<!-- factory-key: kill-switch-on-1797026700 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810006",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/189#issuecomment-7613810006",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/189",
+    "id": 7613810006,
+    "node_id": "IC_placeholder_7613810006",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-10T22:30:00Z",
+    "updated_at": "2026-12-10T22:30:00Z",
+    "author_association": "NONE",
+    "body": "[Commander] Decision: a decision taken while the switch is on.\n\n<!-- factory-key: decision-cccccccccccccccc -->"
+  }
+]

@@ -1,0 +1,155 @@
+[
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800001",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800001",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800001,
+    "node_id": "IC_placeholder_7613800001",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T17:00:00Z",
+    "updated_at": "2026-12-05T17:00:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run 2026-12-05T09:00:00-0800\tactions=2\tdeferred=0\tGH-1:breacher:build:ok,GH-2:sentinel:review:failed\n\n<!-- factory-key: overwatch-run-1111111111111111 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800002",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800002",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800002,
+    "node_id": "IC_placeholder_7613800002",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T18:00:00Z",
+    "updated_at": "2026-12-05T18:00:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run 2026-12-05T10:00:00-0800 actions=2 deferred=1 GH-3:breacher:build:ok:dur=420:tok=-:fix=1:round=-,GH-3:team-alpha:check:ok:dur=30:tok=900:fix=-:round=1\n\n<!-- factory-key: overwatch-run-2222222222222222 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800003",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800003",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800003,
+    "node_id": "IC_placeholder_7613800003",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T19:00:00Z",
+    "updated_at": "2026-12-05T19:00:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run 2026-12-05T11:00:00-0800\tactions=0\tdeferred=3\t-\n\n<!-- factory-key: overwatch-run-3333333333333333 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800004",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800004",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800004,
+    "node_id": "IC_placeholder_7613800004",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T19:30:00Z",
+    "updated_at": "2026-12-05T19:30:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run 2026-12-05T11:30:00-0800\tevent=cap-reached"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800005",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800005",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800005,
+    "node_id": "IC_placeholder_7613800005",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T20:00:00Z",
+    "updated_at": "2026-12-05T20:00:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run 2026-12-05T12:00:00-0800\tactions=1\tdeferred=0\tGH-4:breacher:deploy:ok\n\n<!-- factory-key: overwatch-run-4444444444444444 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800006",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800006",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800006,
+    "node_id": "IC_placeholder_7613800006",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T20:30:00Z",
+    "updated_at": "2026-12-05T20:30:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run 2026-12-05T12:30:00-0800\tactions=2\tdeferred=0\tGH-5:recon:intel:ok\n\n<!-- factory-key: overwatch-run-5555555555555555 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800007",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800007",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800007,
+    "node_id": "IC_placeholder_7613800007",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T21:00:00Z",
+    "updated_at": "2026-12-05T21:00:00Z",
+    "author_association": "NONE",
+    "body": "[Overwatch] Dispatch run yesterday-ish\n\n<!-- factory-key: overwatch-run-6666666666666666 -->"
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800008",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800008",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800008,
+    "node_id": "IC_placeholder_7613800008",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T21:05:00Z",
+    "updated_at": "2026-12-05T21:05:00Z",
+    "author_association": "NONE",
+    "body": "[Breacher] Started. Branch x."
+  },
+  {
+    "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613800009",
+    "html_url": "https://github.com/saltylvn/the-factory/issues/188#issuecomment-7613800009",
+    "issue_url": "https://api.github.com/repos/saltylvn/the-factory/issues/188",
+    "id": 7613800009,
+    "node_id": "IC_placeholder_7613800009",
+    "user": {
+      "login": "factory-dispatcher-agent[bot]",
+      "id": 367673249,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-12-05T21:10:00Z",
+    "updated_at": "2026-12-05T21:10:00Z",
+    "author_association": "NONE",
+    "body": "Note: [Overwatch] Dispatch run 2026-12-05T09:00:00-0800\tactions=1\tdeferred=0\tGH-9:recon:intel:ok"
+  }
+]

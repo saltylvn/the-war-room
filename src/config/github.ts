@@ -15,6 +15,12 @@ export const QUEUE_ISSUES = {
   evalLog: 190,
 } as const;
 
+/**
+ * The GitHub login of the Dispatcher App, the only writer of the work queue: it posts the dispatch-log
+ * comments and the kill-switch mirror lines. A log comment counts only when its author is exactly this.
+ */
+export const DISPATCHER_LOGIN = "factory-dispatcher-agent[bot]";
+
 /** The GitHub login Sentinel's reviews post under; a review only counts as verified when it is this one. */
 export const SENTINEL_LOGIN = "factory-sentinel-agent[bot]";
 
