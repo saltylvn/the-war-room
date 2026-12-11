@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type FactorySettings,
-  auditComment,
-  breacherBuildsOn,
-  heldRepos,
-  lockViolations,
-  modeCap,
-  parseSettingsDoc,
-  replaceSettingsBlock,
-  repoLock,
-  settingsInput,
-} from "./settings";
+import { type FactorySettings, breacherBuildsOn, heldRepos, modeCap, parseSettingsDoc } from "./settings";
 
 const BLOCK: FactorySettings = { version: 1, mode: "guarded", repos: { "saltylvn/the-factory": "guarded" }, updatedAt: "2026-12-08T00:00:00Z" };
 const doc = (json: string) => `Intro prose.\n\n\`\`\`json\n${json}\n\`\`\`\n\nOutro.`;
@@ -52,72 +41,6 @@ describe("heldRepos", () => {
 
   it("is empty when nothing is on hold", () => {
     expect(heldRepos(BLOCK)).toEqual([]);
-  });
-});
-
-describe("replaceSettingsBlock", () => {
-  it("swaps only the json block and keeps the prose", () => {
-    const next: FactorySettings = { ...BLOCK, mode: "express" };
-    const out = replaceSettingsBlock(doc("{ broken"), next);
-    expect(out).toBe(doc(JSON.stringify(next, null, 2)));
-    expect(parseSettingsDoc(out)).toEqual({ ok: true, settings: next });
-  });
-
-  it("refuses when the doc doesn't have exactly one closed block", () => {
-    expect(() => replaceSettingsBlock("prose", BLOCK)).toThrow(/no json block/);
-    expect(() => replaceSettingsBlock(`${doc("{}")}${doc("{}")}`, BLOCK)).toThrow(/more than one/);
-    expect(() => replaceSettingsBlock("```json\n{}", BLOCK)).toThrow(/not closed/);
-  });
-});
-
-describe("locks", () => {
-  it("the factory repo can never be prototype", () => {
-    for (const factoryFirst of [true, false]) {
-      const lock = repoLock("saltylvn/the-factory", { factoryFirst });
-      expect(lock.allowed).toEqual(["guarded", "express", "off"]);
-      expect(lock.reason).toMatch(/never be prototype/);
-    }
-  });
-
-  it("product repos are locked to guarded or off while Factory-first is on", () => {
-    expect(repoLock("saltylvn/frisco", { factoryFirst: true })).toEqual({
-      allowed: ["guarded", "off"],
-      reason: "Product repos are locked while Factory-first is on.",
-    });
-    expect(repoLock("saltylvn/frisco", { factoryFirst: false }).reason).toBeNull();
-  });
-
-  it("war-room is never locked", () => {
-    expect(repoLock("saltylvn/the-war-room", { factoryFirst: true })).toEqual({
-      allowed: ["guarded", "express", "prototype", "off"],
-      reason: null,
-    });
-  });
-
-  it("lists every repo setting a lock forbids", () => {
-    const repos = { "saltylvn/the-factory": "prototype", "saltylvn/mesa": "express", "saltylvn/the-war-room": "prototype" } as const;
-    expect(lockViolations(repos, { factoryFirst: true })).toEqual([
-      "saltylvn/the-factory cannot be prototype: The factory repo can never be prototype.",
-      "saltylvn/mesa cannot be express: Product repos are locked while Factory-first is on.",
-    ]);
-    expect(lockViolations({ "saltylvn/mesa": "express" }, { factoryFirst: false })).toEqual([]);
-  });
-});
-
-describe("settingsInput", () => {
-  it("accepts a mode and repos only", () => {
-    expect(settingsInput.safeParse({ mode: "express", repos: { "saltylvn/the-war-room": "express" } }).success).toBe(true);
-    expect(settingsInput.safeParse({ mode: "express", repos: {}, version: 2 }).success).toBe(false);
-    expect(settingsInput.safeParse({ mode: "fast", repos: {} }).success).toBe(false);
-  });
-});
-
-describe("auditComment", () => {
-  it("names the mode and every repo, sorted", () => {
-    expect(auditComment({ mode: "express", repos: { "saltylvn/the-war-room": "express", "saltylvn/the-factory": "guarded" } })).toBe(
-      "[Commander] Mode → express; repos: saltylvn/the-factory=guarded, saltylvn/the-war-room=express",
-    );
-    expect(auditComment({ mode: "guarded", repos: {} })).toBe("[Commander] Mode → guarded; repos: none");
   });
 });
 

@@ -1,19 +1,17 @@
-// The War Room: server-rendered per request from Linear (dashboard, dispatch log, Factory settings) and GitHub (cached 30s in the loader),
-// refreshed every 60s in the browser while the tab is visible.
+// The War Room: server-rendered per request from the GitHub queue repo (tickets, dispatch log, kill switch, Factory
+// settings) and the watched repos' pull requests (cached 60s in the loader), refreshed every 60s in the browser
+// while the tab is visible. Read-only: nothing here writes to GitHub.
 import { connection } from "next/server";
 import { AutoRefresh } from "@/src/components/auto-refresh";
 import { Dashboard } from "@/src/components/dashboard";
-import { SetupPanel } from "@/src/components/setup/setup-panel";
 import { loadDashboard } from "@/src/data/load-dashboard";
-import { loadSetup } from "@/src/data/setup";
-import { saveSettingsAction } from "./actions";
 
 export default async function Page() {
   await connection();
-  const [data, setup] = await Promise.all([loadDashboard(), loadSetup()]);
+  const data = await loadDashboard();
   return (
     <>
-      <Dashboard data={data} now={new Date(data.fetchedAt)} setup={<SetupPanel setup={setup} action={saveSettingsAction} />} />
+      <Dashboard data={data} now={new Date(data.fetchedAt)} />
       <AutoRefresh />
     </>
   );

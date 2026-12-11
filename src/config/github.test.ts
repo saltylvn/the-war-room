@@ -9,8 +9,11 @@ import {
   QUEUE_ISSUES,
   QUEUE_REPO,
   SENTINEL_LOGIN,
+  QUEUE_ISSUES_URL,
   SETTINGS_PATH,
+  SETTINGS_URL,
   SIGNER_TAGS,
+  ticketUrl,
 } from "./github";
 
 describe("the work queue's GitHub facts", () => {
@@ -41,5 +44,22 @@ describe("the work queue's GitHub facts", () => {
   it("lists the five signer tags the agents sign with, bracketed, matching the domain's signers", () => {
     expect(SIGNER_TAGS).toEqual(["[Breacher]", "[Sentinel]", "[Recon]", "[Planner]", "[Overwatch]"]);
     expect(SIGNER_TAGS.map((t) => t.slice(1, -1)).sort()).toEqual(SIGNERS.filter((s) => s !== "Commander").sort());
+  });
+});
+
+describe("links built from the queue's own facts", () => {
+  it("the issue list and the settings file are on the queue repo, under the allowed prefix", () => {
+    expect(QUEUE_ISSUES_URL).toBe("https://github.com/saltylvn/the-factory/issues");
+    expect(SETTINGS_URL).toBe("https://github.com/saltylvn/the-factory/blob/main/ops/factory-settings.md");
+    for (const url of [QUEUE_ISSUES_URL, SETTINGS_URL]) expect(url.startsWith(ALLOWED_LINK_PREFIX)).toBe(true);
+  });
+
+  it("a ticket's page comes from its GH-<n> id alone", () => {
+    expect(ticketUrl("GH-198")).toBe("https://github.com/saltylvn/the-factory/issues/198");
+    expect(ticketUrl("GH-1")).toBe("https://github.com/saltylvn/the-factory/issues/1");
+  });
+
+  it.each(["", "GH-", "GH-0", "GH-01", "GH-1a", "gh-1", " GH-1", "GH-1 ", "GH-1/../../x", "GH-1?x=1", "GH--1", "OPS-1", "https://evil.example/GH-1", "GH-1234567890", "GH-1\nGH-2"])("%j is not a ticket id: no link", (id) => {
+    expect(ticketUrl(id)).toBeNull();
   });
 });

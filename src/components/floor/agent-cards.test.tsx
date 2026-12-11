@@ -6,16 +6,16 @@ import { AgentCards } from "./agent-cards";
 
 const roster = agentStatus(
   [
-    mission("OPS-56", IN_PROGRESS, { agent: "Breacher" }),
-    mission("OPS-76", BACKLOG, { agent: "Planner" }),
-    mission("OPS-77", BACKLOG, { agent: "Planner" }),
-    mission("OPS-19", NEEDS_COMMANDER),
-    mission("OPS-18", TODO, { labels: ["human"] }),
+    mission("GH-56", IN_PROGRESS, { agent: "Breacher" }),
+    mission("GH-76", BACKLOG, { agent: "Planner" }),
+    mission("GH-77", BACKLOG, { agent: "Planner" }),
+    mission("GH-19", NEEDS_COMMANDER),
+    mission("GH-18", TODO, { labels: ["human"] }),
   ],
   [],
   NOW,
 );
-const repo = (id: string) => (id === "OPS-56" ? "war-room" : null);
+const repo = (id: string) => (id === "GH-56" ? "war-room" : null);
 const html = renderToStaticMarkup(<AgentCards roster={roster} repoOfTicket={repo} />);
 
 /** One agent's card, by its data-agent key. */
@@ -54,10 +54,17 @@ describe("AgentCards", () => {
   });
 
   it("live lines: active with repo, planned with a count, idle", () => {
-    expect(live(html, "Breacher")).toBe("on OPS-56 · war-room");
-    expect(live(html, "Planner")).toMatch(/^planned OPS-7[67] \+1$/);
+    expect(live(html, "Breacher")).toBe("on GH-56 · war-room");
+    expect(live(html, "Planner")).toMatch(/^planned GH-7[67] \+1$/);
     expect(live(html, "Sentinel")).toBe("idle");
-    expect(card(html, "Breacher")).toMatch(/<a href="https:\/\/linear.app\/saltylvn\/issue\/OPS-56"/);
+    expect(card(html, "Breacher")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory\/issues\/56"/);
+  });
+
+  it("an id that is not exactly GH-<n> shows as plain text, never a link", () => {
+    const odd = agentStatus([mission("GH-56/../x", IN_PROGRESS, { agent: "Breacher" })], [], NOW);
+    const h = renderToStaticMarkup(<AgentCards roster={odd} repoOfTicket={() => null} />);
+    expect(live(h, "Breacher")).toBe("on GH-56/../x");
+    expect(card(h, "Breacher")).not.toContain("GH-56/../x</a>");
   });
 
   it("Commander shows n waiting, linking to #stage-merge", () => {
@@ -71,7 +78,7 @@ describe("AgentCards", () => {
     }
   });
 
-  it("Linear down: cards still render, live lines unknown", () => {
+  it("tickets down: cards still render, live lines unknown", () => {
     const h = renderToStaticMarkup(<AgentCards roster={null} repoOfTicket={repo} />);
     expect([...h.matchAll(/data-card=/g)]).toHaveLength(8);
     expect(live(h, "Breacher")).toBe("unknown");

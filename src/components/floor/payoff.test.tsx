@@ -15,12 +15,12 @@ function pr(branch: string, mergedAgoH: number, openH: number, changedLines = 50
 }
 const six = (branch: string, openH: number, from: number) => Array.from({ length: 6 }, (_, i) => pr(branch, from + i * 24, openH));
 
-const linear: DashboardData["linear"] = {
+const tickets: DashboardData["tickets"] = {
   status: "ok",
-  data: { missions: [mission("OPS-7", DONE, { startedAt: at(30) })], activity: [], truncated: false },
+  data: { missions: [mission("OPS-7", DONE, { startedAt: at(30) })], activity: [], truncated: false, skipped: 0 },
 };
-const render = (history: DashboardData["history"], l: DashboardData["linear"] = linear) =>
-  renderToStaticMarkup(<PayoffPanel history={history} linear={l} now={NOW} />);
+const render = (history: DashboardData["history"], t: DashboardData["tickets"] = tickets) =>
+  renderToStaticMarkup(<PayoffPanel history={history} tickets={t} now={NOW} />);
 const ok = (data: MergedHistory): DashboardData["history"] => ({ status: "ok", data });
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -65,7 +65,7 @@ describe("PayoffPanel", () => {
     expect(text(full)).toContain("The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date)");
     expect(text(full)).toContain("Repos on hold still count: a hold pauses new work, not past PRs");
     expect(text(full)).toContain("“Before” includes bot PRs such as Dependabot");
-    expect(text(full)).toContain("A hand-made PR on a Linear branch name (saltylvn/ops-N-…) counts as Factory");
+    expect(text(full)).toContain("A hand-made PR on a ticket branch name (saltylvn/ops-N-…) counts as Factory");
     expect(text(full)).toContain("The rework share uses only PRs merged at least 7 days ago");
     expect(text(full)).toContain("“Fixing” and “Reverting” don’t count as fix words");
   });
@@ -86,9 +86,9 @@ describe("PayoffPanel", () => {
     expect(h).not.toMatch(/<table|<svg/);
   });
 
-  it("still compares PRs when Linear is down, without ticket times", () => {
+  it("still compares PRs when the tickets are down, without ticket times", () => {
     const t = text(render(ok({ prs: [...six("feature/x", 10, 200), ...six("saltylvn/ops-7-x", 2, 1)], unreadable: [] }), { status: "unavailable", reason: "unreachable" }));
     expect(t).toMatch(/5\.0× faster/);
-    expect(t).toContain("Ticket start → merge (Factory only): Linear unavailable");
+    expect(t).toContain("Ticket start → merge (Factory only): Tickets unavailable");
   });
 });

@@ -12,8 +12,9 @@ import "server-only";
 import { DONE_WINDOW_DAYS, QUEUE_ISSUES, QUEUE_REPO, SENTINEL_LOGIN } from "@/src/config/github";
 import { repoOf } from "@/src/config/projects";
 import type { ActivityItem, Mission, TicketBoard } from "@/src/domain/model";
+import { safeText } from "@/src/domain/safe-text";
 import { boardData, reviewsData, type BoardData, type ParsedIssue, type ReviewsData } from "./board.schema";
-import { cleanText, holdReasonOf, newestSigner, reduceComment, type ReducedComment } from "./comments";
+import { holdReasonOf, newestSigner, reduceComment, type ReducedComment } from "./comments";
 import { GitHubHttp, GitHubHttpError } from "./http";
 
 const DAY_MS = 86_400_000;
@@ -79,7 +80,7 @@ interface StateName {
   name: string;
   type: string;
 }
-/** The queue's state labels and the state each stands for (same shape the Linear states had). */
+/** The queue's state labels and the state each stands for (the same shape the earlier tracker's states had). */
 const STATE_LABELS: ReadonlyMap<string, StateName> = new Map([
   ["state:backlog", { name: "Backlog", type: "backlog" }],
   ["state:todo", { name: "Todo", type: "unstarted" }],
@@ -93,6 +94,9 @@ const IN_PROGRESS = "state:in-progress";
 const NEEDS_COMMANDER = "Needs Commander";
 const STATE_PREFIX = "state:";
 const PROJECT_PREFIX = "project:";
+const PRIORITY_PREFIX = "priority:";
+/** The priorities queue-github.sh accepts. The War Room does not show a priority; it only refuses what the Factory refuses. */
+const PRIORITIES: ReadonlySet<string> = new Set(["urgent", "high", "medium", "low"]);
 
 /** A closed issue is Done when GitHub says completed, Canceled otherwise (not planned, duplicate, no reason). */
 const closedState = (reason: string | null): StateName => (reason === "COMPLETED" ? DONE : CANCELED);
@@ -108,6 +112,12 @@ function projectOf(labels: readonly string[]): string | null {
   const projects = labels.filter((l) => l.startsWith(PROJECT_PREFIX));
   const name = projects.length === 1 ? projects[0]?.slice(PROJECT_PREFIX.length) : undefined;
   return name !== undefined && repoOf(name) !== null ? name : null;
+}
+
+/** Zero priority labels, or exactly one naming a known priority (queue-github.sh's rule: a bad or a second one skips the ticket). */
+function priorityOk(labels: readonly string[]): boolean {
+  const priorities = labels.filter((l) => l.startsWith(PRIORITY_PREFIX));
+  return priorities.length === 0 || (priorities.length === 1 && PRIORITIES.has(priorities[0]!.slice(PRIORITY_PREFIX.length)));
 }
 
 const isLogIssue = (n: number): boolean => (Object.values(QUEUE_ISSUES) as number[]).includes(n);
@@ -128,17 +138,8 @@ const isSentinelApp = (author: { __typename: string; login: string } | null): bo
 
 // ---------------------------------------------------------------- the board
 
-/**
- * What the board adds to a `TicketBoard`: the activity items may carry `verified` (review rounds only),
- * and the two counts say what the board could not show.
- */
-export interface BoardActivityItem extends ActivityItem {
-  /** Review rounds only: true when the Sentinel App's bot account posted it. Comment lines are signed-as, never verified, and carry no flag. */
-  verified?: boolean;
-}
-
+/** What the board adds to a `TicketBoard`: the two counts say what it could not show. */
 export interface GitHubBoard extends TicketBoard {
-  activity: BoardActivityItem[];
   /** Open issues left off because they break the queue rules (not exactly one known state and one known project label). */
   skipped: number;
   /** True when there are more open PRs than the 50 whose reviews were read: some review rounds may be missing. */
@@ -197,7 +198,7 @@ function readReviews(http: Pick<GitHubHttp, "graphql">): Promise<ReviewsData> {
 
 function assemble({ open, closed, truncated }: IssuesRead, reviews: ReviewsData, since: string): GitHubBoard {
   const missions = new Map<number, Mission>();
-  const activity: BoardActivityItem[] = [];
+  const activity: ActivityItem[] = [];
   let skipped = 0;
   // An issue seen on two pages (one moved while paging) counts once.
   const issues = new Map<number, { issue: ParsedIssue; isOpen: boolean }>();
@@ -234,12 +235,12 @@ function assemble({ open, closed, truncated }: IssuesRead, reviews: ReviewsData,
   };
 }
 
-/** An open issue as a ticket, or null when it breaks the queue rules (fail closed). */
+/** An open issue as a ticket, or null when it breaks the queue rules (fail closed): one known state, one known project, no bad priority. */
 function openMission(id: string, issue: ParsedIssue, labels: string[], comments: ReducedComment[]): Mission | null {
   const state = openState(labels);
   const project = projectOf(labels);
   // More labels than were read could hide a second state label: not safe to place.
-  if (state === null || project === null || issue.labels.pageInfo.hasNextPage) return null;
+  if (state === null || project === null || !priorityOk(labels) || issue.labels.pageInfo.hasNextPage) return null;
   return toMission(id, issue, labels, comments, state, project, issue.updatedAt);
 }
 
@@ -256,11 +257,11 @@ function toMission(id: string, issue: ParsedIssue, labels: string[], comments: R
   const repo = repoOf(project);
   return {
     id,
-    title: cleanText(issue.title),
+    title: safeText(issue.title),
     state: { ...state },
     project,
     projectUrl: repo === null ? null : `https://github.com/${repo}`,
-    labels: labels.filter((l) => !l.startsWith(STATE_PREFIX) && !l.startsWith(PROJECT_PREFIX)).map((l) => cleanText(l)),
+    labels: labels.filter((l) => !l.startsWith(STATE_PREFIX) && !l.startsWith(PROJECT_PREFIX)).map((l) => safeText(l)),
     agent: newestSigner(comments),
     assignee: null,
     updatedAt,
@@ -276,7 +277,7 @@ function signedLines(id: string, comments: readonly ReducedComment[]): ActivityI
 }
 
 /** Sentinel's `Round N/3` reviews on the open PRs, attached to the board tickets those PRs cite. */
-function reviewRounds(reviews: ReviewsData, onBoard: ReadonlySet<string>): BoardActivityItem[] {
+function reviewRounds(reviews: ReviewsData, onBoard: ReadonlySet<string>): ActivityItem[] {
   return reviews.search.nodes.flatMap((hit) => {
     if (!("number" in hit)) return []; // not a pull request
     const tickets = [...citedTickets(hit.body)].filter((t) => onBoard.has(t));
@@ -285,7 +286,7 @@ function reviewRounds(reviews: ReviewsData, onBoard: ReadonlySet<string>): Board
       const createdAt = r.submittedAt; // null while the review is still a draft
       if (createdAt === null || !ROUND.test(r.body)) return [];
       const verified = isSentinelApp(r.author);
-      const excerpt = cleanText(r.body.split(/\r?\n/)[0] ?? "");
+      const excerpt = safeText(r.body.split(/\r?\n/)[0] ?? "");
       return tickets.map((issue) => ({ issue, author: verified ? "Sentinel" : "Sentinel (unverified)", excerpt, createdAt, verified }));
     });
   });

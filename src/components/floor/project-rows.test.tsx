@@ -5,18 +5,18 @@ import { PROJECTS } from "@/src/config/projects";
 import { groupByProject } from "@/src/domain/floor";
 import { buildLoop } from "@/src/domain/loop";
 import { repoPrs } from "@/src/domain/pr-health";
-import { BACKLOG, DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr } from "@/src/domain/__fixtures__/builders";
+import { BACKLOG, DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr, review } from "@/src/domain/__fixtures__/builders";
 import { ProjectRows } from "./project-rows";
 
 const missions = [
-  mission("OPS-1", IN_PROGRESS, { agent: "Breacher", project: "War Room" }),
-  mission("OPS-2", NEEDS_COMMANDER, { project: "War Room", title: "Pick a palette" }),
-  mission("OPS-3", IN_REVIEW, { agent: "Sentinel", project: "Factory", projectUrl: "https://linear.app/saltylvn/project/factory" }),
-  ...Array.from({ length: 7 }, (_, i) => mission(`OPS-1${i}`, BACKLOG, { project: "Factory", projectUrl: "https://linear.app/saltylvn/project/factory", updatedAt: hoursAgo(i + 1) })),
-  mission("OPS-30", DONE, { project: "scope", updatedAt: hoursAgo(3) }),
-  mission("OPS-40", IN_PROGRESS, { project: null }),
+  mission("GH-1", IN_PROGRESS, { agent: "Breacher", project: "War Room" }),
+  mission("GH-2", NEEDS_COMMANDER, { project: "War Room", title: "Pick a palette" }),
+  mission("GH-3", IN_REVIEW, { agent: "Sentinel", project: "Factory", projectUrl: "https://github.com/saltylvn/the-factory" }),
+  ...Array.from({ length: 7 }, (_, i) => mission(`GH-1${i}`, BACKLOG, { project: "Factory", projectUrl: "https://github.com/saltylvn/the-factory", updatedAt: hoursAgo(i + 1) })),
+  mission("GH-30", DONE, { project: "scope", updatedAt: hoursAgo(3) }),
+  mission("GH-40", IN_PROGRESS, { project: null }),
 ];
-const activity = [{ issue: "OPS-3", author: "Tyler", excerpt: "[Sentinel] Round 2/3: CHANGES", createdAt: hoursAgo(1) }];
+const activity = [review("[Sentinel] Round 2/3: CHANGES", hoursAgo(1), "GH-3")];
 const github: RepoPullRequests[] = [
   { repo: "saltylvn/the-war-room", status: "ok", pullRequests: [pr("saltylvn/the-war-room", 6, "pass"), pr("saltylvn/the-war-room", 7, "FAIL")] },
   { repo: "saltylvn/the-factory", status: "ok", pullRequests: [pr("saltylvn/the-factory", 30, "pending")] },
@@ -68,7 +68,8 @@ describe("ProjectRows", () => {
 
   it("links the repo to GitHub in the row header", () => {
     expect(row(html, "War Room")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-war-room"[^>]*>saltylvn\/the-war-room<\/a>/);
-    expect(row(html, "Unassigned")).not.toContain("github.com");
+    // Unassigned has no repo: its header carries no link (its cards still link to their issues).
+    expect(/<header[\s\S]*?<\/header>/.exec(row(html, "Unassigned"))![0]).not.toContain("github.com");
   });
 
   it("counts open PRs per repo and lists them under the row", () => {
@@ -91,10 +92,10 @@ describe("ProjectRows", () => {
     expect(row(down, "War Room")).not.toContain("open PR");
   });
 
-  it("caps a cell at 5 cards and links +n more to the Linear project", () => {
+  it("caps a cell at 5 cards and links +n more to the repo page", () => {
     const plan = cell(row(html, "Factory"), "plan");
     expect([...plan.matchAll(/<li/g)]).toHaveLength(5);
-    expect(plan).toMatch(/<a href="https:\/\/linear.app\/saltylvn\/project\/factory"[^>]*>\+2 more<\/a>/);
+    expect(plan).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory"[^>]*>\+2 more<\/a>/);
   });
 
   it("CI badges: FAIL is Sentinel red, pass is neutral with its label", () => {
@@ -105,7 +106,7 @@ describe("ProjectRows", () => {
 
   it("shows id link, title, agent and the review round on cards", () => {
     const review = cell(row(html, "Factory"), "review");
-    expect(review).toMatch(/<a href="https:\/\/linear.app\/saltylvn\/issue\/OPS-3"[^>]*>OPS-3<\/a>/);
+    expect(review).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory\/issues\/3"[^>]*>GH-3<\/a>/);
     expect(review).toMatch(/data-agent="Sentinel"/);
     expect(review).toContain("R2/3");
   });
@@ -126,13 +127,28 @@ describe("ProjectRows", () => {
     expect(cell(wr, "build")).not.toMatch(/<div[^>]*class="[^"]*hidden lg:block/);
   });
 
-  it("notes when Linear returned only the first page", () => {
-    expect(html).not.toContain("250 most recently");
-    expect(render(repoPrs(github), true)).toContain("Showing the 250 most recently updated tickets.");
+  it("notes when the board read only part of the queue", () => {
+    expect(html).not.toContain("not shown");
+    expect(render(repoPrs(github), true)).toContain("Some tickets are not shown: the queue has more than one read returns.");
+  });
+
+  it("notes the open tickets the queue rules left off, singular and plural, and nothing when there are none", () => {
+    const withSkipped = (n: number) => renderToStaticMarkup(<ProjectRows rows={rows} prs={repoPrs(github)} now={NOW} truncated={false} skipped={n} />);
+    expect(withSkipped(0)).not.toContain("not shown");
+    expect(withSkipped(1)).toContain("1 open ticket not shown: it breaks the queue rules");
+    expect(withSkipped(6)).toContain("6 open tickets not shown: they break the queue rules");
+  });
+
+  it("with no repo page, +n more goes to the queue's issue list", () => {
+    const unassigned = cell(row(html, "Unassigned"), "build");
+    expect(unassigned).not.toContain("more");
+    const many = groupByProject(buildLoop(Array.from({ length: 7 }, (_, i) => mission(`GH-9${i}`, IN_PROGRESS, { project: null, projectUrl: null, updatedAt: hoursAgo(i + 1) })), [], NOW));
+    const h = renderToStaticMarkup(<ProjectRows rows={many} prs={repoPrs([])} now={NOW} truncated={false} />);
+    expect(cell(row(h, "Unassigned"), "build")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory\/issues"[^>]*>\+2 more<\/a>/);
   });
 
   it("#stage-merge falls back to the first row's Merge cell, then (every project on hold) the Merge column header", () => {
-    const calm = groupByProject(buildLoop([mission("OPS-1", IN_PROGRESS, { project: "War Room" })], [], NOW));
+    const calm = groupByProject(buildLoop([mission("GH-1", IN_PROGRESS, { project: "War Room" })], [], NOW));
     const h = renderToStaticMarkup(<ProjectRows rows={calm} prs={repoPrs([])} now={NOW} truncated={false} />);
     expect(h.match(/id="stage-merge"/g)).toHaveLength(1);
     expect(row(h, "War Room")).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
@@ -149,9 +165,9 @@ describe("ProjectRows", () => {
 describe("ProjectRows: projects on hold", () => {
   const heldMissions = [
     ...missions,
-    mission("OPS-50", IN_PROGRESS, { project: "benchmark" }),
-    mission("OPS-51", NEEDS_COMMANDER, { project: "benchmark" }),
-    mission("OPS-52", DONE, { project: "benchmark" }),
+    mission("GH-50", IN_PROGRESS, { project: "benchmark" }),
+    mission("GH-51", NEEDS_COMMANDER, { project: "benchmark" }),
+    mission("GH-52", DONE, { project: "benchmark" }),
   ];
   const heldGithub: RepoPullRequests[] = [
     ...github.filter((g) => g.repo !== "saltylvn/benchmark"),

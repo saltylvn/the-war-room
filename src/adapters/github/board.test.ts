@@ -345,6 +345,27 @@ describe("getBoard: fails closed on an open issue that breaks the queue rules", 
     expect(board.skipped).toBe(4);
   });
 
+  it("a bad or a second priority label skips the ticket, like queue-github.sh; one valid priority label is fine", async () => {
+    const board = await skipped(
+      issue(60, { labels: ["state:todo", "project:Factory", "priority:urgent"] }), // valid: kept
+      issue(61, { labels: ["state:todo", "project:Factory", "priority:low"] }), // valid: kept
+      issue(62, { labels: ["state:todo", "project:Factory", "priority:critical"] }), // unknown value
+      issue(63, { labels: ["state:todo", "project:Factory", "priority:high", "priority:low"] }), // two
+      issue(64, { labels: ["state:todo", "project:Factory", "priority:high", "priority:high"] }), // twice, even the same
+      issue(65, { labels: ["state:todo", "project:Factory", "priority:"] }), // empty value
+      issue(66, { labels: ["state:todo", "project:Factory", "priority:High"] }), // the values are exact, lower case
+      issue(67, { labels: ["state:todo", "project:Factory", "Priority:high"] }), // not a priority label at all: passes through
+    );
+    expect(board.missions.map((m) => m.id)).toEqual(["GH-1", "GH-2", "GH-60", "GH-61", "GH-67"]);
+    expect(board.skipped).toBe(5);
+  });
+
+  it("only open tickets fail closed on priority: a closed issue with a bad priority label is still shown (queue-github.sh would skip it)", async () => {
+    const { board } = await load(onlyBoard([], [issue(70, { labels: ["project:Factory", "priority:critical"], closed: { at: "2026-12-10T00:00:00Z", reason: "COMPLETED" } })]));
+    expect(mission(board, "GH-70").state.name).toBe("Done");
+    expect(board.skipped).toBe(0);
+  });
+
   it("an issue with more labels than were read may hide a second state label: skipped and counted", async () => {
     const board = await skipped(issue(40, { labels: ["state:todo", "project:Factory"], moreLabels: true }));
     expect(board.missions.map((m) => m.id)).toEqual(["GH-1", "GH-2"]);
@@ -546,10 +567,18 @@ describe("getBoard: Sentinel review rounds", () => {
     expect(board.activity[0]?.excerpt.startsWith("[Sentinel] Round 1/3 changes yyy")).toBe(true);
   });
 
-  it("fits the loop: buildLoop reads the round off the review item and puts the ticket in the review lane", async () => {
+  it("fits the loop: buildLoop counts a round only from the Sentinel App's own review (verified)", async () => {
+    // The recorded GH-196 round came from the Commander's own login: unverified, so the review lane shows "R?" for it.
     const { board } = await load();
     const review = buildLoop(board.missions, board.activity, new Date(NOW)).find((l) => l.stage === "review");
-    expect(review?.cards.map((c) => [c.id, c.round])).toEqual([["GH-196", 1]]);
+    expect(review?.cards.map((c) => [c.id, c.round])).toEqual([["GH-196", null]]);
+
+    const verified = await load({
+      ...onlyBoard([ticket(1, "state:in-review")]),
+      reviews: withPulls(pull(9, "Fixes GH-1", [{ body: "[Sentinel] Round 2/3 · CHANGES", login: SENTINEL_LOGIN.replace(/\[bot\]$/, ""), type: "Bot" }])),
+    });
+    const lane = buildLoop(verified.board.missions, verified.board.activity, new Date(NOW)).find((l) => l.stage === "review");
+    expect(lane?.cards.map((c) => [c.id, c.round])).toEqual([["GH-1", 2]]);
   });
 
   it("says so when the search has more open PRs than the 50 read", async () => {
@@ -661,6 +690,19 @@ describe("getBoard: errors", () => {
     expect(e.kind).toBe("bad-response");
     expect(e.message).toContain("number");
     expect(e.message).not.toContain("private-text-x");
+  });
+
+  it("a first page that comes back without the closed list is a bad-response naming where, not a board without its Done lane", async () => {
+    const e = await failure(load({ board: () => ok(boardPage([ticket(1)], null)) }));
+    expect(e.kind).toBe("bad-response");
+    expect(e.message).toContain("repository.closed");
+  });
+
+  it("a next page promised with a null cursor is a bad-response naming where, not a loop or a short board", async () => {
+    const lying = { data: { repository: { open: { pageInfo: { hasNextPage: true, endCursor: null }, nodes: [ticket(1)] }, closed: { pageInfo: { hasNextPage: false }, nodes: [] } } } };
+    const e = await failure(load({ board: () => ok(lying) }));
+    expect(e.kind).toBe("bad-response");
+    expect(e.message).toContain("endCursor");
   });
 
   it("an issue link outside the allowed prefix is a bad-response, not a link on the page", async () => {

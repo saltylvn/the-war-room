@@ -1,7 +1,7 @@
-// Linear project → GitHub repo. Mirrors columns 1–2 of the Factory registry
+// Project name → GitHub repo. The names are the queue's `project:<name>` labels. Mirrors columns 1–2 of the Factory registry
 // (~/Builder/ops/projects.tsv); update it, this and repos.ts together when a project is added.
 export interface ProjectRepo {
-  /** Linear project name, exactly as in the registry. */
+  /** Project name, exactly as in the registry (and the queue's `project:` label). */
   project: string;
   /** owner/repo on GitHub. */
   repo: string;

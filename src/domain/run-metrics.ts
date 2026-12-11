@@ -26,7 +26,7 @@ export interface DispatchRun {
 export interface DispatchLog {
   runs: DispatchRun[];
   unreadable: number;
-  /** True when Linear had more comments than one page. */
+  /** True when the dispatch log had more comments than were read. */
   truncated: boolean;
 }
 

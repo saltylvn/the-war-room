@@ -125,20 +125,33 @@ describe("architecture guard", () => {
     }
   });
 
+  it("the previous tracker is gone: no file in app, lib, src or e2e (tests and fixtures too) names it", () => {
+    // README and docs may name the git tag that keeps its last adapter; nothing else does. Built from parts so this file passes too.
+    const word = new RegExp(["lin", "ear"].join(""), "i");
+    const everything = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) => {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) return f === "node_modules" ? [] : everything(p);
+        return /\.(?:tsx?|json|css|md)$/.test(f) ? [p] : [];
+      });
+    const mentions = [...SCANNED, join(REPO, "e2e")].filter(existsSync).flatMap(everything).filter((p) => word.test(readFileSync(p, "utf8")));
+    expect(mentions.map((p) => relative(REPO, p))).toEqual([]);
+  });
+
   it("reports an offender for every rule", () => {
     const f = (rel: string, text: string) => ({ path: join(REPO, rel), text });
     expect(
       offenders([
-        f("src/domain/x.ts", 'import { LinearAdapter } from "@/src/adapters/linear/linear-adapter";'),
+        f("src/domain/x.ts", 'import { GitHubHttp } from "@/src/adapters/github/http";'),
         f("src/domain/y.ts", 'import type { DashboardData } from "../data/load-dashboard";\nimport { useState } from "react";'),
         f("src/domain/z.ts", 'import { connection } from "next/server";\nexport { Badge } from "@/src/components/mission-control/ui";'),
         f("src/domain/w.ts", 'import { GET } from "@/app/manifest.webmanifest/route";\nconst m = await import(\n  "@/src/adapters/github/github-adapter"\n);'),
         f("src/domain/ok.ts", 'import { PROJECTS } from "@/src/config/projects";\nimport { LOOP_STAGES } from "./loop";\nimport { z } from "zod";'),
-        f("src/components/floor/x.tsx", 'import { type Mission, LinearAdapter } from "../../adapters/linear/linear-adapter";'),
-        f("src/components/floor/y.tsx", 'import { type Mission, type ActivityItem } from "@/src/adapters/linear/linear-adapter";'),
+        f("src/components/floor/x.tsx", 'import { type Mission, getBoard } from "../../adapters/github/board";'),
+        f("src/components/floor/y.tsx", 'import { type Mission, type ActivityItem } from "@/src/adapters/github/board";'),
         f("src/adapters/github/x.ts", 'import { Badge } from "@/src/components/mission-control/ui";\nimport { loadDashboard } from "@/src/data/load-dashboard";'),
         f("src/adapters/github/y.ts", 'import { cache } from "react";\nimport { headers } from "next/headers";'),
-        f("src/adapters/linear/ok.ts", 'import { factorySettings } from "@/src/domain/settings";\nimport { WATCHED_REPOS } from "@/src/config/repos";\nconst key = process.env.LINEAR_API_KEY;\nawait this.#fetch(url);'),
+        f("src/adapters/github/ok.ts", 'import { factorySettings } from "@/src/domain/settings";\nimport { WATCHED_REPOS } from "@/src/config/repos";\nconst key = process.env.GITHUB_TOKEN;\nawait this.#fetch(url);'),
         f("src/config/x.ts", 'import { PROJECTS } from "@/src/domain/floor";\nimport type { Metadata } from "next";'),
         f("src/config/ok.ts", "export const on = process.env.WAR_ROOM_FIXTURES;"),
         f("src/data/x.ts", 'import { Dashboard } from "@/src/components/dashboard";\nconst on = process.env.WAR_ROOM_FIXTURES;'),
@@ -148,15 +161,15 @@ describe("architecture guard", () => {
         f("src/x.ts", "export const two = 2;"),
       ]),
     ).toEqual([
-      "src/domain/x.ts: domain imports adapters (@/src/adapters/linear/linear-adapter)",
+      "src/domain/x.ts: domain imports adapters (@/src/adapters/github/http)",
       "src/domain/y.ts: domain imports data (../data/load-dashboard) [type only]",
       "src/domain/y.ts: domain imports react",
       "src/domain/z.ts: domain imports next/server",
       "src/domain/z.ts: domain imports components (@/src/components/mission-control/ui)",
       "src/domain/w.ts: domain imports app (@/app/manifest.webmanifest/route)",
       "src/domain/w.ts: domain imports adapters (@/src/adapters/github/github-adapter)",
-      "src/components/floor/x.tsx: components imports adapters (../../adapters/linear/linear-adapter)",
-      "src/components/floor/y.tsx: components imports adapters (@/src/adapters/linear/linear-adapter) [type only]",
+      "src/components/floor/x.tsx: components imports adapters (../../adapters/github/board)",
+      "src/components/floor/y.tsx: components imports adapters (@/src/adapters/github/board) [type only]",
       "src/adapters/github/x.ts: adapters imports components (@/src/components/mission-control/ui)",
       "src/adapters/github/x.ts: adapters imports data (@/src/data/load-dashboard)",
       "src/adapters/github/y.ts: adapters imports react",

@@ -1,10 +1,12 @@
 // Zod schemas for the GitHub REST responses the adapter reads (only the fields used).
 import { z } from "zod";
+import { ALLOWED_LINK_PREFIX } from "@/src/config/github";
 
 export const pullRequest = z.object({
   number: z.number().int(),
   title: z.string(),
-  html_url: z.url(),
+  // Rendered as a link on a card: only an address under our own GitHub account is ever accepted.
+  html_url: z.url().refine((u) => u.startsWith(ALLOWED_LINK_PREFIX), "not under the allowed link prefix"),
   draft: z.boolean().optional().default(false),
   created_at: z.iso.datetime(),
   user: z.object({ login: z.string(), type: z.string() }).nullable(),

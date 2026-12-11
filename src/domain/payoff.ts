@@ -20,7 +20,7 @@ export interface MergedPr {
 export type Side = "factory" | "before";
 export type SizeBucket = "small" | "medium" | "large";
 
-/** Factory branches are named by Linear: saltylvn/ops-N-… (or slty-N-… before the key was renamed). */
+/** Factory branches are named after the ticket: saltylvn/ops-N-… (or slty-N-… before the key was renamed). Branches of GitHub tickets (GH-N) are not counted yet: deferred with the new Payoff metrics. */
 const FACTORY_BRANCH = /^saltylvn\/(?:ops|slty)-(\d+)/;
 /** A revert or fix named as a whole word in a title or branch: fix, fixes, fixed, hotfix, bugfix,
  * revert (fix/…, hotfix/…, ops-9-fix-header, "Revert …"). Not "fixture", "prefix" or "suffix". */
@@ -33,7 +33,7 @@ export const MIN_SAMPLE = 5;
 
 export const classify = (branch: string): Side => (FACTORY_BRANCH.test(branch) ? "factory" : "before");
 
-/** The Linear ticket number of a Factory branch (OPS and SLTY share numbers), else null. */
+/** The ticket number of a Factory branch (OPS and SLTY share numbers), else null. */
 export function ticketNumber(branch: string): number | null {
   const m = FACTORY_BRANCH.exec(branch);
   return m ? Number(m[1]) : null;
@@ -133,13 +133,13 @@ export interface Week {
 export interface Payoff {
   overall: Comparison;
   bySize: Record<SizeBucket, Comparison>;
-  /** Factory only: Linear ticket start → its last PR merge, one per ticket; median null under MIN_SAMPLE. */
+  /** Factory only: ticket start → its last PR merge, one per ticket; median null under MIN_SAMPLE. */
   ticketToMerge: { n: number; medianH: number | null };
   /** The last WEEKS weeks, oldest first. */
   weekly: Week[];
 }
 
-/** `ticketStarts`: Linear startedAt by ticket number, for Factory tickets that have one. */
+/** `ticketStarts`: startedAt by ticket number, for Factory tickets that have one. */
 export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string>, now: Date): Payoff {
   const rework = reworked(prs);
   const bucket = (b: SizeBucket) => compare(prs.filter((p) => sizeBucket(p.changedLines) === b), rework, now);
@@ -176,11 +176,15 @@ export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string
   };
 }
 
-/** Linear start times by ticket number (OPS-N and SLTY-N share numbers), for tickets that started. */
+/**
+ * Start times by ticket number (OPS-N and SLTY-N share numbers), for tickets that started. GitHub tickets
+ * (GH-N) are left out until their branches are counted too: their numbers would otherwise pair with the
+ * old OPS branch of the same number and give a wrong ticket-to-merge time.
+ */
 export function ticketStarts(missions: readonly { id: string; startedAt: string | null }[]): Map<number, string> {
   const out = new Map<number, string>();
   for (const m of missions) {
-    const n = /^[A-Z]+-(\d+)$/.exec(m.id)?.[1];
+    const n = /^(?:OPS|SLTY)-(\d+)$/.exec(m.id)?.[1];
     if (n && m.startedAt) out.set(Number(n), m.startedAt);
   }
   return out;

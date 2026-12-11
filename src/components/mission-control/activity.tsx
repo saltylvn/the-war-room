@@ -1,4 +1,4 @@
-// Recent Linear comments, newest first, as plain text.
+// Recent ticket comments, newest first, as plain text.
 import type { ActivityItem } from "@/src/domain/model";
 import { Time } from "./ui";
 

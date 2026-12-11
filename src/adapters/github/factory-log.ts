@@ -12,6 +12,7 @@ import "server-only";
 import { DISPATCHER_LOGIN, QUEUE_ISSUES, QUEUE_REPO, SETTINGS_PATH } from "@/src/config/github";
 import { KILL_SWITCH_UNKNOWN, type KillSwitch } from "@/src/domain/model";
 import { inWindow, WINDOW_DAYS, type DispatchLog, type DispatchRun } from "@/src/domain/run-metrics";
+import { safeText } from "@/src/domain/safe-text";
 import { breacherBuildsOn, parseSettingsDoc, type FactorySettings } from "@/src/domain/settings";
 import { parseDispatchComment, stripFactoryKey } from "./dispatch-log";
 import { issueCommentCount, issueComments, type IssueComment } from "./factory-log.schema";
@@ -76,7 +77,7 @@ async function listComments(http: FactoryFilesDeps["http"], issue: number, since
 }
 
 /**
- * The dispatch log of the last 7 days (the run-metrics panel's input), same shape the Linear adapter gave:
+ * The dispatch log of the last 7 days (the run-metrics panel's input), same shape the earlier tracker's adapter gave:
  * the runs, how many lines in the window could not be read, and whether more comments exist than were read.
  * `since` is one day wider than the window (dispatcher time zones) and rounded down to the hour, so the URL
  * is the same all hour and a quiet log is answered with a free 304; the run's own timestamp and the
@@ -121,11 +122,6 @@ const SINCE = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`;
 const ON_LINE = new RegExp(String.raw`^\[Commander\] Kill switch on: ([^\r\n]+?) since=(${SINCE})$`);
 const OFF_LINE = new RegExp(String.raw`^\[Commander\] Kill switch off since=(${SINCE})$`);
 
-const REASON_MAX = 200;
-// C0, DEL and C1 controls; soft hyphen; zero-width and invisible characters; line and paragraph separators;
-// bidi marks, embeddings, overrides and isolates; the byte order mark: nothing that hides or reorders text.
-const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
-
 /** An instant that is really that calendar date (V8's Date.parse rolls 2026-02-31 over to March). */
 const realInstant = (iso: string): boolean => {
   const d = new Date(iso);
@@ -136,8 +132,8 @@ export type KillSwitchLine = { on: true; reason: string | null; since: string } 
 
 /**
  * One comment body as a kill-switch report, or null when it is not exactly one of the two lines
- * kill-switch.sh posts. The reason is untrusted text: stripped first, then capped, so hidden characters
- * cannot use up the 200 and push visible text out. Render it as plain text only.
+ * kill-switch.sh posts. The reason is untrusted text, cleaned by the shared safeText (stripped first, then
+ * cut by code point at 200). Render it as plain text only.
  */
 export function parseKillSwitchLine(body: string): KillSwitchLine | null {
   const text = stripFactoryKey(body).trimEnd();
@@ -145,7 +141,7 @@ export function parseKillSwitchLine(body: string): KillSwitchLine | null {
   if (off) return realInstant(off[1]!) ? { on: false, since: off[1]! } : null;
   const on = ON_LINE.exec(text);
   if (!on || !realInstant(on[2]!)) return null;
-  return { on: true, reason: on[1]!.replace(UNSAFE, "").trim().slice(0, REASON_MAX).trimEnd() || null, since: on[2]! };
+  return { on: true, reason: safeText(on[1]!) || null, since: on[2]! };
 }
 
 /** The newest report among the comments: by GitHub's own `created_at`, then by id (never by the text's since=). */

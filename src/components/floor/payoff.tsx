@@ -90,18 +90,18 @@ function Bars({ title, weeks, value, fmt }: { title: string; weeks: Week[]; valu
   );
 }
 
-export function PayoffPanel({ history, linear, now }: { history: DashboardData["history"]; linear: DashboardData["linear"]; now: Date }) {
+export function PayoffPanel({ history, tickets, now }: { history: DashboardData["history"]; tickets: DashboardData["tickets"]; now: Date }) {
   if (history.status === "unavailable") return <Notice source="GitHub" reason={history.reason} />;
-  const starts = linear.status === "ok" ? ticketStarts(linear.data.missions) : new Map<number, string>();
+  const starts = tickets.status === "ok" ? ticketStarts(tickets.data.missions) : new Map<number, string>();
   const p = payoff(history.data.prs, starts, now);
-  const ticket = linear.status === "unavailable" ? "Linear unavailable" : p.ticketToMerge.n >= MIN_SAMPLE && p.ticketToMerge.medianH !== null ? hours(p.ticketToMerge.medianH) : "not enough data";
+  const ticket = tickets.status === "unavailable" ? "Tickets unavailable" : p.ticketToMerge.n >= MIN_SAMPLE && p.ticketToMerge.medianH !== null ? hours(p.ticketToMerge.medianH) : "not enough data";
 
   return (
     <div className="flex flex-col gap-4">
       <Table caption="Before vs Factory, all merged PRs"><Rows cmp={p.overall} /></Table>
       <p>
         Ticket start → merge (Factory only): {ticket}
-        {linear.status === "ok" && <N n={p.ticketToMerge.n} />}
+        {tickets.status === "ok" && <N n={p.ticketToMerge.n} />}
       </p>
       <details>
         <summary className="cursor-pointer text-ink-2">Like-for-like by size</summary>
@@ -123,7 +123,7 @@ export function PayoffPanel({ history, linear, now }: { history: DashboardData["
         <li>Reworked: a later revert or fix PR within 7 days touched the same file. Rework can miss PRs with more than 100 files (only the first 100 files per PR are read).</li>
         <li>The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date).</li>
         <li>Repos on hold still count: a hold pauses new work, not past PRs.</li>
-        <li>“Before” includes bot PRs such as Dependabot. A hand-made PR on a Linear branch name (saltylvn/ops-N-…) counts as Factory.</li>
+        <li>“Before” includes bot PRs such as Dependabot. A hand-made PR on a ticket branch name (saltylvn/ops-N-…) counts as Factory.</li>
         <li>The rework share uses only PRs merged at least 7 days ago (newer ones haven’t had the full window). Fix words: fix, fixes, fixed, hotfix, bugfix, revert; “Fixing” and “Reverting” don’t count as fix words.</li>
         {history.data.unreadable.length > 0 && <li>Not counted (could not read): {history.data.unreadable.join(", ")}</li>}
       </ul>

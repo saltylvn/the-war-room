@@ -2,36 +2,41 @@
 // They live in the domain so dependencies point inward: adapters map their Zod-parsed responses
 // onto these types (and re-export them for the loader); the domain never imports an adapter.
 
-/** A Linear ticket in the OPS team. */
+/** A ticket of the Factory's work queue: an open issue, or one closed inside the Done window. */
 export interface Mission {
   id: string;
   title: string;
   state: { name: string; type: string };
   project: string | null;
-  /** The project's Linear page, when the ticket has a project. */
+  /** The project's repo page on GitHub, when the ticket has a project. */
   projectUrl: string | null;
   labels: string[];
-  /** The Agent-group label (e.g. "Breacher"), if any. */
+  /** Who holds the ticket: the signer of its newest signed comment (e.g. "Breacher"), if any. A claim, not proof. */
   agent: string | null;
   assignee: string | null;
   updatedAt: string;
-  /** When work started (Linear moves it on entering a started state); null if never. */
+  /** When work started (the earliest `state:in-progress` label event); null if never. */
   startedAt: string | null;
   url: string;
   /**
    * Why a held (Needs Commander) ticket is held: the reason slug from its newest `Suggested reason:`
-   * line, or `unexplained`. Null (or absent, for builders that predate it) when the ticket is not held.
+   * line, or `unexplained`. Null when the ticket is not held. Always set, so a builder cannot forget it.
    */
-  holdReason?: string | null;
+  holdReason: string | null;
 }
 
-/** A recent Linear comment on an OPS ticket. */
+/** A recent signed comment line on a ticket, or one of Sentinel's review rounds on its pull request. */
 export interface ActivityItem {
   issue: string | null;
-  /** Comment author; "Integration" when Linear has no user (bots, GitHub sync). */
+  /** The name the line was signed with ("Breacher"), or "Sentinel (unverified)" for a review not from the Sentinel App. */
   author: string;
   excerpt: string;
   createdAt: string;
+  /**
+   * Review rounds only: true when the Sentinel App's own account posted it. A comment line never
+   * carries the flag (anyone can type a signature), so the loop counts a round only when it is true.
+   */
+  verified?: boolean;
 }
 
 /** A pull request's CI result, from its latest workflow runs and commit statuses. */
@@ -57,8 +62,8 @@ export type RepoPullRequests =
   | { repo: string; status: "unavailable"; reason: string };
 
 /**
- * Every ticket on the board and the recent comment activity: the same shape the Linear dashboard
- * returns today, so the ticket source can change without the panels noticing.
+ * Every ticket on the board and the recent comment activity. The panels read only this shape, so the
+ * ticket source can change (one adapter behind the loader) without them noticing.
  */
 export interface TicketBoard {
   missions: Mission[];

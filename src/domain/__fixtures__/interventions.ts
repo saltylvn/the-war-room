@@ -8,7 +8,7 @@ const MIN = 60_000;
 /** An ISO time `m` minutes after a fixed base (2026-12-01T09:00Z), so tests read as a timeline. */
 export const t = (m: number) => new Date(Date.parse("2026-12-01T09:00:00.000Z") + m * MIN).toISOString();
 
-export const ticketUrl = (id: string) => `https://linear.app/saltylvn/issue/${id}`;
+export const ticketUrl = (id: string) => `https://github.com/saltylvn/the-factory/issues/${id.replace(/^\D+/, "")}`;
 
 export const move = (id: string, at: string, from: string | null, to: string | null): StateTransition => ({
   at,

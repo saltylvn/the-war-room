@@ -1,5 +1,5 @@
 // Browser smoke tests (npm run test:ui): Chromium headless shell only, against a production
-// build served with fixture data (WAR_ROOM_FIXTURES=1), so no Linear or GitHub token is needed.
+// build served with fixture data (WAR_ROOM_FIXTURES=1), so no GitHub token is needed.
 // CI builds in its own step first, so there the web server only starts the app.
 import { defineConfig, devices } from "@playwright/test";
 

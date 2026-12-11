@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { killSwitchState } from "@/src/domain/model";
 import { runMetrics, type DispatchRun } from "@/src/domain/run-metrics";
+import { parseSettingsDoc } from "@/src/domain/settings";
 import { fixtureRuns, fixtureSources, fixturesEnabled, shiftRuns } from "./fixture-sources";
 
 describe("fixturesEnabled", () => {
@@ -16,11 +19,19 @@ describe("fixturesEnabled", () => {
 });
 
 describe("fixtureSources", () => {
-  it("reads Linear fixtures through the real adapter, without a key in the env", async () => {
-    const linear = await fixtureSources().linear();
-    expect(linear.missions.map((m) => m.id)).toEqual(["SLTY-22", "SLTY-18"]);
-    expect(linear.missions[0]?.agent).toBe("Breacher");
-    expect(linear.activity.length).toBeGreaterThan(0);
+  it("reads the recorded queue through the real board adapter, without a token in the env", async () => {
+    vi.stubEnv("GITHUB_TOKEN", "");
+    try {
+      const board = await fixtureSources().tickets();
+      expect(board.missions).toHaveLength(61);
+      expect(board.skipped).toBe(6);
+      expect(board.truncated).toBe(false);
+      expect(board.missions.find((m) => m.id === "GH-193")?.agent).toBe("Breacher");
+      expect(board.missions.every((m) => /^GH-[1-9][0-9]*$/.test(m.id))).toBe(true);
+      expect(board.activity.length).toBeGreaterThan(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("reads GitHub fixtures through the real adapter: PRs on war-room, none elsewhere", async () => {
@@ -47,17 +58,34 @@ describe("fixtureSources", () => {
 });
 
 describe("fixtureSources: Factory settings", () => {
-  it("reads the settings fixture through the real adapter: benchmark on hold", async () => {
+  it("reads the settings file through the real adapter: five repos on hold, benchmark among them", async () => {
     const settings = await fixtureSources().settings();
     expect(settings.repos["saltylvn/benchmark"]).toBe("off");
+    expect(Object.values(settings.repos).filter((v) => v === "off")).toHaveLength(5);
+  });
+
+  it("is the same document as the recorded settings.md (the page and the adapter tests cannot drift apart)", async () => {
+    const recorded = parseSettingsDoc(readFileSync(new URL("../adapters/github/__fixtures__/settings.md", import.meta.url), "utf8"));
+    expect(recorded.ok).toBe(true);
+    expect(await fixtureSources().settings()).toEqual(recorded.ok ? recorded.settings : null);
   });
 });
 
-describe("fixtureSources: dispatch log", () => {
-  it("reads the committed fixture through the real adapter (3 unreadable lines)", async () => {
+describe("fixtureSources: dispatch log, builds today and kill switch", () => {
+  it("reads the committed dispatch log through the real adapter (3 unreadable lines)", async () => {
     const log = await fixtureSources().runs();
     expect(log.unreadable).toBe(3);
     expect(log.runs).toHaveLength(3);
+  });
+
+  it("counts the fixture day's Breacher builds", async () => {
+    expect(await fixtureSources().buildsToday()).toBe(2);
+  });
+
+  it("reads the decision log's newest kill-switch report: on, with its reason", async () => {
+    const ks = await fixtureSources().killSwitch();
+    expect(killSwitchState(ks)).toBe("on");
+    expect(ks).toMatchObject({ on: true, reason: "placeholder reason two" });
   });
 });
 

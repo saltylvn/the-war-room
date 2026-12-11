@@ -238,10 +238,15 @@ describe("payoff", () => {
 });
 
 describe("ticketStarts", () => {
-  it("maps ticket numbers to Linear start times, skipping tickets never started", () => {
+  it("maps ticket numbers to start times, skipping tickets never started", () => {
     const m = (id: string, startedAt: string | null) => ({ id, startedAt });
     expect(ticketStarts([m("OPS-7", "2026-12-01T00:00:00.000Z"), m("SLTY-9", null), m("weird", "2026-12-01T00:00:00.000Z")])).toEqual(
       new Map([[7, "2026-12-01T00:00:00.000Z"]]),
     );
+  });
+
+  it("leaves GitHub tickets (GH-n) out: their numbers would pair with old OPS branches of the same number", () => {
+    const m = (id: string, startedAt: string | null) => ({ id, startedAt });
+    expect(ticketStarts([m("GH-7", "2026-12-01T00:00:00.000Z"), m("OPS-8", "2026-12-02T00:00:00.000Z")])).toEqual(new Map([[8, "2026-12-02T00:00:00.000Z"]]));
   });
 });

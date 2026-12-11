@@ -18,7 +18,7 @@ export type HoldStatus = "active" | "held" | "unknown";
 export interface FloorRow {
   project: string;
   repo: string | null;
-  /** The project's Linear page (from its tickets), or null when none carries one. */
+  /** The project's repo page on GitHub (from its tickets), or null when none carries one. */
   url: string | null;
   cells: Record<FloorStage, LoopCard[]>;
   total: number;

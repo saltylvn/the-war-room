@@ -1,4 +1,4 @@
-// Shared building blocks for the mission-control view. React escapes all text, so Linear and
+// Shared building blocks for the mission-control view. React escapes all text, so ticket and
 // GitHub content is always plain text; never use the raw-HTML escape hatch here.
 import { agentColor } from "@/src/domain/stage-color";
 import { NEUTRAL_DOT, SWATCH, TONE, type Tone } from "./palette";

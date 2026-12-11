@@ -3,16 +3,22 @@ import { mission, TODO } from "./__fixtures__/builders";
 import { type ActivityItem, KILL_SWITCH_UNKNOWN, killSwitchState, type KillSwitch, type Mission, type TicketBoard } from "./model";
 
 describe("TicketBoard", () => {
-  it("has the shape of today's Linear dashboard result, built from the same Mission and ActivityItem types", () => {
+  it("is the missions, the activity and whether the read was cut short", () => {
     expectTypeOf<TicketBoard>().toEqualTypeOf<{ missions: Mission[]; activity: ActivityItem[]; truncated: boolean }>();
     const board: TicketBoard = { missions: [mission("GH-1", TODO)], activity: [], truncated: false };
     expect(board.missions).toHaveLength(1);
   });
 });
 
+describe("ActivityItem.verified", () => {
+  it("is optional: only a review round carries it (true for the Sentinel App's own account), a comment line does not", () => {
+    expectTypeOf<ActivityItem["verified"]>().toEqualTypeOf<boolean | undefined>();
+  });
+});
+
 describe("Mission.holdReason", () => {
-  it("is a string or null, and optional so builders that predate it still compile", () => {
-    expectTypeOf<Mission["holdReason"]>().toEqualTypeOf<string | null | undefined>();
+  it("is a string or null and always set: a builder that leaves it out does not compile", () => {
+    expectTypeOf<Mission["holdReason"]>().toEqualTypeOf<string | null>();
     expect(mission("GH-1", TODO).holdReason).toBeNull();
     expect(mission("GH-1", TODO, { holdReason: "needs-decision" }).holdReason).toBe("needs-decision");
   });

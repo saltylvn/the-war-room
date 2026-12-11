@@ -62,11 +62,11 @@ function stageOf(m: Mission, now: number): LoopStage | null {
   }
 }
 
-/** Latest Sentinel round per mission id, from the newest matching comment by createdAt. */
+/** Latest Sentinel round per mission id, from the newest matching review by createdAt. Only a verified review counts: a typed comment line is not Sentinel. */
 function roundsByMission(activity: ActivityItem[]): Map<string, Round> {
   const latest = new Map<string, { round: Round; createdAt: string }>();
   for (const a of activity) {
-    if (a.issue === null) continue;
+    if (a.issue === null || a.verified !== true) continue;
     const match = ROUND_RE.exec(a.excerpt);
     if (!match) continue;
     const prev = latest.get(a.issue);
@@ -85,7 +85,7 @@ const toCard = (m: Mission): LoopCard => ({
   url: m.url,
   updatedAt: m.updatedAt,
   // Only a held ticket carries a reason: an adapter that leaves a stale one on another state cannot make a chip appear.
-  holdReason: m.state.name === NEEDS_COMMANDER ? (m.holdReason ?? null) : null,
+  holdReason: m.state.name === NEEDS_COMMANDER ? m.holdReason : null,
 });
 
 export function buildLoop(missions: Mission[], activity: ActivityItem[], now: Date): LoopLane[] {

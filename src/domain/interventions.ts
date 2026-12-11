@@ -1,5 +1,5 @@
 // Interventions (Attention 3, OPS-133): every time the Commander was needed, derived from ticket
-// activity (Linear) and merged Factory PRs (GitHub), each with a trigger, a reason, how the reason
+// activity (the work queue) and merged Factory PRs (GitHub), each with a trigger, a reason, how the reason
 // was decided, and a source URL. Design doc "Accountability…" 3.1. Pure: no I/O, `now` passed in.
 //
 // Rules first, never a model: every classification below is a state name, an anchored regex or a
@@ -27,7 +27,7 @@ export type InterventionReason = (typeof INTERVENTION_REASONS)[number];
 export type ReasonOrUnexplained = InterventionReason | "unexplained";
 /**
  * Where the reason came from. `commander` (a `[Commander] Reason:` line) and `suggested` (an agent's
- * escalation line) are signed as, not verified: every agent posts under the Commander's one Linear
+ * escalation line) are signed as, not verified: every agent may post under one shared
  * account, so the UI must label them "signed as", never as proven (see `Intervention.reasonVerified`).
  */
 export type ReasonFrom = "commander" | "suggested" | "default" | "none";
@@ -41,7 +41,7 @@ export type InterventionTrigger =
   | "reopened"; // Done → any other state
 
 export interface Intervention {
-  /** Linear identifier, e.g. OPS-133. */
+  /** Ticket identifier, e.g. GH-133. */
   ticket: string;
   at: string;
   trigger: InterventionTrigger;
@@ -55,7 +55,7 @@ export interface Intervention {
   /** The PR's commits were not read (`commits: null`): there may be non-agent commits this list cannot show. */
   commitsUnknown: boolean;
   /**
-   * The ticket's Linear history or comments were cut (more than one page): a cut Express, escalation or
+   * The ticket's history or comments were cut (more than one page): a cut Express, escalation or
    * reason line may be missing, so the trigger and reason are best effort ("history incomplete").
    */
   historyTruncated: boolean;
@@ -178,7 +178,7 @@ function needsCommanderStays(moves: StateTransition[]): Array<[number, number]> 
   return stays;
 }
 
-function linearEvents(tk: TicketActivity): RawEvent[] {
+function ticketEvents(tk: TicketActivity): RawEvent[] {
   const moves = [...tk.transitions].sort(byTime);
   const comments = [...tk.comments].sort(byTime);
   const signedNear = (at: string, windowMs: number, line: RegExp) =>
@@ -250,7 +250,7 @@ export function interventions({ activity, merged, now }: InterventionsInput): In
   const nowMs = now.getTime();
   const tickets = firstPer(activity, (tk) => tk.id);
   const prs = firstPer(merged, prKey);
-  const all = [...tickets.flatMap(linearEvents), ...prs.flatMap(githubEvents)].filter((e) => ms(e.at) <= nowMs).sort(byEvent);
+  const all = [...tickets.flatMap(ticketEvents), ...prs.flatMap(githubEvents)].filter((e) => ms(e.at) <= nowMs).sort(byEvent);
   const commentsOf = new Map(tickets.map((tk) => [tk.id, tk.comments]));
   const truncated = new Set(tickets.filter((tk) => tk.truncated).map((tk) => tk.id));
 

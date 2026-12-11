@@ -1,4 +1,4 @@
-// Ops board columns from Linear missions. Pure: no I/O.
+// Ops board columns from the ticket missions. Pure: no I/O.
 import { DONE_WINDOW_DAYS } from "@/src/config/github";
 import type { Mission } from "@/src/domain/model";
 
