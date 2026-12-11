@@ -108,7 +108,26 @@ describe("buildLoop: cards", () => {
   it("carries id, title, project and its url, agent, url and updatedAt", () => {
     const m = mission("SLTY-9", IN_PROGRESS, { agent: "Breacher", project: "Factory" });
     const [card] = lane(buildLoop([m], [], NOW), "build").cards;
-    expect(card).toEqual({ id: "SLTY-9", title: m.title, project: "Factory", projectUrl: m.projectUrl, agent: "Breacher", url: m.url, updatedAt: m.updatedAt });
+    expect(card).toEqual({ id: "SLTY-9", title: m.title, project: "Factory", projectUrl: m.projectUrl, agent: "Breacher", url: m.url, updatedAt: m.updatedAt, holdReason: null });
+  });
+
+  it("carries the hold reason of a held ticket into its card", () => {
+    const held = mission("SLTY-1", NEEDS_COMMANDER, { holdReason: "needs-decision" });
+    const unexplained = mission("SLTY-2", NEEDS_COMMANDER, { holdReason: "unexplained" });
+    const decide = lane(buildLoop([held, unexplained], [], NOW), "decide").cards;
+    expect(decide.map((c) => [c.id, c.holdReason])).toEqual([["SLTY-1", "needs-decision"], ["SLTY-2", "unexplained"]]);
+  });
+
+  it("gives null for a ticket that is not held, and for a mission with no holdReason at all", () => {
+    const { holdReason: _omitted, ...bare } = mission("SLTY-3", IN_PROGRESS);
+    const lanes = buildLoop([mission("SLTY-1", IN_PROGRESS), { ...bare }], [], NOW);
+    expect(lane(lanes, "build").cards.map((c) => c.holdReason)).toEqual([null, null]);
+    expect(lane(lanes, "build").cards.every((c) => "holdReason" in c)).toBe(true);
+  });
+
+  it("carries a hold reason only for a ticket that is Needs Commander, even if an adapter left a stale one on another state", () => {
+    const stale = mission("SLTY-1", IN_PROGRESS, { holdReason: "needs-decision" });
+    expect(lane(buildLoop([stale], [], NOW), "build").cards.map((c) => c.holdReason)).toEqual([null]);
   });
 
   it("puts round only on Review cards", () => {

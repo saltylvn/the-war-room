@@ -1,7 +1,10 @@
 // Header bar: Factory label, Loop mark and wordmark, overall state, last refresh and the four counts.
 // Needs Commander links to the Merge stage of the build loop (#stage-merge).
+// Optional: the kill-switch badge (state as last reported to the queue) and a stale-data banner.
 import type { HeaderCounts } from "@/src/domain/mission-control";
+import type { KillSwitch } from "@/src/domain/model";
 import { agentColor } from "@/src/domain/stage-color";
+import { KillSwitchBadge, StaleBanner } from "./header-status";
 import { Logo } from "./logo";
 import { NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, Time } from "./ui";
 
@@ -17,7 +20,16 @@ const countClass = (key: keyof HeaderCounts, n: number | null) => (key === "redC
 
 const Unknown = () => <><span aria-hidden="true">—</span><span className="sr-only">unknown</span></>;
 
-export function Header({ counts, fetchedAt }: { counts: HeaderCounts; fetchedAt: string }) {
+interface Props {
+  counts: HeaderCounts;
+  fetchedAt: string;
+  /** The kill switch as last reported; absent draws no badge, `{ on: null }` draws "unknown". */
+  killSwitch?: KillSwitch;
+  /** ISO time GitHub became unreachable, when the page is showing the last good data. */
+  staleSince?: string;
+}
+
+export function Header({ counts, fetchedAt, killSwitch, staleSince }: Props) {
   const { attention } = counts;
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-6">
@@ -31,6 +43,7 @@ export function Header({ counts, fetchedAt }: { counts: HeaderCounts; fetchedAt:
         </div>
         <span className={`font-mono text-xs ${attention ? "text-ink" : "text-ink-2"}`}>{attention ? "Needs attention" : "All clear"}</span>
       </div>
+      {killSwitch && <KillSwitchBadge killSwitch={killSwitch} />}
       <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
         {COUNTS.map(([label, key]) => (
           <div key={key} className="flex items-baseline gap-1.5">
@@ -44,6 +57,7 @@ export function Header({ counts, fetchedAt }: { counts: HeaderCounts; fetchedAt:
       <p className="font-mono text-xs text-ink-3">
         Updated <Time iso={fetchedAt} />
       </p>
+      {staleSince && <StaleBanner since={staleSince} />}
     </header>
   );
 }
