@@ -1,39 +1,152 @@
 # War Room
 
-**Factory · Agentic Build System.** A personal, for-fun build that shows how the Factory (a private, agent-run build system) is built and how it runs: who's on what ticket, the backlog, and every PR with its CI, live on one page. Strictly read-only: it reads GitHub and writes nothing anywhere.
+**A public window into the Factory, a private agent-run software build system I designed and built.**
 
-Next.js (App Router) · TypeScript strict · Tailwind v4 · Vitest · deployed on Vercel (Hobby). There is no database, no auth library and no Server Action: nothing on the page can change anything.
+[![CI](https://github.com/saltylvn/the-war-room/actions/workflows/ci.yml/badge.svg)](https://github.com/saltylvn/the-war-room/actions/workflows/ci.yml)
 
-## Run it
-```bash
-npm ci
-cp .env.example .env.local   # the one read-only token; never commit it (chmod 600)
-npm run dev
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/build-loop-dark.png">
+  <img alt="The Factory's build loop: Plan, Approve, Build, Review, Merge, Done, with the agent working each stage" src="docs/screenshots/build-loop-light.png">
+</picture>
+
+<sub>Sample data from the built-in fixture mode (see [Try it](#try-it-no-token-needed)).</sub>
+
+## What this repo is
+
+**The Factory is my private project**: a system where a team of AI agents plans, builds and reviews software while I decide what gets built and what ships. Its code stays private. **This repo exists to give insight into it.** War Room is the Factory's read-only dashboard: it shows who is working on which ticket, what is waiting for me, every pull request with its CI, and whether the whole system is actually making me faster. The rest of this page explains why the Factory exists, how it works and what it is built to do.
+
+It is also a deliberate piece of engineering in its own right: a small, strict, well-tested app that shows how I design systems. If you want to see how I think about architecture, boundaries, failure and trust, start with [Architecture](#architecture-the-part-i-care-about-most).
+
+## Why the Factory exists
+
+Writing software involves a lot of repeatable work between an idea and a merged change: planning, building, reviewing, chasing CI. AI agents can do much of that work. The hard part is doing it **without giving up control, security or cost discipline**.
+
+The Factory is my answer to one question: *how far can agents take the middle of the delivery process while a human still decides what gets built and what ships?* It is built around five goals:
+
+| Goal | What it looks like in the Factory |
+|---|---|
+| **Speed** | A planner turns an idea into a design doc and tickets. A builder agent implements one approved ticket test-first and opens the PR, with parallel sub-teams for subtasks and review checks. A dispatcher checks the queue every 20 minutes, so work moves while I am doing something else. |
+| **Agility** | Small tickets, one PR each. A review loop sends findings back to the builder (up to 3 rounds). Each repo runs in a mode I set (for example *guarded*, where I approve every merge), and a project can be put on hold. Settings live in a file changed by pull request, so a change of policy is reviewed like code. |
+| **Transparency** | The work queue is GitHub Issues: a ticket's state is a label, so nothing hides in a side system. Agent runs, decisions and evals are written to append-only logs. This app puts all of it on one page, and when data is stale or unreadable it says so instead of showing a calm, wrong screen. |
+| **Security** | Humans approve tickets and merges; agents never merge their own work. Each role has narrow permissions: the builder acts through its own GitHub App with short-lived, single-repo tokens, and the reviewer never edits what it reviews. One kill switch pauses every agent. Text written by others (and by agents) is treated as untrusted input. |
+| **Efficiency** | Daily and per-run caps on agent work, plus the kill switch. Models are matched to the job: the strongest for planning and review, a faster one for building, the cheapest for status reports and research. Hosting and services stay on free tiers, so it adds no spend beyond my existing tools. The **Payoff** panel measures whether it is paying off (PR open-to-merge time, before and after the Factory) and states its own sample sizes. |
+
+### What an engineer or a team can take from it
+
+The value is in the patterns, and none of them depend on my stack:
+
+- **Put humans at the gates, not in the middle.** Agents do the work; a person decides what enters the pipeline and what ships.
+- **Separate duties.** Whoever builds does not review, and whoever reviews does not edit. The same principle you would use for people.
+- **Bound the autonomy.** Caps, a bounded review loop and a kill switch turn "an agent might run away" into a risk with a limit.
+- **Make the agents legible.** If you cannot see who is doing what, you cannot trust the output. Observability is part of the system, not an afterthought.
+- **Measure the claim.** "Agents make us faster" is a hypothesis. The Payoff panel tests it with before-and-after data and shows the sample size.
+- **Treat model output and ticket text as untrusted.** Both can carry instructions meant for the agent, so they get cleaned and never drive links or actions.
+
+## The loop
+
+```mermaid
+flowchart LR
+    P["Plan<br/>Planner · Recon"] --> A["Approve<br/>Commander"]
+    A --> B["Build<br/>Breacher + Teams"]
+    B --> R["Review<br/>Sentinel + Teams"]
+    R -- "findings, up to 3 rounds" --> B
+    R --> M["Merge<br/>Commander"]
+    M --> D["Done<br/>Overwatch"]
+    D -. "next idea" .-> P
 ```
 
-## Checks
-`npm run check` is the one check command (lint, typecheck, tests), the same one CI and Breacher run. CI also runs the build.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/agents-dark.png">
+  <img alt="The Factory's agents: Commander, Overwatch, Planner, Recon, Breacher, Teams, Sentinel and Operators, each with its role and its limit" src="docs/screenshots/agents-light.png">
+</picture>
+
+Every agent card ends with its limit ("Never touches main", "Never edits what it reviews", "Never installs anything"). Those limits are the design: each role is allowed to do one job.
+
+## Architecture: the part I care about most
+
+War Room is a hexagonal (ports and adapters) modular monolith in one Next.js app. Outside data enters through one adapter per system, is validated by a schema, shaped by pure functions and drawn by components that do no I/O.
+
+```mermaid
+flowchart LR
+    G["GitHub API"] --> H["GitHubHttp<br/>read-only, ETag cache"]
+    H --> S["Zod schema<br/>safeParse"]
+    S --> T["Plain types"]
+    T --> L["Loader<br/>Source: ok or unavailable"]
+    L --> D["Domain<br/>pure functions"]
+    D --> C["Components<br/>render only"]
+```
+
+The rules are **enforced by tests, not by good intentions**: `src/architecture.test.ts` fails the build if a layer imports something it should not, and `src/read-only.test.ts` fails on any write to the outside world.
+
+### Decisions and trade-offs
+
+| Decision | Why | What it costs |
+|---|---|---|
+| **Read-only, no exception.** No Server Action, no `PUT`, `PATCH` or `DELETE`, one read-only token. | A dashboard that can act becomes an attack surface and a source of surprise. Nothing on this page can change anything. | No buttons. Changes go through a pull request in the Factory repo. |
+| **Hexagonal layers, enforced by a test.** | Systems rot when rules live only in a document. The test keeps the boundaries true as the app grows. | A new layer or folder needs a deliberate change to the test. |
+| **Validate every external document with Zod.** A shape error names the path, never the values. | The outside world changes without telling you. Fail at the edge, with a useful message, and leak nothing. | A schema per response to write and keep current. |
+| **Failures are visible states.** Each source settles to `ok` or `unavailable`. | A broken source should produce a clear notice, never a crashed page or a silently empty panel. | Every panel needs an unavailable state. |
+| **Stale-while-error, but only for transient faults.** On a network error, rate limit or 5xx it serves the last good board with a "stale since…" banner. A 401, 403, 404 or a shape error is never hidden behind old data. | Keep working through a blip, but never mask a real configuration or code fault. | Server memory holds the last good board; a cold start has none and shows the notice. |
+| **Untrusted text by default.** One cleaner strips control, bidi, zero-width and tag characters. Links are built from the repo and a ticket number, never from text. | Ticket titles are written by others and by agents, so they can carry hidden or hostile content. | Some exotic characters never render. |
+| **One adapter per external system, behind loader seams.** | The work queue has already moved once, from another tracker to GitHub Issues. It took five small PRs: the read-only client and new adapters landed first behind the existing seams, then one PR switched over and removed the old adapter. | A thin layer of indirection. |
+| **Fixture mode.** The real adapters run over a fake `fetch` that serves recorded responses. It is never honoured when `VERCEL` is set. | Anyone can run the app with no token and no network, and the browser smoke test in CI uses the same path. | Fixtures must be kept in sync with real responses. |
+| **No database, a 60 s loader cache and ETag caching.** | GitHub is the source of truth. Nothing to migrate, back up or secure, and it fits a free tier. | The page can be up to a minute behind. |
+
+### Not doing
+
+A focused tool, not a platform. It deliberately has no writes, no database, no user accounts, no AI inside the app, no multi-user features, and no autonomous behaviour of its own. It observes; it does not act.
+
+## Try it (no token needed)
+
+Fixture mode runs the full app on recorded, placeholder data:
+
+```bash
+npm ci
+WAR_ROOM_FIXTURES=1 npm run dev
+```
+
+Open <http://localhost:3000>. Numbers and titles in fixture mode are sample data.
+
+To point it at a real GitHub queue, copy `.env.example` to `.env.local`, set `GITHUB_TOKEN` (read-only, see [Tokens](#tokens-one-read-only)) and run `npm run dev`.
+
+## Quality bar
+
+`npm run check` (lint, strict TypeScript, tests) is the single check command. CI runs it, then the production build and a Playwright browser smoke test against fixture data. GitHub Actions are pinned to full commit SHAs.
+
 ```bash
 npm run check   # lint, typecheck, tests
 npm run build
 npx playwright install chromium --only-shell   # once
-npm run test:ui # browser smoke test: builds, serves fixture data (WAR_ROOM_FIXTURES=1), no tokens
+npm run test:ui # browser smoke test: builds, serves fixture data, needs no tokens
 ```
 
 ## Where the data comes from
+
 Everything comes from GitHub, through one read-only client (`src/adapters/github/http.ts`):
-- **The work queue is GitHub Issues on `saltylvn/the-factory`.** A ticket is an issue, shown as `GH-<n>`. Its state is a `state:*` label (`backlog`, `todo`, `in-progress`, `in-review`, `needs-commander`), its project a `project:<name>` label, its priority an optional `priority:urgent|high|medium|low` label. An open issue that breaks these rules (no state, two states, no project, a bad or second priority) is left off and counted in a short note under Projects, as the Factory's own `queue-github.sh` skips it.
+
+- **The work queue is GitHub Issues on `saltylvn/the-factory`** (a private repo). A ticket is an issue, shown as `GH-<n>`. Its state is a `state:*` label (`backlog`, `todo`, `in-progress`, `in-review`, `needs-commander`), its project a `project:<name>` label, its priority an optional `priority:urgent|high|medium|low` label. An open issue that breaks these rules (no state, two states, no project, a bad or second priority) is left off and counted in a short note under Projects, as the Factory's own `queue-github.sh` skips it.
 - **Three log issues are not tickets:** #188 the dispatch log (run metrics, builds today), #189 the decision log (the kill switch's last report), #190 the eval log.
 - **Factory settings** are `ops/factory-settings.md` in the same repo, read from the default branch. The Settings panel only shows them; they change by a pull request in the Factory repo.
 - **PRs, CI and merged history** come from the watched repos (`src/config/repos.ts`).
 - **If GitHub can't be reached** (network error, rate limit or a 5xx) the page keeps the last good board in server memory and says "Stale: GitHub unreachable since ...". With no good board yet, or after a restart, it shows the "unavailable" notice.
 
 ## Tokens (one, read-only)
+
 `GITHUB_TOKEN` is the only secret. It is read on the server only (`src/adapters/github/http.ts`), never in a client component, never logged. Use a fine-grained token, read-only:
+
 - on `saltylvn/the-factory`: **Issues** (the queue and the log issues) and **Contents** (the settings file);
 - on the watched repos (the Factory repo included): **Pull requests**, **Commit statuses** and **Actions** (Metadata is automatic). Fine-grained tokens can't read check runs, so CI comes from Actions workflow runs. The Payoff panel reads merged PR history over GraphQL with the same token (Pull requests read; up to 24 points a load, cached 15 minutes).
 
 A 401 or 403 shows as a configuration error that names the missing permission (never the token). In Vercel, set it as a Sensitive variable.
 
 ## The previous tracker
-Until phase 7 the queue lived in a different tracker, read by `src/adapters/<that tracker>/`. Its last adapter is kept in git history at the tag `linear-adapter-last` (`git show linear-adapter-last:src/adapters/linear/linear-adapter.ts`). It could come back as **one adapter behind the loader seams** (`src/data/load-dashboard.ts` takes `tickets`, `buildsToday`, `killSwitch`, `settings` and `runs` as functions) plus its own contract test against recorded responses; nothing else in the app would change. Nothing in `app`, `lib`, `src` or `e2e` names it now (`src/architecture.test.ts`).
+
+Until phase 7 the queue lived in a different tracker, read by its own adapter. Its last adapter is kept in git history at the tag `linear-adapter-last` (`git show linear-adapter-last:src/adapters/linear/linear-adapter.ts`). It could come back as **one adapter behind the loader seams** (`src/data/load-dashboard.ts` takes `tickets`, `buildsToday`, `killSwitch`, `settings` and `runs` as functions) plus its own contract test against recorded responses; nothing else in the app would change. Nothing in `app`, `lib`, `src` or `e2e` names it now (`src/architecture.test.ts`).
+
+## Stack
+
+Next.js (App Router) · TypeScript strict · Tailwind v4 · Zod · Vitest · Playwright · deployed on Vercel (Hobby). Full layer rules, the data flow and a worked example of adding a panel are in [`docs/architecture.md`](docs/architecture.md).
+
+---
+
+Built by Tyler Clark ([@saltylvn](https://github.com/saltylvn)). A personal project: it shows how I design and build with agents, and is not a product.
