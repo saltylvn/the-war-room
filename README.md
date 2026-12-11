@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/saltylvn/the-war-room/actions/workflows/ci.yml/badge.svg)](https://github.com/saltylvn/the-war-room/actions/workflows/ci.yml)
 
+**[Open the live demo](https://war-room-demo-salty17.vercel.app)**: no sign-in, nothing to install. It runs on sample data and says so on the page.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/build-loop-dark.png">
   <img alt="The Factory's build loop: Plan, Approve, Build, Review, Merge, Done, with the agent working each stage" src="docs/screenshots/build-loop-light.png">
@@ -11,7 +13,7 @@
 
 <sub>Sample data from the built-in fixture mode.</sub>
 
-**Reviewing this as part of a hiring process?** You can run it in your browser in one click, with no token: [Review it in five minutes](#review-it-in-five-minutes).
+**Reviewing this as part of a hiring process?** Start with the [live demo](https://war-room-demo-salty17.vercel.app), then see [Review it in five minutes](#review-it-in-five-minutes) for where to look in the code.
 
 ## What this repo is
 
@@ -93,7 +95,7 @@ The rules are **enforced by tests, not by good intentions**: `src/architecture.t
 | **Stale-while-error, but only for transient faults.** On a network error, rate limit or 5xx it serves the last good board with a "stale since…" banner. A 401, 403, 404 or a shape error is never hidden behind old data. | Keep working through a blip, but never mask a real configuration or code fault. | Server memory holds the last good board; a cold start has none and shows the notice. |
 | **Untrusted text by default.** One cleaner strips control, bidi, zero-width and tag characters. Links are built from the repo and a ticket number, never from text. | Ticket titles are written by others and by agents, so they can carry hidden or hostile content. | Some exotic characters never render. |
 | **One adapter per external system, behind loader seams.** | The work queue has already moved once, from another tracker to GitHub Issues. It took five small PRs: the read-only client and new adapters landed first behind the existing seams, then one PR switched over and removed the old adapter. | A thin layer of indirection. |
-| **Fixture mode.** The real adapters run over a fake `fetch` that serves recorded responses. It is never honoured when `VERCEL` is set. | Anyone can run the app with no token and no network, and the browser smoke test in CI uses the same path. | Fixtures must be kept in sync with real responses. |
+| **Fixture mode and a fail-closed demo.** The real adapters run over a fake `fetch` that serves recorded responses. Locally it is `WAR_ROOM_FIXTURES=1`, never honoured in Vercel. The public demo uses `WAR_ROOM_DEMO=1`, which refuses to start if a GitHub token is configured, and the page always says it is sample data. | Anyone can see or run the app with no token and no network, the browser smoke test in CI uses the same path, and a demo can never sit beside real credentials. | Fixtures must be kept in sync with real responses. |
 | **No database, a 60 s loader cache and ETag caching.** | GitHub is the source of truth. Nothing to migrate, back up or secure, and it fits a free tier. | The page can be up to a minute behind. |
 
 ### Not doing
@@ -102,11 +104,13 @@ A focused tool, not a platform. It deliberately has no writes, no database, no u
 
 ## Review it in five minutes
 
-No account, token or setup is needed to run it. Fixture mode serves recorded sample data through the real adapters, so what you see is the real code path.
+No account, token or setup is needed to see it. Sample data runs through the real adapters (with a recorded stand-in for GitHub), so what you see is the real code path.
 
-**Option 1: in your browser, no install.** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/saltylvn/the-war-room) Needs a free GitHub account. The container installs, builds and serves the app on sample data, then opens it in a preview tab (first start takes a few minutes).
+**Option 1: the live demo.** [war-room-demo-salty17.vercel.app](https://war-room-demo-salty17.vercel.app) opens in any browser, no sign-in. It is a separate deployment that has no GitHub token at all; the app refuses to start in demo mode if one is ever added.
 
-**Option 2: on your machine** (Node 24 or newer):
+**Option 2: run the code in your browser.** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/saltylvn/the-war-room) Needs a free GitHub account. The container installs, builds and serves the app on sample data, then opens it in a preview tab (first start takes a few minutes).
+
+**Option 3: on your machine** (Node 24 or newer):
 
 ```bash
 git clone https://github.com/saltylvn/the-war-room.git

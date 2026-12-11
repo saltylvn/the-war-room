@@ -51,7 +51,9 @@ GitHub ──GitHubHttp (GET, one GraphQL query)──▶ adapter ──Zod sche
 
 ## Fixture mode
 
-`WAR_ROOM_FIXTURES=1` (never honoured when `VERCEL` is set) makes the loader read from `fixtureSources()`: the real adapters over a fake `fetch` that serves the recorded GitHub responses in `src/adapters/github/__fixtures__/`. No token and no network; the Playwright smoke test (`npm run test:ui`) runs against it. Recorded text in those fixtures is placeholder text.
+`WAR_ROOM_FIXTURES=1` (never honoured when `VERCEL` is set) makes the loader read from `fixtureSources()`: the real adapters over a fake `fetch` that serves the recorded GitHub responses in `src/adapters/github/__fixtures__/`. No token and no network; the Playwright smoke test (`npm run test:ui`) runs against it. Recorded titles and comments are replaced with sample text.
+
+**Public demo.** `WAR_ROOM_DEMO=1` turns on the same fixtures in a deployment (the separate, public `war-room-demo` Vercel project). It fails closed: if `GITHUB_TOKEN` is also set, `fixturesEnabled` throws and nothing is served, so a demo can never sit beside real credentials. In both modes the header shows "Demo · sample data, not live".
 
 ## Known violations
 
