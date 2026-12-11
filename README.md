@@ -17,7 +17,7 @@
 
 **War Room is the Factory's mission control.** It is where I oversee the Factory as it builds: who is working on which ticket, what is waiting for my decision, every pull request with its CI, and whether the whole system is actually making me faster. It shows me where to step in. The controls themselves (approving tickets, merging, the kill switch, settings) stay in the Factory and on GitHub, so War Room is read-only by design.
 
-The rest of this page explains why the Factory exists, how it works and what it is built to do. The last part, [How War Room is built](#how-war-room-is-built), shows how I approach architecture, boundaries, failure and trust in a small, strict, well-tested app.
+The rest of this page explains why the Factory exists, how it works and what it is built to do. [How War Room is built](#how-war-room-is-built) shows how I approach architecture, boundaries, failure and trust in a small, strict, well-tested app.
 
 ## Why the Factory exists
 
