@@ -1162,7 +1162,7 @@
      },
      {
       "number": 155,
-      "title": "Collapse quiet projects by default on mobile",
+      "title": "Collapse idle projects by default on mobile",
       "url": "https://github.com/saltylvn/the-factory/issues/155",
       "updatedAt": "2026-12-11T06:32:39Z",
       "closedAt": null,
