@@ -55,7 +55,19 @@ const SETTINGS_DOC = [
   "",
 ].join("\n");
 
+/**
+ * Sample data instead of GitHub, in one of two ways:
+ * - local fixture mode, `WAR_ROOM_FIXTURES=1`, never honoured in a Vercel deployment;
+ * - the public demo, `WAR_ROOM_DEMO=1`, for a deployment anyone can open. It refuses to start when a GitHub
+ *   token is also configured, so a public demo can never sit beside real credentials or serve real data.
+ */
 export function fixturesEnabled(env: Record<string, string | undefined>): boolean {
+  if (env.WAR_ROOM_DEMO === "1") {
+    if (env.GITHUB_TOKEN_SET) {
+      throw new Error("WAR_ROOM_DEMO=1 is set together with GITHUB_TOKEN: refusing to start. The demo serves sample data only; remove one of them.");
+    }
+    return true;
+  }
   return env.WAR_ROOM_FIXTURES === "1" && !env.VERCEL;
 }
 

@@ -6,12 +6,27 @@ import { Header } from "./header";
 
 const counts: HeaderCounts = { activeAgents: 2, openPrs: 3, redCi: 0, needsCommander: 1, attention: true };
 const FETCHED_AT = "2026-12-11T12:00:00Z";
-const render = (props: { killSwitch?: KillSwitch; staleSince?: string } = {}) =>
+const render = (props: { killSwitch?: KillSwitch; staleSince?: string; sampleData?: boolean } = {}) =>
   renderToStaticMarkup(<Header counts={counts} fetchedAt={FETCHED_AT} {...props} />);
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 const ON: KillSwitch = { on: true, reason: "runaway spend", since: "2026-12-11T10:00:00Z", reportedAt: "2026-12-11T10:00:05Z" };
 const OFF: KillSwitch = { on: false, reason: null, since: null, reportedAt: "2026-12-11T11:30:00Z" };
+
+describe("Header: sample data is labelled", () => {
+  it("says so in words, inside the header, when the page shows sample data", () => {
+    const h = render({ sampleData: true });
+    expect(h.match(/data-sample-data/g)).toHaveLength(1);
+    expect(h.indexOf("data-sample-data")).toBeGreaterThan(h.indexOf("<header"));
+    expect(h.indexOf("data-sample-data")).toBeLessThan(h.indexOf("</header>"));
+    expect(text(h)).toContain("Demo · sample data, not live");
+  });
+
+  it("draws nothing for live data", () => {
+    expect(render({ sampleData: false })).not.toContain("data-sample-data");
+    expect(render({ sampleData: false })).toBe(render());
+  });
+});
 
 describe("Header: kill switch and stale banner are optional", () => {
   it("with neither prop it renders nothing new: no badge, no banner, no status region", () => {
