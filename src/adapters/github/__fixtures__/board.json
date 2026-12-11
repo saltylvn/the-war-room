@@ -9,7 +9,7 @@
     "nodes": [
      {
       "number": 118,
-      "title": "Placeholder title for GH-118",
+      "title": "Zod schemas for every GitHub response",
       "url": "https://github.com/saltylvn/the-factory/issues/118",
       "updatedAt": "2026-12-11T00:21:59Z",
       "closedAt": null,
@@ -23,7 +23,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-10T23:36:10Z",
          "url": "https://github.com/saltylvn/the-factory/issues/118#issuecomment-7604176383",
          "author": {
@@ -31,7 +31,7 @@
          }
         },
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-10T23:48:23Z",
          "url": "https://github.com/saltylvn/the-factory/issues/118#issuecomment-7604427986",
          "author": {
@@ -39,7 +39,7 @@
          }
         },
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-11T00:21:59Z",
          "url": "https://github.com/saltylvn/the-factory/issues/118#issuecomment-7605199392",
          "author": {
@@ -54,7 +54,7 @@
      },
      {
       "number": 120,
-      "title": "Placeholder title for GH-120",
+      "title": "Architecture test for layer imports",
       "url": "https://github.com/saltylvn/the-factory/issues/120",
       "updatedAt": "2026-12-10T23:22:17Z",
       "closedAt": null,
@@ -68,7 +68,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-10T23:22:17Z",
          "url": "https://github.com/saltylvn/the-factory/issues/120#issuecomment-7603884807",
          "author": {
@@ -83,7 +83,7 @@
      },
      {
       "number": 124,
-      "title": "Placeholder title for GH-124",
+      "title": "Fixture mode for the browser smoke test",
       "url": "https://github.com/saltylvn/the-factory/issues/124",
       "updatedAt": "2026-12-10T23:04:33Z",
       "closedAt": null,
@@ -103,7 +103,7 @@
      },
      {
       "number": 126,
-      "title": "Placeholder title for GH-126",
+      "title": "Read-only test: fail on any write",
       "url": "https://github.com/saltylvn/the-factory/issues/126",
       "updatedAt": "2026-12-11T00:22:00Z",
       "closedAt": null,
@@ -117,7 +117,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-11T00:22:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/126#issuecomment-7605199733",
          "author": {
@@ -132,7 +132,7 @@
      },
      {
       "number": 128,
-      "title": "Placeholder title for GH-128",
+      "title": "Design tokens with a contrast test",
       "url": "https://github.com/saltylvn/the-factory/issues/128",
       "updatedAt": "2026-12-11T00:12:59Z",
       "closedAt": null,
@@ -146,7 +146,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-11T00:12:59Z",
          "url": "https://github.com/saltylvn/the-factory/issues/128#issuecomment-7605016520",
          "author": {
@@ -161,7 +161,7 @@
      },
      {
       "number": 130,
-      "title": "Placeholder title for GH-130",
+      "title": "Payoff panel: merge times before and after",
       "url": "https://github.com/saltylvn/the-factory/issues/130",
       "updatedAt": "2026-12-11T00:22:39Z",
       "closedAt": null,
@@ -181,7 +181,7 @@
      },
      {
       "number": 139,
-      "title": "Placeholder title for GH-139",
+      "title": "Add the check command to CI",
       "url": "https://github.com/saltylvn/the-factory/issues/139",
       "updatedAt": "2026-12-11T06:31:19Z",
       "closedAt": null,
@@ -239,7 +239,7 @@
      },
      {
       "number": 140,
-      "title": "Placeholder title for GH-140",
+      "title": "Pin dependencies and record versions",
       "url": "https://github.com/saltylvn/the-factory/issues/140",
       "updatedAt": "2026-12-11T06:31:24Z",
       "closedAt": null,
@@ -297,7 +297,7 @@
      },
      {
       "number": 141,
-      "title": "Placeholder title for GH-141",
+      "title": "Sentinel: check acceptance criteria against the diff",
       "url": "https://github.com/saltylvn/the-factory/issues/141",
       "updatedAt": "2026-12-11T06:31:29Z",
       "closedAt": null,
@@ -355,7 +355,7 @@
      },
      {
       "number": 142,
-      "title": "Placeholder title for GH-142",
+      "title": "Breacher: resume an interrupted build from its worktree",
       "url": "https://github.com/saltylvn/the-factory/issues/142",
       "updatedAt": "2026-12-11T06:31:34Z",
       "closedAt": null,
@@ -413,7 +413,7 @@
      },
      {
       "number": 143,
-      "title": "Placeholder title for GH-143",
+      "title": "Recon: cache registry lookups for a day",
       "url": "https://github.com/saltylvn/the-factory/issues/143",
       "updatedAt": "2026-12-11T06:31:40Z",
       "closedAt": null,
@@ -471,7 +471,7 @@
      },
      {
       "number": 144,
-      "title": "Placeholder title for GH-144",
+      "title": "Planner: split a design into one-PR tickets",
       "url": "https://github.com/saltylvn/the-factory/issues/144",
       "updatedAt": "2026-12-11T06:31:46Z",
       "closedAt": null,
@@ -529,7 +529,7 @@
      },
      {
       "number": 145,
-      "title": "Placeholder title for GH-145",
+      "title": "Approve a higher daily cap for review runs",
       "url": "https://github.com/saltylvn/the-factory/issues/145",
       "updatedAt": "2026-12-11T06:31:51Z",
       "closedAt": null,
@@ -556,7 +556,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "[Breacher] Blocked on a decision\nPlaceholder detail.\nSuggested reason: failed-verification",
+         "body": "[Breacher] Blocked on a decision\nThe smoke test passes locally but fails on the fixture build in CI.\nSuggested reason: failed-verification",
          "createdAt": "2026-12-11T06:40:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/145#issuecomment-9914501",
          "author": {
@@ -564,7 +564,7 @@
          }
         },
         {
-         "body": "[Overwatch] Held for the Commander\nPlaceholder detail.",
+         "body": "[Overwatch] Held for the Commander\nThe acceptance criteria need a decision on the cap.",
          "createdAt": "2026-12-11T06:50:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/145#issuecomment-9914502",
          "author": {
@@ -604,7 +604,7 @@
      },
      {
       "number": 146,
-      "title": "Placeholder title for GH-146",
+      "title": "Activity panel: filter by agent",
       "url": "https://github.com/saltylvn/the-factory/issues/146",
       "updatedAt": "2026-12-11T06:31:56Z",
       "closedAt": null,
@@ -662,7 +662,7 @@
      },
      {
       "number": 147,
-      "title": "Placeholder title for GH-147",
+      "title": "Show review rounds on each PR row",
       "url": "https://github.com/saltylvn/the-factory/issues/147",
       "updatedAt": "2026-12-11T06:32:01Z",
       "closedAt": null,
@@ -729,7 +729,7 @@
      },
      {
       "number": 148,
-      "title": "Placeholder title for GH-148",
+      "title": "Decide the stale-banner wording for partial outages",
       "url": "https://github.com/saltylvn/the-factory/issues/148",
       "updatedAt": "2026-12-11T06:32:05Z",
       "closedAt": null,
@@ -756,7 +756,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "[Sentinel] Round 3/3 · CHANGES\nPlaceholder detail.",
+         "body": "[Sentinel] Round 3/3 · CHANGES\nTwo findings remain: a missing schema test and an unhandled 403.",
          "createdAt": "2026-12-11T06:45:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/148#issuecomment-9914801",
          "author": {
@@ -796,7 +796,7 @@
      },
      {
       "number": 149,
-      "title": "Placeholder title for GH-149",
+      "title": "Payoff panel: add a 4-week rolling median",
       "url": "https://github.com/saltylvn/the-factory/issues/149",
       "updatedAt": "2026-12-11T06:32:10Z",
       "closedAt": null,
@@ -854,7 +854,7 @@
      },
      {
       "number": 150,
-      "title": "Placeholder title for GH-150",
+      "title": "Keyboard shortcuts to jump between panels",
       "url": "https://github.com/saltylvn/the-factory/issues/150",
       "updatedAt": "2026-12-11T06:32:15Z",
       "closedAt": null,
@@ -921,7 +921,7 @@
      },
      {
       "number": 151,
-      "title": "Placeholder title for GH-151",
+      "title": "Run metrics: show p90 duration beside the median",
       "url": "https://github.com/saltylvn/the-factory/issues/151",
       "updatedAt": "2026-12-11T06:32:20Z",
       "closedAt": null,
@@ -979,7 +979,7 @@
      },
      {
       "number": 152,
-      "title": "Placeholder title for GH-152",
+      "title": "Agent cards: link to the agent's last run",
       "url": "https://github.com/saltylvn/the-factory/issues/152",
       "updatedAt": "2026-12-11T06:32:24Z",
       "closedAt": null,
@@ -1037,7 +1037,7 @@
      },
      {
       "number": 153,
-      "title": "Placeholder title for GH-153",
+      "title": "Settings panel: show when the mode last changed",
       "url": "https://github.com/saltylvn/the-factory/issues/153",
       "updatedAt": "2026-12-11T06:32:29Z",
       "closedAt": null,
@@ -1104,7 +1104,7 @@
      },
      {
       "number": 154,
-      "title": "Placeholder title for GH-154",
+      "title": "Print-friendly weekly summary",
       "url": "https://github.com/saltylvn/the-factory/issues/154",
       "updatedAt": "2026-12-11T06:32:34Z",
       "closedAt": null,
@@ -1162,7 +1162,7 @@
      },
      {
       "number": 155,
-      "title": "Placeholder title for GH-155",
+      "title": "Collapse quiet projects by default on mobile",
       "url": "https://github.com/saltylvn/the-factory/issues/155",
       "updatedAt": "2026-12-11T06:32:39Z",
       "closedAt": null,
@@ -1229,7 +1229,7 @@
      },
      {
       "number": 156,
-      "title": "Placeholder title for GH-156",
+      "title": "Notice copy: name the missing token permission",
       "url": "https://github.com/saltylvn/the-factory/issues/156",
       "updatedAt": "2026-12-11T06:32:43Z",
       "closedAt": null,
@@ -1296,7 +1296,7 @@
      },
      {
       "number": 157,
-      "title": "Placeholder title for GH-157",
+      "title": "Kill switch: post the reason to the decision log",
       "url": "https://github.com/saltylvn/the-factory/issues/157",
       "updatedAt": "2026-12-11T06:32:48Z",
       "closedAt": null,
@@ -1354,7 +1354,7 @@
      },
      {
       "number": 158,
-      "title": "Placeholder title for GH-158",
+      "title": "Compact density for project rows",
       "url": "https://github.com/saltylvn/the-factory/issues/158",
       "updatedAt": "2026-12-11T06:32:53Z",
       "closedAt": null,
@@ -1412,7 +1412,7 @@
      },
      {
       "number": 159,
-      "title": "Placeholder title for GH-159",
+      "title": "Show kill switch history in Activity",
       "url": "https://github.com/saltylvn/the-factory/issues/159",
       "updatedAt": "2026-12-11T06:32:58Z",
       "closedAt": null,
@@ -1479,7 +1479,7 @@
      },
      {
       "number": 160,
-      "title": "Placeholder title for GH-160",
+      "title": "Export run metrics as CSV",
       "url": "https://github.com/saltylvn/the-factory/issues/160",
       "updatedAt": "2026-12-11T06:33:02Z",
       "closedAt": null,
@@ -1537,7 +1537,7 @@
      },
      {
       "number": 161,
-      "title": "Placeholder title for GH-161",
+      "title": "Flag tickets waiting on the Commander for a day",
       "url": "https://github.com/saltylvn/the-factory/issues/161",
       "updatedAt": "2026-12-11T06:33:07Z",
       "closedAt": null,
@@ -1595,7 +1595,7 @@
      },
      {
       "number": 162,
-      "title": "Placeholder title for GH-162",
+      "title": "Legend for the stage colours",
       "url": "https://github.com/saltylvn/the-factory/issues/162",
       "updatedAt": "2026-12-11T06:33:11Z",
       "closedAt": null,
@@ -1653,7 +1653,7 @@
      },
      {
       "number": 163,
-      "title": "Placeholder title for GH-163",
+      "title": "Payoff panel: explain the sample-size rule inline",
       "url": "https://github.com/saltylvn/the-factory/issues/163",
       "updatedAt": "2026-12-11T06:33:16Z",
       "closedAt": null,
@@ -1720,7 +1720,7 @@
      },
      {
       "number": 164,
-      "title": "Placeholder title for GH-164",
+      "title": "Eval: a diff that leaks a token must fail review",
       "url": "https://github.com/saltylvn/the-factory/issues/164",
       "updatedAt": "2026-12-11T06:33:21Z",
       "closedAt": null,
@@ -1778,7 +1778,7 @@
      },
      {
       "number": 165,
-      "title": "Placeholder title for GH-165",
+      "title": "Contract test for the merged-history query",
       "url": "https://github.com/saltylvn/the-factory/issues/165",
       "updatedAt": "2026-12-11T06:33:26Z",
       "closedAt": null,
@@ -1836,7 +1836,7 @@
      },
      {
       "number": 166,
-      "title": "Placeholder title for GH-166",
+      "title": "Share one board read per request",
       "url": "https://github.com/saltylvn/the-factory/issues/166",
       "updatedAt": "2026-12-11T06:33:31Z",
       "closedAt": null,
@@ -1894,7 +1894,7 @@
      },
      {
       "number": 167,
-      "title": "Placeholder title for GH-167",
+      "title": "Merge gate: require a passing Sentinel verdict",
       "url": "https://github.com/saltylvn/the-factory/issues/167",
       "updatedAt": "2026-12-11T06:33:36Z",
       "closedAt": null,
@@ -1952,7 +1952,7 @@
      },
      {
       "number": 168,
-      "title": "Placeholder title for GH-168",
+      "title": "Rotate the builder App key (runbook drill)",
       "url": "https://github.com/saltylvn/the-factory/issues/168",
       "updatedAt": "2026-12-11T06:33:40Z",
       "closedAt": null,
@@ -2010,7 +2010,7 @@
      },
      {
       "number": 169,
-      "title": "Placeholder title for GH-169",
+      "title": "Accessibility pass: focus order and landmarks",
       "url": "https://github.com/saltylvn/the-factory/issues/169",
       "updatedAt": "2026-12-11T06:33:45Z",
       "closedAt": null,
@@ -2077,7 +2077,7 @@
      },
      {
       "number": 170,
-      "title": "Placeholder title for GH-170",
+      "title": "Dark mode: raise contrast on muted labels",
       "url": "https://github.com/saltylvn/the-factory/issues/170",
       "updatedAt": "2026-12-11T06:33:50Z",
       "closedAt": null,
@@ -2144,7 +2144,7 @@
      },
      {
       "number": 171,
-      "title": "Placeholder title for GH-171",
+      "title": "Weekly digest of merged PRs per project",
       "url": "https://github.com/saltylvn/the-factory/issues/171",
       "updatedAt": "2026-12-11T06:33:55Z",
       "closedAt": null,
@@ -2193,7 +2193,7 @@
      },
      {
       "number": 172,
-      "title": "Placeholder title for GH-172",
+      "title": "Dispatch: back off when GitHub rate-limits",
       "url": "https://github.com/saltylvn/the-factory/issues/172",
       "updatedAt": "2026-12-11T06:34:00Z",
       "closedAt": null,
@@ -2251,7 +2251,7 @@
      },
      {
       "number": 173,
-      "title": "Placeholder title for GH-173",
+      "title": "Show eval results beside each agent",
       "url": "https://github.com/saltylvn/the-factory/issues/173",
       "updatedAt": "2026-12-11T06:34:05Z",
       "closedAt": null,
@@ -2309,7 +2309,7 @@
      },
      {
       "number": 174,
-      "title": "Placeholder title for GH-174",
+      "title": "Overwatch: flag tickets stuck in review",
       "url": "https://github.com/saltylvn/the-factory/issues/174",
       "updatedAt": "2026-12-11T06:34:10Z",
       "closedAt": null,
@@ -2376,7 +2376,7 @@
      },
      {
       "number": 175,
-      "title": "Placeholder title for GH-175",
+      "title": "Breacher: run only the tests the diff affects",
       "url": "https://github.com/saltylvn/the-factory/issues/175",
       "updatedAt": "2026-12-11T06:34:15Z",
       "closedAt": null,
@@ -2443,7 +2443,7 @@
      },
      {
       "number": 176,
-      "title": "Placeholder title for GH-176",
+      "title": "Sentinel: record the round on each verdict",
       "url": "https://github.com/saltylvn/the-factory/issues/176",
       "updatedAt": "2026-12-11T06:34:19Z",
       "closedAt": null,
@@ -2510,7 +2510,7 @@
      },
      {
       "number": 177,
-      "title": "Placeholder title for GH-177",
+      "title": "Guard: block agents from reading key files",
       "url": "https://github.com/saltylvn/the-factory/issues/177",
       "updatedAt": "2026-12-11T06:34:24Z",
       "closedAt": null,
@@ -2577,7 +2577,7 @@
      },
      {
       "number": 178,
-      "title": "Placeholder title for GH-178",
+      "title": "Status report: red CI by repo",
       "url": "https://github.com/saltylvn/the-factory/issues/178",
       "updatedAt": "2026-12-11T06:34:29Z",
       "closedAt": null,
@@ -2644,7 +2644,7 @@
      },
      {
       "number": 179,
-      "title": "Placeholder title for GH-179",
+      "title": "Link each PR to its ticket in Activity",
       "url": "https://github.com/saltylvn/the-factory/issues/179",
       "updatedAt": "2026-12-11T06:34:34Z",
       "closedAt": null,
@@ -2711,7 +2711,7 @@
      },
      {
       "number": 180,
-      "title": "Placeholder title for GH-180",
+      "title": "Remove worktrees after their PR merges",
       "url": "https://github.com/saltylvn/the-factory/issues/180",
       "updatedAt": "2026-12-11T06:34:39Z",
       "closedAt": null,
@@ -2778,7 +2778,7 @@
      },
      {
       "number": 181,
-      "title": "Placeholder title for GH-181",
+      "title": "Per-role token budget in the dispatch log",
       "url": "https://github.com/saltylvn/the-factory/issues/181",
       "updatedAt": "2026-12-11T06:34:45Z",
       "closedAt": null,
@@ -2836,7 +2836,7 @@
      },
      {
       "number": 182,
-      "title": "Placeholder title for GH-182",
+      "title": "Eval: grade review findings against a checklist",
       "url": "https://github.com/saltylvn/the-factory/issues/182",
       "updatedAt": "2026-12-11T06:34:51Z",
       "closedAt": null,
@@ -2894,7 +2894,7 @@
      },
      {
       "number": 183,
-      "title": "Placeholder title for GH-183",
+      "title": "Recon: audit template for new MCP servers",
       "url": "https://github.com/saltylvn/the-factory/issues/183",
       "updatedAt": "2026-12-11T06:34:55Z",
       "closedAt": null,
@@ -2952,7 +2952,7 @@
      },
      {
       "number": 184,
-      "title": "Placeholder title for GH-184",
+      "title": "Dispatch: one run at a time per repo",
       "url": "https://github.com/saltylvn/the-factory/issues/184",
       "updatedAt": "2026-12-11T06:35:01Z",
       "closedAt": null,
@@ -3019,7 +3019,7 @@
      },
      {
       "number": 185,
-      "title": "Placeholder title for GH-185",
+      "title": "Starter template: include the architecture test",
       "url": "https://github.com/saltylvn/the-factory/issues/185",
       "updatedAt": "2026-12-11T06:35:06Z",
       "closedAt": null,
@@ -3086,7 +3086,7 @@
      },
      {
       "number": 186,
-      "title": "Placeholder title for GH-186",
+      "title": "Planner: a Not Doing list on every design",
       "url": "https://github.com/saltylvn/the-factory/issues/186",
       "updatedAt": "2026-12-11T06:35:11Z",
       "closedAt": null,
@@ -3144,7 +3144,7 @@
      },
      {
       "number": 187,
-      "title": "Placeholder title for GH-187",
+      "title": "Runbook: recover from a bad merge",
       "url": "https://github.com/saltylvn/the-factory/issues/187",
       "updatedAt": "2026-12-11T06:35:16Z",
       "closedAt": null,
@@ -3202,7 +3202,7 @@
      },
      {
       "number": 188,
-      "title": "Placeholder title for GH-188",
+      "title": "Dispatch log",
       "url": "https://github.com/saltylvn/the-factory/issues/188",
       "updatedAt": "2026-12-11T06:37:37Z",
       "closedAt": null,
@@ -3242,7 +3242,7 @@
      },
      {
       "number": 189,
-      "title": "Placeholder title for GH-189",
+      "title": "Decision log",
       "url": "https://github.com/saltylvn/the-factory/issues/189",
       "updatedAt": "2026-12-11T06:37:42Z",
       "closedAt": null,
@@ -3282,7 +3282,7 @@
      },
      {
       "number": 190,
-      "title": "Placeholder title for GH-190",
+      "title": "Eval log",
       "url": "https://github.com/saltylvn/the-factory/issues/190",
       "updatedAt": "2026-12-11T06:37:53Z",
       "closedAt": null,
@@ -3322,7 +3322,7 @@
      },
      {
       "number": 191,
-      "title": "Placeholder title for GH-191",
+      "title": "Run the check slots in parallel",
       "url": "https://github.com/saltylvn/the-factory/issues/191",
       "updatedAt": "2026-12-11T06:49:34Z",
       "closedAt": null,
@@ -3371,7 +3371,7 @@
      },
      {
       "number": 192,
-      "title": "Placeholder title for GH-192",
+      "title": "Breacher: open PRs as the agent App",
       "url": "https://github.com/saltylvn/the-factory/issues/192",
       "updatedAt": "2026-12-11T07:49:56Z",
       "closedAt": null,
@@ -3398,7 +3398,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "[Commander] Placeholder approval line.",
+         "body": "[Commander] Approved. Keep it to one PR.",
          "createdAt": "2026-12-11T07:48:22Z",
          "url": "https://github.com/saltylvn/the-factory/issues/192#issuecomment-7613784761",
          "author": {
@@ -3406,7 +3406,7 @@
          }
         },
         {
-         "body": "[Breacher] Placeholder progress note.",
+         "body": "[Breacher] Tests written; implementing the token exchange.",
          "createdAt": "2026-12-11T08:30:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/192#issuecomment-9919202",
          "author": {
@@ -3458,7 +3458,7 @@
      },
      {
       "number": 193,
-      "title": "Placeholder title for GH-193",
+      "title": "Floor: show the hold reason on blocked tickets",
       "url": "https://github.com/saltylvn/the-factory/issues/193",
       "updatedAt": "2026-12-11T07:37:11Z",
       "closedAt": null,
@@ -3485,7 +3485,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "[Breacher] Started GH-193\nPlaceholder detail.",
+         "body": "[Breacher] Started GH-193\nStarting with a failing test for the hold-reason chip.",
          "createdAt": "2026-12-11T08:00:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/193#issuecomment-9919301",
          "author": {
@@ -3525,7 +3525,7 @@
      },
      {
       "number": 194,
-      "title": "Placeholder title for GH-194",
+      "title": "Track time-in-stage for each ticket",
       "url": "https://github.com/saltylvn/the-factory/issues/194",
       "updatedAt": "2026-12-11T07:37:17Z",
       "closedAt": null,
@@ -3583,7 +3583,7 @@
      },
      {
       "number": 195,
-      "title": "Placeholder title for GH-195",
+      "title": "Show today's dispatch cap usage",
       "url": "https://github.com/saltylvn/the-factory/issues/195",
       "updatedAt": "2026-12-11T07:37:24Z",
       "closedAt": null,
@@ -3641,7 +3641,7 @@
      },
      {
       "number": 196,
-      "title": "Placeholder title for GH-196",
+      "title": "Overwatch: mirror each dispatch run to the log issue",
       "url": "https://github.com/saltylvn/the-factory/issues/196",
       "updatedAt": "2026-12-11T09:10:00Z",
       "closedAt": null,
@@ -3668,7 +3668,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "[Breacher] PR opened for GH-196\nPlaceholder detail.",
+         "body": "[Breacher] PR opened for GH-196\nTests first, then the change. Check passes locally.",
          "createdAt": "2026-12-11T09:05:00Z",
          "url": "https://github.com/saltylvn/the-factory/issues/196#issuecomment-9919601",
          "author": {
@@ -3714,7 +3714,7 @@
      },
      {
       "number": 197,
-      "title": "Placeholder title for GH-197",
+      "title": "Empty-state copy for a quiet day",
       "url": "https://github.com/saltylvn/the-factory/issues/197",
       "updatedAt": "2026-12-11T07:37:38Z",
       "closedAt": null,
@@ -3781,7 +3781,7 @@
      },
      {
       "number": 198,
-      "title": "Placeholder title for GH-198",
+      "title": "Snapshot test for the build loop panel",
       "url": "https://github.com/saltylvn/the-factory/issues/198",
       "updatedAt": "2026-12-11T07:37:44Z",
       "closedAt": null,
@@ -3846,7 +3846,7 @@
     "nodes": [
      {
       "number": 123,
-      "title": "Placeholder title for GH-123",
+      "title": "Strip bidi and zero-width characters from ticket text",
       "url": "https://github.com/saltylvn/the-factory/issues/123",
       "updatedAt": "2026-12-11T00:21:37Z",
       "closedAt": "2026-12-11T00:21:37Z",
@@ -3866,7 +3866,7 @@
      },
      {
       "number": 122,
-      "title": "Placeholder title for GH-122",
+      "title": "Stale-while-error fallback for the board",
       "url": "https://github.com/saltylvn/the-factory/issues/122",
       "updatedAt": "2026-12-10T23:58:15Z",
       "closedAt": "2026-12-10T23:58:15Z",
@@ -3880,7 +3880,7 @@
       "comments": {
        "nodes": [
         {
-         "body": "Placeholder comment text.",
+         "body": "Looks good. Keep the adapter read-only.",
          "createdAt": "2026-12-10T23:58:15Z",
          "url": "https://github.com/saltylvn/the-factory/issues/122#issuecomment-7604647687",
          "author": {
@@ -3895,7 +3895,7 @@
      },
      {
       "number": 111,
-      "title": "Placeholder title for GH-111",
+      "title": "Read-only GitHub client with an ETag cache",
       "url": "https://github.com/saltylvn/the-factory/issues/111",
       "updatedAt": "2026-12-10T03:51:08Z",
       "closedAt": "2026-12-10T03:51:08Z",
@@ -3915,7 +3915,7 @@
      },
      {
       "number": 110,
-      "title": "Placeholder title for GH-110",
+      "title": "Dispatch: skip tickets whose repo is on hold",
       "url": "https://github.com/saltylvn/the-factory/issues/110",
       "updatedAt": "2026-12-10T12:00:00Z",
       "closedAt": "2026-12-10T12:00:00Z",
@@ -3945,7 +3945,7 @@
      },
      {
       "number": 109,
-      "title": "Placeholder title for GH-109",
+      "title": "Pin GitHub Actions to commit SHAs",
       "url": "https://github.com/saltylvn/the-factory/issues/109",
       "updatedAt": "2026-12-10T08:00:00Z",
       "closedAt": "2026-11-20T08:00:00Z",

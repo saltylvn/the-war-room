@@ -361,7 +361,7 @@ describe("getKillSwitch", () => {
     const { http, calls } = decisionLog(log189);
     expect(await getKillSwitch({ http })).toEqual({
       on: true,
-      reason: "placeholder reason two",
+      reason: "reviewing the merge gate change",
       since: "2026-12-10T22:05:00Z",
       reportedAt: "2026-12-10T22:05:30Z",
     });
