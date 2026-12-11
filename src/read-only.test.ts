@@ -24,8 +24,8 @@ const POST_ALLOWED = ["src/adapters/github/github-adapter.ts", "src/adapters/git
 
 /** A "use server" directive at any indentation: top of file or inline in a function body. */
 const USE_SERVER = /^\s*["']use server["'];?\s*$/m;
-const WRITE_METHOD = /method:\s*["'](?:PUT|PATCH|DELETE)["']/;
-const POST = /method:\s*["']POST["']/;
+const WRITE_METHOD = /method:\s*["'](?:PUT|PATCH|DELETE)["']/i;
+const POST = /method:\s*["']POST["']/i;
 
 describe("read-only", () => {
   it("sends no PUT, PATCH or DELETE anywhere", () => {
@@ -48,6 +48,9 @@ describe("read-only", () => {
     expect(USE_SERVER.test('const s = "use server is a directive";')).toBe(false);
     for (const m of ["PUT", "PATCH", "DELETE"]) expect(WRITE_METHOD.test(`fetch(u, { method: "${m}" })`)).toBe(true);
     expect(WRITE_METHOD.test('fetch(u, { method: "GET" })')).toBe(false);
+    // fetch accepts lower case too: a scan that only sees upper case would miss it.
+    for (const m of ["put", "Patch", "delete"]) expect(WRITE_METHOD.test(`fetch(u, { method: "${m}" })`)).toBe(true);
+    expect(POST.test("fetch(u, { method: 'post' })")).toBe(true);
     expect(POST.test("fetch(u, { method: 'POST', body })")).toBe(true);
   });
 

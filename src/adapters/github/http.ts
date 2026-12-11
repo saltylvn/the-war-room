@@ -259,7 +259,7 @@ function assertPath(path: string): void {
   }
 }
 
-/** The GraphQL operation keywords that are never part of a query we send. Spelled in two parts so the architecture scan for write documents (src/one-write.test.ts) stays exact. */
+/** The GraphQL operation keywords that are never part of a query we send. Spelled in two parts so the architecture scan for write documents (src/read-only.test.ts) stays exact. */
 const NOT_A_QUERY = new RegExp(`\\b(?:${["mut", "ation"].join("")}|subscription)\\b`, "i");
 
 /** A GraphQL document may only be a query (the `query` keyword or the `{` shorthand, after any `#` comment lines) with no write or subscription keyword anywhere. */

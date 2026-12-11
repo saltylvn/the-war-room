@@ -1,6 +1,6 @@
 # War Room
 
-**Factory · Agentic Build System.** War Room is the Commander's personal, for-fun build: one page that shows how the Factory is built, how it runs and everything involved (agents, tickets, PRs, CI). It is for oversight and learning, not a product. The work queue is GitHub Issues on `saltylvn/the-factory`; Factory-wide design notes are in `~/Builder/playbook`.
+**Factory · Agentic Build System.** War Room is the Commander's personal, for-fun build: one page that shows how the Factory is built, how it runs and everything involved (agents, tickets, PRs, CI). It is for oversight and learning, not a product. The work queue is GitHub Issues on `saltylvn/the-factory`; Design docs live in the Factory repo under `playbook/design/` (this build's is `war-room-phase-7.md`), and Factory-wide notes in `~/Builder/playbook`.
 Defaults: `~/Builder/playbook/stack/default-stack.md`. Record only what differs here.
 Architecture (layers, data flow, rules, adding a panel): `docs/architecture.md`, enforced by `src/architecture.test.ts`.
 
