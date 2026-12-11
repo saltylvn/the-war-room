@@ -9,7 +9,9 @@
   <img alt="The Factory's build loop: Plan, Approve, Build, Review, Merge, Done, with the agent working each stage" src="docs/screenshots/build-loop-light.png">
 </picture>
 
-<sub>Sample data from the built-in fixture mode (see [Try it](#try-it-no-token-needed)).</sub>
+<sub>Sample data from the built-in fixture mode.</sub>
+
+**Reviewing this as part of a hiring process?** You can run it in your browser in one click, with no token: [Review it in five minutes](#review-it-in-five-minutes).
 
 ## What this repo is
 
@@ -98,18 +100,48 @@ The rules are **enforced by tests, not by good intentions**: `src/architecture.t
 
 A focused tool, not a platform. It deliberately has no writes, no database, no user accounts, no AI inside the app, no multi-user features, and no autonomous behaviour of its own. It observes; it does not act.
 
-## Try it (no token needed)
+## Review it in five minutes
 
-Fixture mode runs the full app on recorded, placeholder data:
+No account, token or setup is needed to run it. Fixture mode serves recorded sample data through the real adapters, so what you see is the real code path.
+
+**Option 1: in your browser, no install.** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/saltylvn/the-war-room) Needs a free GitHub account. The container installs, builds and serves the app on sample data, then opens it in a preview tab (first start takes a few minutes).
+
+**Option 2: on your machine** (Node 24 or newer):
 
 ```bash
+git clone https://github.com/saltylvn/the-war-room.git
+cd the-war-room
 npm ci
 WAR_ROOM_FIXTURES=1 npm run dev
 ```
 
-Open <http://localhost:3000>. Numbers and titles in fixture mode are sample data.
+Then open `http://localhost:3000` in your browser. Titles and numbers are sample data.
 
-To point it at a real GitHub queue, copy `.env.example` to `.env.local`, set `GITHUB_TOKEN` (read-only, see [Tokens](#tokens-one-read-only)) and run `npm run dev`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/projects-dark.png">
+  <img alt="The Projects panel: tickets for one project move left to right through Plan, Approve, Build, Review, Merge and Done. A green outline marks a ticket that needs the Commander, with the reason beside it" src="docs/screenshots/projects-light.png">
+</picture>
+
+Each project is a row and tickets move left to right. A green outline means the ticket is waiting for me, with the hold reason beside it.
+
+### Where to look
+
+| If you want to see… | Open |
+|---|---|
+| The rules that keep the layers apart (try adding an import from `adapters` into `domain` and run the check) | `src/architecture.test.ts` |
+| The proof that nothing can write | `src/read-only.test.ts` |
+| The one read-only client: timeouts, ETag cache, typed errors, token redaction | `src/adapters/github/http.ts` |
+| Validation at the boundary | `src/adapters/github/` (`schema.ts` files) |
+| Failure handling and the stale fallback | `src/data/load-dashboard.ts` |
+| Untrusted-text handling | `src/domain/safe-text.ts` |
+| Pure domain logic with tests beside it | `src/domain/` |
+| The full design | [`docs/architecture.md`](docs/architecture.md) |
+
+```bash
+npm run check   # lint, strict typecheck, tests: the same command CI runs
+```
+
+To point it at a real GitHub queue instead, copy `.env.example` to `.env.local`, set `GITHUB_TOKEN` (read-only, see [Tokens](#tokens-one-read-only)) and run `npm run dev`.
 
 ## Quality bar
 

@@ -85,7 +85,7 @@ describe("fixtureSources: dispatch log, builds today and kill switch", () => {
   it("reads the decision log's newest kill-switch report: on, with its reason", async () => {
     const ks = await fixtureSources().killSwitch();
     expect(killSwitchState(ks)).toBe("on");
-    expect(ks).toMatchObject({ on: true, reason: "placeholder reason two" });
+    expect(ks).toMatchObject({ on: true, reason: "reviewing the merge gate change" });
   });
 });
 

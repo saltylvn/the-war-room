@@ -14,7 +14,7 @@
     "created_at": "2026-12-07T15:00:00Z",
     "updated_at": "2026-12-07T15:00:00Z",
     "author_association": "NONE",
-    "body": "[Commander] Decision: placeholder text for a decision.\n\n<!-- factory-key: decision-aaaaaaaaaaaaaaaa -->"
+    "body": "[Commander] Decision: raise the sprint caps until Friday.\n\n<!-- factory-key: decision-aaaaaaaaaaaaaaaa -->"
   },
   {
     "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810002",
@@ -31,7 +31,7 @@
     "created_at": "2026-12-08T09:15:30Z",
     "updated_at": "2026-12-08T09:15:30Z",
     "author_association": "NONE",
-    "body": "[Commander] Kill switch on: placeholder reason one since=2026-12-08T09:15:00Z\n\n<!-- factory-key: kill-switch-on-1796721300 -->"
+    "body": "[Commander] Kill switch on: key rotation drill since=2026-12-08T09:15:00Z\n\n<!-- factory-key: kill-switch-on-1796721300 -->"
   },
   {
     "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810003",
@@ -65,7 +65,7 @@
     "created_at": "2026-12-09T08:00:00Z",
     "updated_at": "2026-12-09T08:00:00Z",
     "author_association": "NONE",
-    "body": "[Commander] Decision: another placeholder decision.\n\n<!-- factory-key: decision-bbbbbbbbbbbbbbbb -->"
+    "body": "[Commander] Decision: keep guarded mode on every repo this week.\n\n<!-- factory-key: decision-bbbbbbbbbbbbbbbb -->"
   },
   {
     "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810005",
@@ -82,7 +82,7 @@
     "created_at": "2026-12-10T22:05:30Z",
     "updated_at": "2026-12-10T22:05:30Z",
     "author_association": "NONE",
-    "body": "[Commander] Kill switch on: placeholder reason two since=2026-12-10T22:05:00Z\n\n<!-- factory-key: kill-switch-on-1797026700 -->"
+    "body": "[Commander] Kill switch on: reviewing the merge gate change since=2026-12-10T22:05:00Z\n\n<!-- factory-key: kill-switch-on-1797026700 -->"
   },
   {
     "url": "https://api.github.com/repos/saltylvn/the-factory/issues/comments/7613810006",

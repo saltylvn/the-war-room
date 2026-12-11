@@ -1,0 +1,24 @@
+{
+  // One-click review environment: GitHub Codespaces runs War Room on recorded sample data.
+  // Fixture mode needs no token and makes no network calls to GitHub (src/data/fixture-sources.ts).
+  "name": "War Room (sample data)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+  "containerEnv": {
+    "WAR_ROOM_FIXTURES": "1",
+    "NEXT_TELEMETRY_DISABLED": "1"
+  },
+  // Same install as CI (no install scripts), then a production build: `next start` serves
+  // cleanly behind the Codespaces port forward.
+  "postCreateCommand": "npm ci --ignore-scripts && npm run build",
+  // Once per container start (not per attach), in the background so the terminal stays free.
+  "postStartCommand": "nohup npm run start > /tmp/war-room.log 2>&1 &",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "War Room", "onAutoForward": "openPreview" }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md", "docs/architecture.md"]
+    }
+  }
+}

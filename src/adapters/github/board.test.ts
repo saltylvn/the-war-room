@@ -1,7 +1,7 @@
 // Board adapter tests: a fake fetch under the real GitHubHttp client, answering from the recorded fixtures.
 //
 // __fixtures__/board.json and pr-reviews.json are recordings of the live queue (saltylvn/the-factory) made with
-// `gh api graphql`, then sanitized: every title and body is a placeholder, ids, labels, logins and timestamps are
+// `gh api graphql`, then sanitized: every title and body is replaced with sample text, ids, labels, logins and timestamps are
 // real. The live queue has almost no signed comments or Sentinel reviews yet, so these rows are synthesized in the
 // recorded shape: GH-196 moved to state:in-review; signed comments on GH-145 (held, with a reason), GH-148 (held,
 // no reason), GH-192, GH-193 and GH-196; closed GH-110 (not planned) and GH-109 (closed before the Done window);
@@ -212,7 +212,7 @@ describe("getBoard: one normal load", () => {
     const { board } = await load();
     expect(mission(board, "GH-193")).toEqual({
       id: "GH-193",
-      title: "Placeholder title for GH-193",
+      title: "Floor: show the hold reason on blocked tickets",
       state: { name: "In Progress", type: "started" },
       project: "War Room",
       projectUrl: "https://github.com/saltylvn/the-war-room",
@@ -429,7 +429,7 @@ describe("getBoard: holder, hold reason and activity", () => {
     expect(board.activity).toEqual([
       { issue: "GH-193", author: "Sentinel", excerpt: "[Sentinel] Round 2/3 · APPROVE", createdAt: "2026-12-11T09:30:00Z", verified: true },
       { issue: "GH-196", author: "Breacher", excerpt: "[Breacher] PR opened for GH-196", createdAt: "2026-12-11T09:05:00Z" },
-      { issue: "GH-192", author: "Breacher", excerpt: "[Breacher] Placeholder progress note.", createdAt: "2026-12-11T08:30:00Z" },
+      { issue: "GH-192", author: "Breacher", excerpt: "[Breacher] Tests written; implementing the token exchange.", createdAt: "2026-12-11T08:30:00Z" },
       { issue: "GH-193", author: "Breacher", excerpt: "[Breacher] Started GH-193", createdAt: "2026-12-11T08:00:00Z" },
       { issue: "GH-145", author: "Overwatch", excerpt: "[Overwatch] Held for the Commander", createdAt: "2026-12-11T06:50:00Z" },
       { issue: "GH-148", author: "Sentinel", excerpt: "[Sentinel] Round 3/3 · CHANGES", createdAt: "2026-12-11T06:45:00Z" },
@@ -743,7 +743,7 @@ describe("recorded fixtures", () => {
   it("have no tokens and no real text", () => {
     const text = JSON.stringify([boardFixture, reviewsFixture]);
     expect(text).not.toMatch(/gh[pousr]_[A-Za-z0-9]{16,}|github_pat_/);
-    expect(text).toContain("Placeholder title for GH-193");
+    expect(text).toContain("Floor: show the hold reason on blocked tickets");
     expect(reviewsFixture.data.search.nodes).toHaveLength(30);
   });
 });
