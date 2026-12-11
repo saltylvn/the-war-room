@@ -1,6 +1,6 @@
 # War Room
 
-**A public window into the Factory, a private agent-run software build system I designed and built.**
+**The Factory is the real build: a private system I designed where AI agents build software under my direction. War Room is its mission control, and this repo is the public window into it.**
 
 [![CI](https://github.com/saltylvn/the-war-room/actions/workflows/ci.yml/badge.svg)](https://github.com/saltylvn/the-war-room/actions/workflows/ci.yml)
 
@@ -13,9 +13,11 @@
 
 ## What this repo is
 
-**The Factory is my private project**: a system where a team of AI agents plans, builds and reviews software while I decide what gets built and what ships. Its code stays private. **This repo exists to give insight into it.** War Room is the Factory's read-only dashboard: it shows who is working on which ticket, what is waiting for me, every pull request with its CI, and whether the whole system is actually making me faster. The rest of this page explains why the Factory exists, how it works and what it is built to do.
+**The Factory is the real build.** It is my private project: a system where a team of AI agents plans, builds and reviews software while I decide what gets built and what ships. Its code stays private. **This repo exists to give insight into it.**
 
-It is also a deliberate piece of engineering in its own right: a small, strict, well-tested app that shows how I design systems. If you want to see how I think about architecture, boundaries, failure and trust, start with [Architecture](#architecture-the-part-i-care-about-most).
+**War Room is the Factory's mission control.** It is where I oversee the Factory as it builds: who is working on which ticket, what is waiting for my decision, every pull request with its CI, and whether the whole system is actually making me faster. It shows me where to step in. The controls themselves (approving tickets, merging, the kill switch, settings) stay in the Factory and on GitHub, so War Room is read-only by design.
+
+The rest of this page explains why the Factory exists, how it works and what it is built to do. The last part, [How War Room is built](#how-war-room-is-built), shows how I approach architecture, boundaries, failure and trust in a small, strict, well-tested app.
 
 ## Why the Factory exists
 
@@ -62,7 +64,7 @@ flowchart LR
 
 Every agent card ends with its limit ("Never touches main", "Never edits what it reviews", "Never installs anything"). Those limits are the design: each role is allowed to do one job.
 
-## Architecture: the part I care about most
+## How War Room is built
 
 War Room is a hexagonal (ports and adapters) modular monolith in one Next.js app. Outside data enters through one adapter per system, is validated by a schema, shaped by pure functions and drawn by components that do no I/O.
 
