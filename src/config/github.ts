@@ -1,0 +1,31 @@
+// Static facts about the Factory's work queue on GitHub (the queue repo's issues, the Sentinel
+// reviewer's login, the settings file). Constants only: the one credential, GITHUB_TOKEN, is read
+// by the GitHub adapter, never here.
+
+/** The queue repo: the Factory's own, where every ticket is an issue (mirrors ~/Builder/ops/projects.tsv). */
+export const QUEUE_REPO = { owner: "saltylvn", name: "the-factory", full: "saltylvn/the-factory" } as const;
+
+/** The log issues in the queue repo, by number (numbers never change; titles do). */
+export const QUEUE_ISSUES = {
+  /** One "[Overwatch] Dispatch run <line>" comment per dispatch run. */
+  dispatchLog: 188,
+  /** Decisions; also carries the kill-switch mirror lines ("[Commander] Kill switch on/off"). */
+  decisionLog: 189,
+  /** Eval results. */
+  evalLog: 190,
+} as const;
+
+/** The GitHub login Sentinel's reviews post under; a review only counts as verified when it is this one. */
+export const SENTINEL_LOGIN = "factory-sentinel-agent[bot]";
+
+/** The Factory settings doc, relative to the queue repo's root. */
+export const SETTINGS_PATH = "ops/factory-settings.md";
+
+/** A link is only ever built from GitHub API url fields that start with this. */
+export const ALLOWED_LINK_PREFIX = "https://github.com/saltylvn/";
+
+/** Done tickets stay on the board this many days after they close. */
+export const DONE_WINDOW_DAYS = 7;
+
+/** How the agents sign a comment's first line (agent-comms protocol). A signature is a claim, not proof. */
+export const SIGNER_TAGS = ["[Breacher]", "[Sentinel]", "[Recon]", "[Planner]", "[Overwatch]"] as const;

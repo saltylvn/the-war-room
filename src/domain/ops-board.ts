@@ -1,4 +1,5 @@
 // Ops board columns from Linear missions. Pure: no I/O.
+import { DONE_WINDOW_DAYS } from "@/src/config/github";
 import type { Mission } from "@/src/domain/model";
 
 export const COLUMNS = ["Backlog", "Todo", "In Progress", "In Review", "Done"] as const;
@@ -6,7 +7,7 @@ export type Column = (typeof COLUMNS)[number];
 export type OpsBoard = Record<Column, Mission[]>;
 
 /** Done missions older than this drop off the board. */
-export const DONE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+export const DONE_WINDOW_MS = DONE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 /** Column by state type, with In Review split out of "started" (Needs Commander stays In Progress). */
 function columnOf(m: Mission): Column | null {

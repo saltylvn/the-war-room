@@ -18,6 +18,11 @@ export interface Mission {
   /** When work started (Linear moves it on entering a started state); null if never. */
   startedAt: string | null;
   url: string;
+  /**
+   * Why a held (Needs Commander) ticket is held: the reason slug from its newest `Suggested reason:`
+   * line, or `unexplained`. Null (or absent, for builders that predate it) when the ticket is not held.
+   */
+  holdReason?: string | null;
 }
 
 /** A recent Linear comment on an OPS ticket. */
@@ -50,3 +55,38 @@ export interface PullRequestSummary {
 export type RepoPullRequests =
   | { repo: string; status: "ok"; pullRequests: PullRequestSummary[] }
   | { repo: string; status: "unavailable"; reason: string };
+
+/**
+ * Every ticket on the board and the recent comment activity: the same shape the Linear dashboard
+ * returns today, so the ticket source can change without the panels noticing.
+ */
+export interface TicketBoard {
+  missions: Mission[];
+  activity: ActivityItem[];
+  /** True when the tracker has more tickets than the read covered: shown, not hidden. */
+  truncated: boolean;
+}
+
+/**
+ * The Factory's kill switch as last reported to the queue. `{ on: null }` means unknown (no report,
+ * or it could not be read) and is never to be shown as off.
+ */
+export type KillSwitch =
+  | {
+      on: boolean;
+      /** Why it was thrown, when the report says. */
+      reason: string | null;
+      /** When it was thrown (ISO), when the report says. */
+      since: string | null;
+      /** When this state was reported (ISO): "last reported <time>". */
+      reportedAt: string | null;
+    }
+  | { on: null };
+
+export const KILL_SWITCH_UNKNOWN: KillSwitch = { on: null };
+
+/** Three-way reading of a kill switch; unknown is its own state, never off. */
+export function killSwitchState(k: KillSwitch): "on" | "off" | "unknown" {
+  if (k.on === null) return "unknown";
+  return k.on ? "on" : "off";
+}
