@@ -84,7 +84,8 @@ const toCard = (m: Mission): LoopCard => ({
   agent: m.agent,
   url: m.url,
   updatedAt: m.updatedAt,
-  holdReason: m.holdReason ?? null,
+  // Only a held ticket carries a reason: an adapter that leaves a stale one on another state cannot make a chip appear.
+  holdReason: m.state.name === NEEDS_COMMANDER ? (m.holdReason ?? null) : null,
 });
 
 export function buildLoop(missions: Mission[], activity: ActivityItem[], now: Date): LoopLane[] {

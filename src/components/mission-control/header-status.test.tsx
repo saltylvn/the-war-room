@@ -121,3 +121,23 @@ describe("StaleBanner", () => {
     expect(out).not.toContain("<time");
   });
 });
+
+describe("KillSwitchBadge: untrusted reason", () => {
+  const BIDI = String.fromCharCode(0x202e), ZERO = String.fromCharCode(0x200b), BELL = String.fromCharCode(7);
+  const hostile: KillSwitch = { on: true, reason: "run" + BIDI + "away" + ZERO + " spend" + BELL, since: "2026-12-11T10:00:00Z", reportedAt: "2026-12-11T10:00:05Z" };
+  it("never prints bidi, zero-width or control characters from the reason", () => {
+    const html = badge(hostile);
+    expect(html).not.toContain(BIDI);
+    expect(html).not.toContain(ZERO);
+    expect(html).not.toContain(BELL);
+    expect(text(html)).toContain("runaway spend");
+  });
+  it("isolates the reason so it cannot reorder the since and last-reported text after it", () => {
+    expect(badge(hostile)).toMatch(/<bdi[^>]*>runaway spend<\/bdi>/);
+  });
+  it("drops a reason that is only unsafe characters", () => {
+    const html = badge({ ...hostile, reason: BIDI + ZERO + BELL });
+    expect(html).not.toContain("<bdi");
+    expect(text(html)).toContain("Kill switch ON");
+  });
+});

@@ -1,11 +1,12 @@
 // Why a held ticket is held: a small chip with the reason slug, read from `Mission.holdReason`
-// (carried on the card). The slug comes from a ticket comment, so it is untrusted: it is only ever
-// rendered as plain React text, never as markup or a link.
+// (carried on the card). The slug comes from a ticket comment, so it is untrusted: it is cleaned of bidi, zero-width and
+// control characters, isolated with <bdi>, and only ever rendered as plain React text, never as markup or a link.
+import { safeText } from "@/src/domain/safe-text";
 import { badgeClass } from "./ui";
 
 /** The reason slug as words: hyphens become spaces; `unexplained` (or nothing) reads "no reason given". */
 export function holdReasonLabel(slug: string): string {
-  const words = slug.replace(/-/g, " ").trim();
+  const words = safeText(slug).replace(/-/g, " ").trim();
   return words === "" || words === "unexplained" ? "no reason given" : words;
 }
 
@@ -15,7 +16,7 @@ export function HoldReasonChip({ reason }: { reason: string | null | undefined }
   return (
     <span data-hold-chip="" className={`${badgeClass("neutral")} max-w-full wrap-anywhere`}>
       <span className="sr-only">Hold reason: </span>
-      {holdReasonLabel(reason)}
+      <bdi>{holdReasonLabel(reason)}</bdi>
     </span>
   );
 }

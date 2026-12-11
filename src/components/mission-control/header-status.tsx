@@ -3,6 +3,7 @@
 // React text, never as markup or a link. Times are the timezone-free ISO the data layer gives us,
 // formatted as UTC, so the server and the browser print the same thing.
 import { killSwitchState, type KillSwitch } from "@/src/domain/model";
+import { safeText } from "@/src/domain/safe-text";
 import { badgeClass, Badge, Time } from "./ui";
 
 /** An ISO date-time we are willing to print: `YYYY-MM-DDTHH:MM…`. Anything else is dropped, not shown. */
@@ -40,11 +41,11 @@ export function KillSwitchBadge({ killSwitch }: { killSwitch: KillSwitch }) {
       </div>
     );
   }
-  const reason = killSwitch.reason?.trim();
+  const reason = safeText(killSwitch.reason ?? "");
   return (
     <div role="status" data-kill-switch={state} className={wrap}>
       <Badge tone={killSwitch.on ? "sentinel" : "neutral"}>{killSwitch.on ? "Kill switch ON" : "Kill switch off"}</Badge>
-      {killSwitch.on && reason && <>{" "}<span className="min-w-0 text-ink wrap-anywhere">{reason}</span></>}
+      {killSwitch.on && reason && <>{" "}<span className="min-w-0 text-ink wrap-anywhere"><bdi>{reason}</bdi></span></>}
       {killSwitch.on && <Stamp label="since" iso={killSwitch.since} className="text-ink-2" />}
       <Stamp label="last reported" iso={killSwitch.reportedAt} className="text-ink-3" />
     </div>

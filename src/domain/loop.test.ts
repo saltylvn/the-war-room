@@ -125,6 +125,11 @@ describe("buildLoop: cards", () => {
     expect(lane(lanes, "build").cards.every((c) => "holdReason" in c)).toBe(true);
   });
 
+  it("carries a hold reason only for a ticket that is Needs Commander, even if an adapter left a stale one on another state", () => {
+    const stale = mission("SLTY-1", IN_PROGRESS, { holdReason: "needs-decision" });
+    expect(lane(buildLoop([stale], [], NOW), "build").cards.map((c) => c.holdReason)).toEqual([null]);
+  });
+
   it("puts round only on Review cards", () => {
     const lanes = buildLoop([mission("SLTY-1", IN_PROGRESS), mission("SLTY-2", IN_REVIEW)], [], NOW);
     expect(lane(lanes, "build").cards[0]).not.toHaveProperty("round");

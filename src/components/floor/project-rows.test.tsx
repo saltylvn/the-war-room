@@ -217,11 +217,11 @@ describe("ProjectRows: hold reason chip", () => {
   it("shows the humanized reason slug on a held ticket's card, next to needs you", () => {
     const c = card("GH-1");
     expect(c).toContain("needs you");
-    expect(c).toMatch(/data-hold-chip[^>]*>[\s\S]*failed verification<\/span>/);
+    expect(c).toMatch(/data-hold-chip[^>]*>[\s\S]*failed verification<\/bdi><\/span>/);
   });
 
   it("shows `unexplained` as no reason given", () => {
-    expect(card("GH-2")).toMatch(/data-hold-chip[^>]*>[\s\S]*no reason given<\/span>/);
+    expect(card("GH-2")).toMatch(/data-hold-chip[^>]*>[\s\S]*no reason given<\/bdi><\/span>/);
   });
 
   it("shows no chip on a ticket that is not held", () => {
