@@ -1,0 +1,279 @@
+{
+ "data": {
+  "search": {
+   "issueCount": 30,
+   "nodes": [
+    {
+     "__typename": "PullRequest",
+     "number": 199,
+     "body": "Placeholder PR body.\n\nTicket: GH-191",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 46,
+     "body": "Placeholder PR body.\n\nTicket: GH-193",
+     "reviews": {
+      "nodes": [
+       {
+        "author": {
+         "__typename": "Bot",
+         "login": "factory-sentinel-agent"
+        },
+        "body": "[Sentinel] Round 2/3 · APPROVE\nPlaceholder review text.",
+        "submittedAt": "2026-12-11T09:30:00Z",
+        "url": "https://github.com/saltylvn/the-war-room/pull/46#pullrequestreview-9900000001"
+       }
+      ]
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 89,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 88,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 131,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 87,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 130,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 86,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 26,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 25,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 24,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 23,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 22,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 21,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 108,
+     "body": "Placeholder PR body.\n\nTicket: GH-196",
+     "reviews": {
+      "nodes": [
+       {
+        "author": {
+         "__typename": "User",
+         "login": "saltylvn"
+        },
+        "body": "[Sentinel] Round 1/3 · CHANGES\nPlaceholder review text.",
+        "submittedAt": "2026-12-10T01:25:18Z",
+        "url": "https://github.com/saltylvn/the-factory/pull/108#pullrequestreview-6272235938"
+       }
+      ]
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 52,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": [
+       {
+        "author": {
+         "__typename": "User",
+         "login": "saltylvn"
+        },
+        "body": "[Sentinel] Round 1/3 · APPROVE\nPlaceholder review text.",
+        "submittedAt": "2026-12-08T16:09:57Z",
+        "url": "https://github.com/saltylvn/benchmark/pull/52#pullrequestreview-6244468205"
+       }
+      ]
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 3,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 19,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 129,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 85,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 18,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 17,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 128,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 14,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 13,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 12,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 2,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 106,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 68,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    },
+    {
+     "__typename": "PullRequest",
+     "number": 1,
+     "body": "Placeholder PR body without a ticket reference.",
+     "reviews": {
+      "nodes": []
+     }
+    }
+   ]
+  }
+ }
+}
