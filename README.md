@@ -158,7 +158,7 @@ To point it at a real GitHub queue instead, copy `.env.example` to `.env.local`,
 
 ## Quality bar
 
-`npm run check` (lint, strict TypeScript, tests) is the single check command. CI runs it, then the production build and a Playwright browser smoke test against fixture data. GitHub Actions are pinned to full commit SHAs.
+`npm run check` (lint, strict TypeScript, tests) is the single check command. CI runs it, then the production build and a Playwright browser smoke test against fixture data. GitHub Actions are pinned to full commit SHAs, and Dependabot opens weekly grouped dependency updates (`.github/dependabot.yml`).
 
 ```bash
 npm run check   # lint, typecheck, tests
@@ -196,4 +196,4 @@ Next.js 16 (App Router) · React 19 · TypeScript 6 strict · Tailwind v4 · Zod
 
 ---
 
-Built by Tyler Clark ([@saltylvn](https://github.com/saltylvn)). A personal project: it shows how I design and build with agents, and is not a product.
+Built by Tyler Clark ([@saltylvn](https://github.com/saltylvn)). A personal project: it shows how I design and build with agents, and is not a product. [MIT licensed](LICENSE).

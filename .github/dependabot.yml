@@ -1,0 +1,31 @@
+# Dependabot checks for package updates once a week and opens pull requests.
+# Minor and patch updates are grouped into one PR; majors come one at a time,
+# since they can need code changes. Security fixes open right away, off schedule.
+# Actions stay pinned to commit SHAs; Dependabot bumps the SHA and its comment.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Types must match the Node version CI and Vercel run (24, package.json "engines").
+      # Move this together with "engines" and the CI node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint (used by eslint-config-next) doesn't support TypeScript 7
+      # yet, so linting breaks. Remove once it does.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
