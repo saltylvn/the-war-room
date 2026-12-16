@@ -15,6 +15,15 @@
 
 **Reviewing this as part of a hiring process?** Start with the [live demo](https://war-room-demo-salty17.vercel.app), then see [Review it in five minutes](#review-it-in-five-minutes) for where to look in the code.
 
+## At a glance
+
+| For business leaders | For engineers |
+|---|---|
+| **Problem:** AI agents can write code, but handing them the delivery process risks losing control of quality, security and cost. | **What it is:** a read-only Next.js 16 dashboard over the Factory's GitHub work queue, PRs and CI. Hexagonal layers, Zod at every boundary, no database. |
+| **Approach:** agents do the middle of the work (plan, build, review); a person approves what enters the pipeline and what ships. War Room is the one page that shows what they are doing and where a human decision is needed. | **Guarantees, enforced by tests:** layer boundaries (`src/architecture.test.ts`) and zero writes to the outside world (`src/read-only.test.ts`). Failures render as visible states, never a blank panel. |
+| **Outcome so far:** in its first 12 days this repo merged 54 pull requests, 35 of them built from Factory tickets by its agents. Every one passed CI and was merged by me. | **Quality:** 773 tests in 45 files, strict TypeScript, a Playwright smoke test in CI, Actions pinned to commit SHAs, one read-only token. |
+| **Measured, not claimed:** the Payoff panel compares PR open-to-merge time before and after the Factory, and states its sample sizes. | **Try it:** the [live demo](https://war-room-demo-salty17.vercel.app), Codespaces, or `WAR_ROOM_FIXTURES=1 npm run dev` with no token. |
+
 ## What this repo is
 
 **The Factory is the real build.** It is my private project: a system where a team of AI agents plans, builds and reviews software while I decide what gets built and what ships. Its code stays private. **This repo exists to give insight into it.**
@@ -183,7 +192,7 @@ Until phase 7 the queue lived in a different tracker, read by its own adapter. I
 
 ## Stack
 
-Next.js (App Router) · TypeScript strict · Tailwind v4 · Zod · Vitest · Playwright · deployed on Vercel (Hobby). Full layer rules, the data flow and a worked example of adding a panel are in [`docs/architecture.md`](docs/architecture.md).
+Next.js 16 (App Router) · React 19 · TypeScript 6 strict · Tailwind v4 · Zod · Vitest · Playwright · deployed on Vercel (Hobby). Full layer rules, the data flow and a worked example of adding a panel are in [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
