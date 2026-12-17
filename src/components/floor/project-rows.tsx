@@ -6,6 +6,7 @@
 // Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
 import { QUEUE_ISSUES_URL } from "@/src/config/github";
 import type { CiState, PullRequestSummary } from "@/src/domain/model";
+import { focusHref } from "@/src/domain/focus";
 import { FLOOR_STAGES, splitByHold, type FloorRow, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
@@ -95,16 +96,25 @@ function RepoStatus({ prs }: { prs: RepoPrs | undefined }) {
   );
 }
 
-function ProjectRow({ row, prs, now, anchor }: { row: FloorRow; prs: RepoPrs | undefined; now: Date; anchor: boolean }) {
+function ProjectRow({ row, prs, now, anchor, focused }: { row: FloorRow; prs: RepoPrs | undefined; now: Date; anchor: boolean; focused: boolean }) {
   const id = `project-${slug(row.project)}`;
   const pullRequests = prs?.status === "ok" ? prs.pullRequests : [];
+  const open = row.total - row.cells.done.length;
+  // A native disclosure: minimise a project with a click or Enter, no script and nothing stored. The 60s
+  // refresh re-renders in place, so a minimised row stays minimised until the page is reloaded.
   return (
     <section aria-labelledby={id} data-project={row.project} className="card min-w-0 p-3">
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+     <details open className="group">
+      <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="font-mono text-xs text-ink-3 group-open:rotate-90 inline-block transition-transform">▸</span>
         <h3 id={id} className="font-medium text-ink">{row.project}</h3>
         {row.repo && <a href={`https://github.com/${row.repo}`} className={`font-mono text-xs ${linkClass}`}>{row.repo}</a>}
+        <span className="font-mono text-xs text-ink-2">{plural(open, "open ticket")}</span>
         <RepoStatus prs={prs} />
-      </header>
+        {!focused && row.repo && (
+          <a href={focusHref(row.project)} className={`ml-auto font-mono text-xs ${linkClass}`} aria-label={`Focus on ${row.project}`}>focus →</a>
+        )}
+      </summary>
       <div className={`mt-2 space-y-2 lg:space-y-0 ${GRID}`}>
         {FLOOR_STAGES.map((s) => <Cell key={s} row={row} stage={s} anchor={anchor && s === "decide"} />)}
       </div>
@@ -113,6 +123,7 @@ function ProjectRow({ row, prs, now, anchor }: { row: FloorRow; prs: RepoPrs | u
           {pullRequests.map((p) => <PrRow key={p.url} p={p} now={now} />)}
         </ul>
       )}
+     </details>
     </section>
   );
 }
@@ -138,16 +149,19 @@ interface Props {
   truncated: boolean;
   /** Open tickets left off because they break the queue rules (the Factory skips them too). */
   skipped?: number;
+  /** The page is focused on one project: rows are that project only, so no "focus" links and no on-hold fold. */
+  focused?: boolean;
 }
 
-export function ProjectRows({ rows, prs, now, truncated, skipped = 0 }: Props) {
+export function ProjectRows({ rows, prs, now, truncated, skipped = 0, focused = false }: Props) {
   const byRepo = prs instanceof Map ? prs : null;
   const prsOf = (r: FloorRow) => (r.repo && byRepo ? byRepo.get(r.repo) : undefined);
-  const { active, held, holdUnknown } = splitByHold(rows);
+  // Focused: the one row is drawn as a full row even when it is on hold, so you can watch it.
+  const { active, held, holdUnknown } = focused ? { active: rows, held: [], holdUnknown: rows.some((r) => r.hold === "unknown") } : splitByHold(rows);
   // #stage-merge (header, build-loop and Commander-card links) lands on the first Merge cell with
   // tickets; with none waiting, the first row's Merge cell; with no active rows, the Merge column header.
   const anchorRow = active.find((r) => r.cells.decide.length > 0) ?? active[0];
-  const draw = (r: FloorRow) => <ProjectRow key={r.project} row={r} prs={prsOf(r)} now={now} anchor={r === anchorRow} />;
+  const draw = (r: FloorRow) => <ProjectRow key={r.project} row={r} prs={prsOf(r)} now={now} anchor={r === anchorRow} focused={focused} />;
 
   return (
     <>

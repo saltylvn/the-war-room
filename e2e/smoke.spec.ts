@@ -46,3 +46,25 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
 });
+
+test("focus on one project: the live pipeline, the floor narrowed, and rows that minimise", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto("/");
+  // The Factory's own row comes last: the products it builds come first.
+  const rows = page.getByRole("region", { name: "Projects" }).locator("section[data-project]");
+  await expect(rows.last()).toHaveAttribute("data-project", "Factory");
+  // Minimise a row with its summary, then open it again.
+  const first = rows.first().locator("details");
+  await first.locator("summary").click({ position: { x: 4, y: 8 } });
+  await expect(first).not.toHaveAttribute("open", "");
+  // The focus bar's link narrows the page to one project, with a shareable URL.
+  await page.getByRole("navigation", { name: "Focus on a project" }).getByRole("link", { name: /^Factory:/ }).click();
+  await expect(page).toHaveURL(/\?project=factory$/);
+  await expect(page.getByRole("region", { name: "Live pipeline · Factory" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Pipeline" }).locator("> li")).toHaveCount(6);
+  await expect(page.getByRole("region", { name: "Project · Factory" }).locator("section[data-project]")).toHaveCount(1);
+  await page.getByRole("link", { name: "All projects" }).click();
+  await expect(page.getByRole("region", { name: /Live pipeline/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

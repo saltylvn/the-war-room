@@ -77,6 +77,10 @@ flowchart LR
 
 Every agent card ends with its limit ("Never touches main", "Never edits what it reviews", "Never installs anything"). Those limits are the design: each role is allowed to do one job.
 
+### Watch one project being built
+
+Add `?project=<name>` to the URL (for example `?project=frisco`), or pick a project in the focus bar at the top of the page. The page then opens with that project's **live pipeline**: the six stages left to right as a funnel, every agent that works each stage (Teams included), the tickets sitting in each stage with the agent holding them, your two gates outlined, the review loop back to Build, Overwatch across the whole run, and a "happening now" list of what moved most recently. The build loop and the floor count only that project. Any project row can be minimised with its header. The Factory's own row comes last, because the products it builds come first. The parameter only ever selects a registry project, and an unknown one shows every project with a notice.
+
 ## How War Room is built
 
 War Room is a hexagonal (ports and adapters) modular monolith in one Next.js app. Outside data enters through one adapter per system, is validated by a schema, shaped by pure functions and drawn by components that do no I/O.

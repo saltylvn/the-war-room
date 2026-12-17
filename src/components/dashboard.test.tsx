@@ -330,3 +330,40 @@ describe("Dashboard: run metrics source", () => {
     expect(region(render(data), "run-metrics")).toContain("No dispatch runs in the last 7 days.");
   });
 });
+
+describe("Dashboard: project focus", () => {
+  const focusOn = (project: string, repo: string) =>
+    renderToStaticMarkup(<Dashboard data={data} now={NOW} focus={{ kind: "project", project, repo }} />);
+
+  it("unfocused: a focus bar, no pipeline, every project on the floor", () => {
+    const html = render(data);
+    expect(html).toContain('<nav aria-label="Focus on a project">');
+    expect(html).not.toContain('id="pipeline"');
+    expect([...html.matchAll(/<section[^>]*data-project="/g)].length).toBeGreaterThan(1);
+  });
+
+  it("focused: the live pipeline comes first, and the loop and floor count only that project", () => {
+    const html = focusOn("War Room", "saltylvn/the-war-room");
+    expect(html.indexOf('id="pipeline"')).toBeLessThan(html.indexOf('id="build-loop"'));
+    expect(html).toContain("Live pipeline · War Room");
+    expect(html).toContain("Build loop · War Room");
+    expect([...html.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1])).toEqual(["War Room"]);
+    expect(region(html, "projects")).not.toContain("focus →");
+  });
+
+  it("a held project can still be focused and watched", () => {
+    const html = focusOn("benchmark", "saltylvn/benchmark");
+    expect([...html.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1])).toEqual(["benchmark"]);
+    expect(html).not.toContain('data-section="on-hold"');
+  });
+
+  it("an unknown focus link says so and shows every project", () => {
+    const html = renderToStaticMarkup(<Dashboard data={data} now={NOW} focus={{ kind: "unknown" }} />);
+    expect(html).toContain("No project matches that link");
+    expect(html).not.toContain('id="pipeline"');
+  });
+
+  it("each project row can be minimised: a native disclosure, open by default", () => {
+    expect(region(render(data), "projects")).toMatch(/<section[^>]*data-project="War Room"[^>]*><details open=""/);
+  });
+});

@@ -7,8 +7,17 @@ import { LOOP_STAGES, type LoopCard, type LoopLane, type LoopStage } from "./loo
 export const FLOOR_STAGES = LOOP_STAGES;
 export type FloorStage = LoopStage;
 
-/** Row for tickets whose project is missing or not in the registry. Always last. */
+/** Row for tickets whose project is missing or not in the registry. Just above the Factory row. */
 export const UNASSIGNED = "Unassigned";
+
+/**
+ * The Factory's own project. Its row goes last: the War Room's focus is the products the Factory builds
+ * (the Commander, 2026-12-17), and the Factory itself is the machine, not the product.
+ */
+export const FACTORY_PROJECT = "Factory";
+
+/** Sort rank: product projects first, then Unassigned, then the Factory. */
+const rankOf = (project: string) => (project === FACTORY_PROJECT ? 2 : project === UNASSIGNED ? 1 : 0);
 
 /** Repos on hold (from the Factory settings doc), or why they couldn't be read. Same shape as a data Source. */
 export type Holds = { status: "ok"; data: readonly string[] } | { status: "unavailable"; reason: string };
@@ -40,7 +49,8 @@ const NO_HOLDS: Holds = { status: "ok", data: [] };
 
 /**
  * Rows for every registry project (plus Unassigned when needed), each with its hold status.
- * Order: projects with open work (busiest first, then total, then name), then the rest by name; Unassigned last.
+ * Order: product projects with open work (busiest first, then total, then name), then the rest by name;
+ * then Unassigned, then the Factory's own row last.
  */
 export function groupByProject(loopLanes: LoopLane[], holds: Holds = NO_HOLDS): FloorRow[] {
   const holdOf = (repo: string | null): HoldStatus =>
@@ -61,7 +71,7 @@ export function groupByProject(loopLanes: LoopLane[], holds: Holds = NO_HOLDS): 
   });
   return rows.sort(
     (a, b) =>
-      Number(a.project === UNASSIGNED) - Number(b.project === UNASSIGNED) ||
+      rankOf(a.project) - rankOf(b.project) ||
       openCount(b) - openCount(a) ||
       (openCount(a) > 0 ? b.total - a.total : 0) ||
       a.project.localeCompare(b.project, "en"),
@@ -87,7 +97,11 @@ export function splitByHold(rows: FloorRow[]): HoldSplit {
 
 /** Per-stage totals across rows not on hold, and how many wait on the Commander. */
 export function floorCounts(allRows: FloorRow[]): FloorCounts {
-  const rows = splitByHold(allRows).active;
+  return countRows(splitByHold(allRows).active);
+}
+
+/** Per-stage totals over exactly these rows (a focused project counts even when it is on hold). */
+export function countRows(rows: FloorRow[]): FloorCounts {
   const stages = Object.fromEntries(
     FLOOR_STAGES.map((s) => [s, rows.reduce((n, r) => n + r.cells[s].length, 0)]),
   ) as unknown as Record<FloorStage, number>;

@@ -7,13 +7,16 @@ import { fixtureFlags } from "@/src/config/env";
 import { Dashboard } from "@/src/components/dashboard";
 import { fixturesEnabled } from "@/src/data/fixture-sources";
 import { loadDashboard } from "@/src/data/load-dashboard";
+import { resolveFocus } from "@/src/domain/focus";
 
-export default async function Page() {
+// `?project=frisco` focuses the page on one project; the parameter only selects a registry project.
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
+  const focus = resolveFocus((await searchParams).project);
   const data = await loadDashboard();
   return (
     <>
-      <Dashboard data={data} now={new Date(data.fetchedAt)} sampleData={fixturesEnabled(fixtureFlags())} />
+      <Dashboard data={data} now={new Date(data.fetchedAt)} sampleData={fixturesEnabled(fixtureFlags())} focus={focus} />
       <AutoRefresh />
     </>
   );
