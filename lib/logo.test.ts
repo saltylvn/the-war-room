@@ -1,22 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RING, logoSvg } from "./logo";
-import { THEMES } from "./tokens";
+import { FACTORY_INK, FACTORY_ORANGE, FACTORY_PATH, logoSvg } from "./logo";
 
 describe("logo", () => {
-  it("draws the loop's agents clockwise from 12: Planner, Breacher, Sentinel, Overwatch; Commander green in the centre", () => {
-    expect(RING).toEqual(["yellow", "blue", "red", "ink"]);
-    const svg = logoSvg("icon");
-    const strokes = [...svg.matchAll(/stroke="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
-    expect(strokes).toEqual(RING.map((t) => THEMES.light[t]));
-    expect(svg).toMatch(new RegExp(`<circle[^>]*fill="${THEMES.light.green}"`));
-  });
-
-  it("Overwatch's ink arc turns light ink on a dark browser tab; the Commander dot stays green", () => {
-    const svg = logoSvg("icon");
-    expect(svg).toContain(`@media (prefers-color-scheme:dark){.ow{stroke:${THEMES.dark.ink}}}`);
-    expect(svg).toMatch(new RegExp(`<path class="ow"[^>]*stroke="${THEMES.light.ink}"`));
-    expect(svg).not.toContain(".dot{");
+  it("is the Factory mark: an orange factory on an ink tile, the social preview's colours", () => {
+    expect(FACTORY_INK).toBe("#2f2c25");
+    expect(FACTORY_ORANGE).toBe("#ff8a2a");
+    for (const v of ["icon", "apple"] as const) {
+      const svg = logoSvg(v);
+      expect(svg).toContain(`<rect width="64" height="64"`);
+      expect(svg).toMatch(new RegExp(`<rect[^>]*fill="${FACTORY_INK}"`));
+      expect(svg).toContain(`<path d="${FACTORY_PATH}" fill="${FACTORY_ORANGE}"/>`);
+    }
   });
 
   it("app/icon.svg matches the generated icon (no drift)", () => {
@@ -24,10 +19,16 @@ describe("logo", () => {
     expect(file).toBe(logoSvg("icon"));
   });
 
-  it("only the browser icon adapts to dark mode; the apple icon has a solid tile", () => {
-    expect(logoSvg("icon")).toContain("prefers-color-scheme:dark");
-    expect(logoSvg("icon")).not.toContain("<rect");
-    expect(logoSvg("apple")).not.toContain("prefers-color-scheme");
-    expect(logoSvg("apple")).toContain(`fill="${THEMES.light.canvas}"`);
+  it("the tab icon has rounded corners; home-screen icons fill the square for the OS to crop", () => {
+    expect(logoSvg("icon")).toMatch(/<rect[^>]* rx="13\.33"/);
+    expect(logoSvg("apple")).not.toContain("rx=");
+  });
+
+  it("the factory stays inside the 40% maskable safe zone", () => {
+    const nums = FACTORY_PATH.match(/[\d.]+/g)!.map(Number);
+    expect(nums.every((n) => n >= 0 && n <= 64)).toBe(true);
+    // Farthest corner: (15, 47) and (49.5, 17) from the centre (32, 32).
+    expect(Math.hypot(49.5 - 32, 17 - 32)).toBeLessThan(25.6);
+    expect(Math.hypot(15 - 32, 47 - 32)).toBeLessThan(25.6);
   });
 });

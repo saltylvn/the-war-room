@@ -11,8 +11,8 @@ export function homeIconSource(): string {
 }
 
 /**
- * The Loop logo on a solid tile, as a square PNG. Drawn from logoSvg("apple"), the one logo source.
- * The ring sits inside the maskable safe zone (outer radius 22.5 of 64 < 40%), so Android can crop it to any shape.
+ * The Factory mark on a full-bleed ink tile, as a square PNG. Drawn from logoSvg("apple"), the one logo source.
+ * The factory sits inside the maskable safe zone (farthest corner 22.9 of 64 < 40%), so Android can crop it to any shape.
  */
 export function homeIcon(size: HomeIconSize): ImageResponse {
   const src = homeIconSource();

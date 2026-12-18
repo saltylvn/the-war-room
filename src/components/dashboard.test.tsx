@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { DashboardData } from "@/src/data/load-dashboard";
 import { KILL_SWITCH_UNKNOWN } from "@/src/domain/model";
 import { DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr, TODO } from "@/src/domain/__fixtures__/builders";
-import { logoSvg } from "@/lib/logo";
+import { FACTORY_INK, FACTORY_ORANGE, logoSvg } from "@/lib/logo";
 import { Dashboard } from "./dashboard";
 
 const settings = { version: 1 as const, mode: "guarded" as const, repos: { "saltylvn/the-war-room": "express" as const, "saltylvn/benchmark": "off" as const }, updatedAt: "2026-12-10T00:00:00Z" };
@@ -110,17 +110,17 @@ describe("Dashboard: header", () => {
     expect(header(html)).not.toMatch(/bg-red|text-red-ink[^"]*">Needs attention/);
   });
 
-  it("header shows the Loop mark left of the h1, hidden from screen readers, same arcs as the tab icon", () => {
+  it("header shows the Factory mark left of the h1, hidden from screen readers, same shapes as the tab icon", () => {
     const hd = header(html);
-    const mark = /<svg[^>]*data-logo="loop"[^>]*>[\s\S]*?<\/svg>/.exec(hd)?.[0];
+    const mark = /<svg[^>]*data-logo="factory"[^>]*>[\s\S]*?<\/svg>/.exec(hd)?.[0];
     expect(mark).toBeDefined();
     expect(mark).toMatch(/^<svg[^>]*aria-hidden="true"/);
-    expect(mark).toMatch(/width="24" height="24"/);
-    expect(hd.indexOf('data-logo="loop"')).toBeLessThan(hd.indexOf("<h1"));
+    expect(mark).toMatch(/width="28" height="28"/);
+    expect(hd.indexOf('data-logo="factory"')).toBeLessThan(hd.indexOf("<h1"));
     const d = (svg: string) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
     expect(d(mark!)).toEqual(d(logoSvg("icon")));
-    expect(mark).toMatch(/stroke="var\(--yellow\)"[\s\S]*stroke="var\(--blue\)"[\s\S]*stroke="var\(--red\)"[\s\S]*stroke="var\(--ink\)"/);
-    expect(mark).toMatch(/<circle[^>]*fill="var\(--green\)"/);
+    expect(mark).toContain(`fill="${FACTORY_INK}"`);
+    expect(mark).toContain(`fill="${FACTORY_ORANGE}"`);
   });
 
   it("all clear when nothing waits", () => {
