@@ -44,12 +44,12 @@ const cell = (r: string, stage: string) => {
 const rowOrder = (h: string) => [...h.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1]);
 
 describe("ProjectRows", () => {
-  it("draws every project not on hold in one list: busy first, the rest by name, Unassigned last", () => {
-    expect(rowOrder(html)).toEqual(["Factory", "War Room", "atlas", "benchmark", "frisco", "handoff", "mesa", "scope", "Unassigned"]);
+  it("draws every project not on hold in one list: products busy first, the rest by name, then Unassigned, the Factory last", () => {
+    expect(rowOrder(html)).toEqual(["War Room", "atlas", "benchmark", "frisco", "handoff", "mesa", "scope", "Unassigned", "Factory"]);
   });
 
-  it("has no quiet group: no disclosure and no quiet text when nothing is held", () => {
-    expect(html).not.toContain("<details");
+  it("has no quiet group: no on-hold disclosure and no quiet text when nothing is held", () => {
+    expect(html).not.toContain('data-section="on-hold"');
     expect(html.toLowerCase()).not.toContain("quiet");
   });
 
@@ -69,7 +69,7 @@ describe("ProjectRows", () => {
   it("links the repo to GitHub in the row header", () => {
     expect(row(html, "War Room")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-war-room"[^>]*>saltylvn\/the-war-room<\/a>/);
     // Unassigned has no repo: its header carries no link (its cards still link to their issues).
-    expect(/<header[\s\S]*?<\/header>/.exec(row(html, "Unassigned"))![0]).not.toContain("github.com");
+    expect(/<summary[\s\S]*?<\/summary>/.exec(row(html, "Unassigned"))![0]).not.toContain("github.com");
   });
 
   it("counts open PRs per repo and lists them under the row", () => {
@@ -115,7 +115,7 @@ describe("ProjectRows", () => {
     expect(html.match(/id="stage-merge"/g)).toHaveLength(1);
     const merge = cell(row(html, "War Room"), "decide");
     expect(merge).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
-    expect(merge).toMatch(/<li[^>]*class="[^"]*border-green[^"]*"/);
+    expect(merge).toMatch(/<li[^>]*class="[^"]*border-orange[^"]*"/);
     expect(merge).toContain("needs you");
     expect(cell(row(html, "War Room"), "build")).not.toContain("needs you");
   });
@@ -185,7 +185,7 @@ describe("ProjectRows: projects on hold", () => {
     const rest = h.replace(section, "");
     expect(rowOrder(rest)).not.toContain("benchmark");
     expect(rowOrder(rest)).not.toContain("scope");
-    expect(rowOrder(rest)).toEqual(["Factory", "War Room", "atlas", "frisco", "handoff", "mesa", "Unassigned"]);
+    expect(rowOrder(rest)).toEqual(["War Room", "atlas", "frisco", "handoff", "mesa", "Unassigned", "Factory"]);
     expect(h.toLowerCase()).not.toContain("quiet");
   });
 

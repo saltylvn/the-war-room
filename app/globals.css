@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 /*
-  Tokens: the Factory look. Atlas greys and 1px hairlines, no shadows, plus one fill per agent:
+  Tokens: the Factory look. Warm off-white, ink and 1px hairlines, no shadows; Factory orange marks
+  the two Commander gates (Approve, Merge) and what waits on you; plus one fill per agent:
   Commander green, Overwatch ink, Planner yellow, Recon purple, Breacher blue, Sentinel red,
   Operators pink; Teams take their lead's tint (blue-tint, red-tint). Fills carry --on-color
   text and are never text on light surfaces; use --red-ink for alert text. Values mirror
   lib/tokens.ts; lib/tokens.test.ts fails if they drift. Dark follows the system setting.
 */
 :root {
-  --canvas: #fcfcfc;
+  --canvas: #f9f8f6;
   --surface: #ffffff;
-  --surface-2: #f4f4f4;
-  --line: #e6e6e6;
-  --line-strong: #d4d4d4;
-  --ink: #1d1d1d;
-  --ink-2: #525252;
-  --ink-3: #6b6e7d;
+  --surface-2: #f3f1ec;
+  --line: #e9e5dd;
+  --line-strong: #d8d2c6;
+  --ink: #2f2c25;
+  --ink-2: #5c574d;
+  --ink-3: #6b655b;
   --yellow: #ffac00;
   --blue: #78afd7;
   --red: #e94826;
@@ -26,20 +27,23 @@
   --red-tint: #f8c8bc;
   --on-color: #0b0b0b;
   --red-ink: #b8361a;
+  --orange: #ff8a2a;
+  --orange-ink: #b4470b;
+  --orange-tint: #fff1e5;
   --radius: 16px;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #050807;
-    --surface: #0e1414;
-    --surface-2: #172022;
-    --line: #283336;
-    --line-strong: #38464a;
-    --ink: #ededed;
-    --ink-2: #a9b3b5;
-    --ink-3: #8f9a9d;
+    --canvas: #12110e;
+    --surface: #1b1915;
+    --surface-2: #24211c;
+    --line: #33302a;
+    --line-strong: #46413a;
+    --ink: #f1eee8;
+    --ink-2: #bdb6aa;
+    --ink-3: #a39c90;
     --yellow: #ffac00;
     --blue: #78afd7;
     --red: #e94826;
@@ -50,6 +54,9 @@
     --red-tint: #f8c8bc;
     --on-color: #0b0b0b;
     --red-ink: #ff8a70;
+    --orange: #ff8a2a;
+    --orange-ink: #ffa766;
+    --orange-tint: #2b1d11;
     color-scheme: dark;
   }
 }
@@ -73,6 +80,9 @@
   --color-red-tint: var(--red-tint);
   --color-on-color: var(--on-color);
   --color-red-ink: var(--red-ink);
+  --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
+  --color-orange-tint: var(--orange-tint);
   --font-sans: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, monospace;

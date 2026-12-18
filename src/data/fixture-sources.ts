@@ -3,7 +3,8 @@
 // Used by the Playwright smoke test (npm run test:ui). Never on in a Vercel deployment.
 import "server-only";
 import { getBoard } from "@/src/adapters/github/board";
-import { getBuildsToday, getDispatchLog, getKillSwitch, getSettings } from "@/src/adapters/github/factory-log";
+import { getBuildsToday, getDispatchLog, getFactoryConfig, getKillSwitch, getSettings } from "@/src/adapters/github/factory-log";
+import { FACTORY_CONFIG_FILES } from "@/src/adapters/github/__fixtures__/factory-config";
 import { GitHubAdapter } from "@/src/adapters/github/github-adapter";
 import { GitHubHttp } from "@/src/adapters/github/http";
 import boardFixture from "@/src/adapters/github/__fixtures__/board.json";
@@ -14,7 +15,7 @@ import pulls from "@/src/adapters/github/__fixtures__/pulls.json";
 import reviewsFixture from "@/src/adapters/github/__fixtures__/pr-reviews.json";
 import runsPass from "@/src/adapters/github/__fixtures__/runs-pass.json";
 import statusEmpty from "@/src/adapters/github/__fixtures__/status-empty.json";
-import { QUEUE_ISSUES, QUEUE_REPO, SETTINGS_PATH } from "@/src/config/github";
+import { CONFIG_PATHS, QUEUE_ISSUES, QUEUE_REPO, SETTINGS_PATH } from "@/src/config/github";
 import type { DispatchLog, DispatchRun } from "@/src/domain/run-metrics";
 
 /** The one repo with fixture PRs; every other watched repo has none. */
@@ -85,6 +86,9 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     const path = url.pathname;
     // The queue repo: the Factory's own files and its log issues.
     if (path === `${QUEUE}/contents/${SETTINGS_PATH}`) return new Response(SETTINGS_DOC, { status: 200 });
+    for (const [key, file] of Object.entries(CONFIG_PATHS)) {
+      if (path === `${QUEUE}/contents/${file}`) return new Response(FACTORY_CONFIG_FILES[key as keyof typeof CONFIG_PATHS], { status: 200 });
+    }
     if (path === `${QUEUE}/issues/${QUEUE_ISSUES.dispatchLog}/comments`) return json(pageOf(log188, url));
     if (path === `${QUEUE}/issues/${QUEUE_ISSUES.decisionLog}`) return json({ comments: log189.length });
     if (path === `${QUEUE}/issues/${QUEUE_ISSUES.decisionLog}/comments`) return json(pageOf(log189, url));
@@ -122,6 +126,8 @@ export function fixtureSources() {
     killSwitch: () => getKillSwitch({ http }),
     history: () => new GitHubAdapter({ token: FAKE_TOKEN, fetch: fixtureFetch }).getMergedHistory(),
     runs: () => fixtureRuns(),
+    // The board's own clock, so the recorded sprint end date reads the same way on every run.
+    config: () => getFactoryConfig({ http }, new Date(FIXTURE_BOARD_CLOCK)),
   };
 }
 

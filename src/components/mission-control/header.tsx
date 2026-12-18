@@ -1,12 +1,11 @@
-// Header bar: Factory label, Loop mark and wordmark, overall state, last refresh and the four counts.
+// Header bar: Factory label, the Factory mark and wordmark, overall state, last refresh and the four counts.
 // Needs Commander links to the Merge stage of the build loop (#stage-merge).
 // Optional: the kill-switch badge (state as last reported to the queue) and a stale-data banner.
 import type { HeaderCounts } from "@/src/domain/mission-control";
 import type { KillSwitch } from "@/src/domain/model";
-import { agentColor } from "@/src/domain/stage-color";
 import { KillSwitchBadge, StaleBanner } from "./header-status";
 import { Logo } from "./logo";
-import { Badge, NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, Time } from "./ui";
+import { ATTENTION_DOT, Badge, NEUTRAL_DOT, SENTINEL_TEXT, Time } from "./ui";
 
 const COUNTS: ReadonlyArray<[label: string, key: Exclude<keyof HeaderCounts, "attention">]> = [
   ["Active agents", "activeAgents"],
@@ -36,8 +35,8 @@ export function Header({ counts, fetchedAt, killSwitch, staleSince, sampleData }
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-6">
       <div className="flex items-center gap-3">
-        {/* Needs attention: the Commander's green dot (it waits on you); all clear: neutral. */}
-        <span aria-hidden="true" data-state-dot={attention ? "commander" : "neutral"} className={`h-3 w-3 rounded-full ${attention ? SWATCH[agentColor("Commander")] : NEUTRAL_DOT}`} />
+        {/* Needs attention: the Factory-orange dot (it waits on you); all clear: neutral. */}
+        <span aria-hidden="true" data-state-dot={attention ? "commander" : "neutral"} className={`h-3 w-3 rounded-full ${attention ? ATTENTION_DOT : NEUTRAL_DOT}`} />
         <Logo />
         <div className="flex flex-col">
           <span className="eyebrow">Factory · Agentic Build System</span>

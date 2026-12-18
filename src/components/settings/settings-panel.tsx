@@ -58,9 +58,9 @@ function Body({ settings, buildsToday }: { settings: FactorySettings; buildsToda
   );
 }
 
-export function SettingsPanel({ settings, buildsToday }: { settings: Source<FactorySettings>; buildsToday: number | null }) {
+export function SettingsPanel({ settings, buildsToday, n }: { settings: Source<FactorySettings>; buildsToday: number | null; n?: number }) {
   return (
-    <Region id="settings" title="Settings · mode and repos">
+    <Region id="settings" title="Settings · mode and repos" n={n}>
       {settings.status === "ok" ? <Body settings={settings.data} buildsToday={buildsToday} /> : <Notice source="Factory settings" reason={settings.reason} announce={false} />}
     </Region>
   );

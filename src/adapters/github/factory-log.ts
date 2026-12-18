@@ -9,7 +9,8 @@
 // Only the Dispatcher App writes these two issues, so a comment counts only when its author is exactly
 // DISPATCHER_LOGIN; a line from anyone else is skipped before it is parsed (not even counted as unreadable).
 import "server-only";
-import { DISPATCHER_LOGIN, QUEUE_ISSUES, QUEUE_REPO, SETTINGS_PATH } from "@/src/config/github";
+import { CONFIG_PATHS, DISPATCHER_LOGIN, QUEUE_ISSUES, QUEUE_REPO, SETTINGS_PATH } from "@/src/config/github";
+import { parseFactoryConfig, type FactoryConfig } from "@/src/domain/guardrails";
 import { KILL_SWITCH_UNKNOWN, type KillSwitch } from "@/src/domain/model";
 import { inWindow, WINDOW_DAYS, type DispatchLog, type DispatchRun } from "@/src/domain/run-metrics";
 import { safeText } from "@/src/domain/safe-text";
@@ -46,6 +47,26 @@ export async function getSettings({ http }: FactoryFilesDeps): Promise<FactorySe
   const parsed = parseSettingsDoc(await http.getText(`${REPO}/contents/${SETTINGS_PATH}`));
   if (!parsed.ok) throw new GitHubHttpError("bad-response", `Factory settings: ${parsed.reason}`);
   return parsed.settings;
+}
+
+// --- guardrails config ---------------------------------------------------------------------------------
+
+/**
+ * The four config files behind the Guardrails panel (dispatch.env, factory.json, sprint.env,
+ * risky-paths.txt) on the queue repo's default branch, parsed by the domain's parseFactoryConfig.
+ * Any file missing or rejected makes the whole source unavailable: a rail is never shown from a guess.
+ */
+export async function getFactoryConfig({ http }: FactoryFilesDeps, now: Date = new Date()): Promise<FactoryConfig> {
+  const read = (path: string) => http.getText(`${REPO}/contents/${path}`);
+  const [dispatchEnv, factoryJson, sprintEnv, riskyPaths] = await Promise.all([
+    read(CONFIG_PATHS.dispatchEnv),
+    read(CONFIG_PATHS.factoryJson),
+    read(CONFIG_PATHS.sprintEnv),
+    read(CONFIG_PATHS.riskyPaths),
+  ]);
+  const parsed = parseFactoryConfig({ dispatchEnv, factoryJson, sprintEnv, riskyPaths }, now);
+  if (!parsed.ok) throw new GitHubHttpError("bad-response", `Factory config: ${parsed.reason}`);
+  return parsed.config;
 }
 
 // --- dispatch log --------------------------------------------------------------------------------------

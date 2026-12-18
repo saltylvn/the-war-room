@@ -1,18 +1,22 @@
 // Shared building blocks for the mission-control view. React escapes all text, so ticket and
 // GitHub content is always plain text; never use the raw-HTML escape hatch here.
 import { agentColor } from "@/src/domain/stage-color";
-import { NEUTRAL_DOT, SWATCH, TONE, type Tone } from "./palette";
+import { GATE_TEXT, NEUTRAL_DOT, SWATCH, TONE, type Tone } from "./palette";
 
-export { COMMANDER_OUTLINE, NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, type Tone } from "./palette";
+export { ATTENTION_DOT, COMMANDER_OUTLINE, GATE_CARD, GATE_TEXT, NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, type Tone } from "./palette";
 
 const time = (iso: string) => `${iso.slice(11, 16)} UTC`;
 export const Time = ({ iso }: { iso: string }) => <time dateTime={iso}>{time(iso)}</time>;
 
 /** A titled card region; the heading labels it for assistive tech. */
-export function Region({ id, title, className = "", children }: { id: string; title: string; className?: string; children: React.ReactNode }) {
+/** `n` numbers the section in Factory orange ("01"), outside the heading so its name stays the title. */
+export function Region({ id, title, n, className = "", children }: { id: string; title: string; n?: number; className?: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className={`card min-w-0 p-4 ${className}`}>
-      <h2 id={id} className="eyebrow">{title}</h2>
+      <div className="flex items-baseline gap-2">
+        {n !== undefined && <span aria-hidden="true" data-section-n={n} className={`font-mono text-xs ${GATE_TEXT}`}>{String(n).padStart(2, "0")}</span>}
+        <h2 id={id} className="eyebrow">{title}</h2>
+      </div>
       <div className="mt-3 text-sm">{children}</div>
     </section>
   );

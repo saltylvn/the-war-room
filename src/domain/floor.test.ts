@@ -34,7 +34,7 @@ describe("groupByProject", () => {
     expect(row(rows, "atlas").repo).toBe("saltylvn/atlas-optim");
   });
 
-  it("puts tickets with an unknown or missing project in an Unassigned row, last", () => {
+  it("puts tickets with an unknown or missing project in an Unassigned row, just above the Factory", () => {
     const rows = groupByProject(
       lanesOf(
         mission("SLTY-1", IN_PROGRESS, { project: null }),
@@ -42,7 +42,8 @@ describe("groupByProject", () => {
         mission("SLTY-3", IN_PROGRESS, { project: "frisco" }),
       ),
     );
-    const last = rows.at(-1)!;
+    expect(rows.at(-1)!.project).toBe("Factory");
+    const last = rows.at(-2)!;
     expect(last.project).toBe(UNASSIGNED);
     expect(last.repo).toBeNull();
     expect(last.cells.build.map((c) => c.id).sort()).toEqual(["SLTY-1", "SLTY-2"]);
@@ -61,7 +62,7 @@ describe("groupByProject", () => {
     expect(row(rows, "handoff").total).toBe(0);
   });
 
-  it("sorts projects with open work first (open, then total, then name), the rest by name; Unassigned stays last", () => {
+  it("sorts product projects with open work first (open, then total, then name), the rest by name; then Unassigned, then the Factory", () => {
     const rows = groupByProject(
       lanesOf(
         mission("SLTY-1", IN_PROGRESS, { project: "scope" }),
@@ -73,6 +74,10 @@ describe("groupByProject", () => {
         mission("SLTY-7", IN_PROGRESS, { project: null }),
         mission("SLTY-8", TODO, { project: null }),
         mission("SLTY-9", BACKLOG, { project: null }),
+        // The Factory's own work never pushes it up: it is the machine, the products come first.
+        mission("SLTY-10", IN_PROGRESS, { project: "Factory" }),
+        mission("SLTY-11", IN_PROGRESS, { project: "Factory" }),
+        mission("SLTY-12", IN_PROGRESS, { project: "Factory" }),
       ),
     );
     expect(rows.map((r) => r.project)).toEqual([
@@ -80,11 +85,11 @@ describe("groupByProject", () => {
       "benchmark",
       "scope",
       "atlas",
-      "Factory",
       "handoff",
       "mesa",
       "War Room",
       UNASSIGNED,
+      "Factory",
     ]);
   });
 

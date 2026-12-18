@@ -27,6 +27,17 @@ export const SENTINEL_LOGIN = "factory-sentinel-agent[bot]";
 /** The Factory settings doc, relative to the queue repo's root. */
 export const SETTINGS_PATH = "ops/factory-settings.md";
 
+/** The Factory config files the Guardrails panel reads, relative to the queue repo's root. */
+export const CONFIG_PATHS = {
+  dispatchEnv: "ops/dispatch.env",
+  factoryJson: "ops/factory.json",
+  sprintEnv: "ops/sprint.env",
+  riskyPaths: "ops/risky-paths.txt",
+} as const;
+
+/** A file's page on the queue repo's main branch, from a fixed repo-relative path (never from fetched text). */
+export const queueFileUrl = (path: string): string => `https://github.com/${QUEUE_REPO.full}/blob/main/${path}`;
+
 /** The queue's issue list on GitHub. */
 export const QUEUE_ISSUES_URL = `https://github.com/${QUEUE_REPO.full}/issues`;
 

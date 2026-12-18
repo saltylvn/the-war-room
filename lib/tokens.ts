@@ -1,16 +1,17 @@
-// Design tokens: the Factory look (Atlas greys and hairlines plus one fill per agent).
+// Design tokens: the Factory look (warm off-white, ink and hairlines, Factory orange for the two gates,
+// plus one fill per agent).
 // Source of truth for the contrast test; app/globals.css must declare the same values
 // (lib/tokens.test.ts fails on any drift).
 
 const light = {
-  canvas: "#fcfcfc",
+  canvas: "#f9f8f6",
   surface: "#ffffff",
-  "surface-2": "#f4f4f4",
-  line: "#e6e6e6",
-  "line-strong": "#d4d4d4",
-  ink: "#1d1d1d",
-  "ink-2": "#525252",
-  "ink-3": "#6b6e7d",
+  "surface-2": "#f3f1ec",
+  line: "#e9e5dd",
+  "line-strong": "#d8d2c6",
+  ink: "#2f2c25",
+  "ink-2": "#5c574d",
+  "ink-3": "#6b655b",
   /** Planner. Fill only. */
   yellow: "#ffac00",
   /** Breacher. Fill only. */
@@ -31,20 +32,26 @@ const light = {
   "on-color": "#0b0b0b",
   /** Red for alert text: dark enough for AA on light surfaces. */
   "red-ink": "#b8361a",
+  /** Factory orange: the two Commander gates and anything waiting on you. Fill only. */
+  orange: "#ff8a2a",
+  /** Orange for text (gate labels, the headline accent): AA on light surfaces. */
+  "orange-ink": "#b4470b",
+  /** A gate's surface: the pale orange of the Factory boards. */
+  "orange-tint": "#fff1e5",
 } as const;
 
 export type Token = keyof typeof light;
 
-/** Dark: the same agent fills on the charcoal range (#050807 to #283336). */
+/** Dark: the same agent fills on a warm charcoal range (#12110e to #46413a). */
 const dark: Record<Token, string> = {
-  canvas: "#050807",
-  surface: "#0e1414",
-  "surface-2": "#172022",
-  line: "#283336",
-  "line-strong": "#38464a",
-  ink: "#ededed",
-  "ink-2": "#a9b3b5",
-  "ink-3": "#8f9a9d",
+  canvas: "#12110e",
+  surface: "#1b1915",
+  "surface-2": "#24211c",
+  line: "#33302a",
+  "line-strong": "#46413a",
+  ink: "#f1eee8",
+  "ink-2": "#bdb6aa",
+  "ink-3": "#a39c90",
   yellow: "#ffac00",
   blue: "#78afd7",
   red: "#e94826",
@@ -55,18 +62,21 @@ const dark: Record<Token, string> = {
   "red-tint": "#f8c8bc",
   "on-color": "#0b0b0b",
   "red-ink": "#ff8a70",
+  orange: "#ff8a2a",
+  "orange-ink": "#ffa766",
+  "orange-tint": "#2b1d11",
 };
 
 export const THEMES: Record<"light" | "dark", Record<Token, string>> = { light, dark };
 export type Theme = keyof typeof THEMES;
 
 /** The agent fills. Each carries on-color text and is never text itself on light. */
-export const FILLS = ["yellow", "blue", "red", "green", "purple", "pink", "blue-tint", "red-tint"] as const satisfies readonly Token[];
+export const FILLS = ["yellow", "blue", "red", "green", "purple", "pink", "blue-tint", "red-tint", "orange"] as const satisfies readonly Token[];
 
 /** Every [text, background] pair the UI uses for text. Each must meet WCAG AA in both themes. */
 export const TEXT_PAIRS: ReadonlyArray<readonly [Token, Token]> = [
-  ...(["ink", "ink-2", "ink-3", "red-ink"] as const).flatMap((text) =>
-    (["canvas", "surface", "surface-2"] as const).map((bg) => [text, bg] as const),
+  ...(["ink", "ink-2", "ink-3", "red-ink", "orange-ink"] as const).flatMap((text) =>
+    (["canvas", "surface", "surface-2", "orange-tint"] as const).map((bg) => [text, bg] as const),
   ),
   ...FILLS.map((fill) => ["on-color", fill] as const),
 ];
