@@ -1,4 +1,4 @@
-# War Room
+<h1><img src="app/icon.svg" width="40" height="40" alt="" align="top"> War Room</h1>
 
 **The Factory is the real build: a private system I designed where AI agents build software under my direction. War Room is its mission control, and this repo is the public window into it.**
 

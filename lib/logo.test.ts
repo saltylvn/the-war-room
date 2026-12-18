@@ -31,4 +31,11 @@ describe("logo", () => {
     expect(Math.hypot(49.5 - 32, 17 - 32)).toBeLessThan(25.6);
     expect(Math.hypot(15 - 32, 47 - 32)).toBeLessThan(25.6);
   });
+
+  it("the link preview (og/twitter image) is the 1280x640 Factory-mark card, the same file as docs/social-preview.png", () => {
+    const og = readFileSync(new URL("../app/opengraph-image.png", import.meta.url));
+    expect([og.readUInt32BE(16), og.readUInt32BE(20)]).toEqual([1280, 640]);
+    expect(readFileSync(new URL("../app/twitter-image.png", import.meta.url)).equals(og)).toBe(true);
+    expect(readFileSync(new URL("../docs/social-preview.png", import.meta.url)).equals(og)).toBe(true);
+  });
 });
