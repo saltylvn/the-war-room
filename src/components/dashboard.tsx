@@ -6,9 +6,9 @@
 // comes first, and the build loop and floor count only its tickets. Agents, settings, metrics and Payoff
 // stay Factory-wide.
 //
-// Layout. DOM order is the mobile and keyboard order: header, focus bar, (pipeline,) build loop, project rows (the
-// factory floor: tickets by project × stage, each repo with its PRs and CI), agent cards,
-// the read-only Settings panel, run metrics, Activity folded in a <details>, the Payoff panel (Factory vs
+// Layout. DOM order is the mobile and keyboard order: header, focus bar, (pipeline,) build loop, the
+// Guardrails panel (policy as code, from the Factory's own config files), project rows (the factory floor:
+// tickets by project × stage, each repo with its PRs and CI), agent cards, the read-only Settings panel, run metrics, Activity folded in a <details>, the Payoff panel (Factory vs
 // before), then the footer (merged PRs, rules).
 import Link from "next/link";
 import { repoOf } from "@/src/config/projects";
@@ -31,6 +31,7 @@ import { StageLoop } from "./floor/stage-loop";
 import { Activity } from "./mission-control/activity";
 import { Header } from "./mission-control/header";
 import { Notice, Region } from "./mission-control/ui";
+import { GuardrailsPanel } from "./guardrails/guardrails-panel";
 import { SettingsPanel } from "./settings/settings-panel";
 
 export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data: DashboardData; now: Date; sampleData?: boolean; focus?: Focus }) {
@@ -44,6 +45,10 @@ export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data
   const repoByTicket = new Map((board?.missions ?? []).map((m) => [m.id, repoOf(m.project)?.split("/")[1] ?? null]));
   const prs = data.github.status === "ok" ? repoPrs(data.github.data) : { unavailable: data.github.reason };
   // The first notice (the build loop, first in DOM order) announces the outage; the rest stay quiet.
+  const config = data.config.status === "ok" ? data.config.data : null;
+  // Sections are numbered in DOM order, as on the Factory boards ("01 Live pipeline").
+  let section = 0;
+  const next = () => ++section;
   const ticketsDown = (announce = false) =>
     data.tickets.status === "unavailable" ? <Notice source="Tickets" reason={data.tickets.reason} announce={announce} /> : null;
 
@@ -61,25 +66,26 @@ export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data
           </p>
         )}
         {focusRow && (
-          <Region id="pipeline" title={`Live pipeline · ${focusRow.project}`}>
-            <PipelineView pipeline={pipelineOf(focusRow)} now={now} />
+          <Region id="pipeline" title={`Live pipeline · ${focusRow.project}`} n={next()}>
+            <PipelineView pipeline={pipelineOf(focusRow)} now={now} config={config} />
           </Region>
         )}
-        <Region id="build-loop" title={focusRow ? `Build loop · ${focusRow.project}` : "Build loop · SDLC"}>
+        <Region id="build-loop" title={focusRow ? `Build loop · ${focusRow.project}` : "Build loop · SDLC"} n={next()}>
           {rows ? <StageLoop counts={focusRow ? countRows([focusRow]) : floorCounts(rows)} /> : ticketsDown(true)}
         </Region>
-        <Region id="projects" title={focusRow ? `Project · ${focusRow.project}` : "Projects"}>
+        <GuardrailsPanel config={data.config} killSwitch={data.killSwitch} settings={data.settings} buildsToday={data.buildsToday} n={next()} />
+        <Region id="projects" title={focusRow ? `Project · ${focusRow.project}` : "Projects"} n={next()}>
           {board && shownRows ? (
             <ProjectRows rows={shownRows} prs={prs} now={now} truncated={board.truncated} skipped={focusRow ? 0 : board.skipped} focused={focusRow !== null} />
           ) : (
             ticketsDown()
           )}
         </Region>
-        <Region id="agents" title="Agents">
+        <Region id="agents" title="Agents" n={next()}>
           <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
         </Region>
-        <SettingsPanel settings={data.settings} buildsToday={data.buildsToday} />
-        <RunMetricsPanel runs={data.runs} now={now} />
+        <SettingsPanel settings={data.settings} buildsToday={data.buildsToday} n={next()} />
+        <RunMetricsPanel runs={data.runs} now={now} n={next()} />
         {/* Activity is detail, not oversight: folded by default. */}
         <section aria-labelledby="activity" className="card min-w-0 p-4">
           <details>
@@ -87,7 +93,7 @@ export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data
             <div className="mt-3 text-sm">{board ? <Activity items={board.activity} /> : ticketsDown()}</div>
           </details>
         </section>
-        <Region id="payoff" title="Payoff · is the Factory faster?"><PayoffPanel history={data.history} tickets={data.tickets} now={now} /></Region>
+        <Region id="payoff" title="Payoff · is the Factory faster?" n={next()}><PayoffPanel history={data.history} tickets={data.tickets} now={now} /></Region>
         <FloorFooter merged={data.merged} />
       </main>
     </>

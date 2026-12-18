@@ -6,12 +6,14 @@ import { heldRepos } from "@/src/domain/settings";
 import { KILL_SWITCH_UNKNOWN, killSwitchState } from "@/src/domain/model";
 import log188 from "./__fixtures__/log-188.json";
 import log189 from "./__fixtures__/log-189.json";
+import { FACTORY_CONFIG_FILES } from "./__fixtures__/factory-config";
 import {
   DISPATCH_MAX_PAGES,
   DISPATCH_PAGE_SIZE,
   KILL_SWITCH_MAX_PAGES,
   getBuildsToday,
   getDispatchLog,
+  getFactoryConfig,
   getKillSwitch,
   getSettings,
   type FactoryFilesDeps,
@@ -645,5 +647,34 @@ describe("getKillSwitch", () => {
     comments.push(ks(2, offLine(2)));
     expect(await getKillSwitch({ http })).toMatchObject({ on: false, since: at(2) });
     expect(statuses).toEqual([200, 200, 200, 200]);
+  });
+});
+
+describe("getFactoryConfig", () => {
+  const files = (over: Partial<Record<string, string>> = {}) => {
+    const by: Record<string, string> = {
+      "ops/dispatch.env": FACTORY_CONFIG_FILES.dispatchEnv,
+      "ops/factory.json": FACTORY_CONFIG_FILES.factoryJson,
+      "ops/sprint.env": FACTORY_CONFIG_FILES.sprintEnv,
+      "ops/risky-paths.txt": FACTORY_CONFIG_FILES.riskyPaths,
+      ...over,
+    };
+    const getText = vi.fn(async (path: string) => {
+      const file = path.split("/contents/")[1]!;
+      if (!(file in by)) throw new GitHubHttpError("not-found", file);
+      return by[file]!;
+    });
+    return { http: { getText, getJson: vi.fn() } as unknown as FactoryFilesDeps["http"], getText };
+  };
+
+  it("reads the four config files from the queue repo's contents API", async () => {
+    const { http, getText } = files();
+    const c = await getFactoryConfig({ http }, new Date("2026-12-18T00:00:00Z"));
+    expect(getText.mock.calls.map(([p]) => p)).toEqual(["ops/dispatch.env", "ops/factory.json", "ops/sprint.env", "ops/risky-paths.txt"].map((f) => `${REPO}/contents/${f}`));
+    expect(c).toMatchObject({ mergeGateEnabled: false, identityMode: "legacy", sprint: null });
+  });
+
+  it("fails as a whole when a file is unparseable", async () => {
+    await expect(getFactoryConfig(files({ "ops/factory.json": "{" }))).rejects.toMatchObject({ kind: "bad-response" });
   });
 });

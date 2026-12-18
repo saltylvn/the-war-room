@@ -115,7 +115,7 @@ describe("ProjectRows", () => {
     expect(html.match(/id="stage-merge"/g)).toHaveLength(1);
     const merge = cell(row(html, "War Room"), "decide");
     expect(merge).toMatch(/<div[^>]*id="stage-merge"[^>]*data-stage="decide"/);
-    expect(merge).toMatch(/<li[^>]*class="[^"]*border-green[^"]*"/);
+    expect(merge).toMatch(/<li[^>]*class="[^"]*border-orange[^"]*"/);
     expect(merge).toContain("needs you");
     expect(cell(row(html, "War Room"), "build")).not.toContain("needs you");
   });

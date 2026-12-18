@@ -1,3 +1,4 @@
+import type { FactoryConfig } from "@/src/domain/guardrails";
 import { describe, expect, it, vi } from "vitest";
 import { GitHubError } from "@/src/adapters/github/github-adapter";
 import { GitHubHttpError, type GitHubHttpErrorKind } from "@/src/adapters/github/http";
@@ -21,7 +22,16 @@ const buildsToday = async () => 2;
 const off: KillSwitch = { on: false, reason: null, since: "2026-12-08T11:40:00Z", reportedAt: "2026-12-08T11:40:20Z" };
 const killSwitch = async () => off;
 const tickets = async () => board;
-const base = { tickets, github: async () => [], merged, settings, buildsToday, killSwitch, history, runs, log: () => {} };
+const factoryConfig: FactoryConfig = {
+  mergeGateEnabled: false,
+  identityMode: "legacy",
+  normalCaps: { dailyBreacher: 6, dailyActions: 20, runBreacher: 2, runActions: 5 },
+  sprint: null,
+  stages: { build: { agent: "breacher", model: "sonnet", timeLimitMin: 60 } },
+  risky: [{ category: "rails", globs: 3 }],
+};
+const config = async () => factoryConfig;
+const base = { tickets, github: async () => [], merged, settings, buildsToday, killSwitch, history, runs, config, log: () => {} };
 
 const http = (kind: GitHubHttpErrorKind, status?: number) => new GitHubHttpError(kind, "secret-token-4711 in the message", status === undefined ? {} : { status });
 
@@ -38,6 +48,7 @@ describe("createLoader", () => {
       killSwitch: off,
       history: { status: "ok", data: { prs: [], unreadable: [] } },
       runs: { status: "ok", data: dispatchLog },
+      config: { status: "ok", data: factoryConfig },
       fetchedAt: "2026-12-05T12:00:00.000Z",
     });
   });

@@ -2,7 +2,9 @@
 // funnel, every agent that works each stage, the tickets sitting there now (each with the agent that
 // holds it), the two Commander gates, the review loop back to Build, Overwatch across the whole run,
 // and a "happening now" list. Read-only like everything else: links go to GitHub, nothing acts.
-// Colour names agents only (dots); gates carry the Commander-green outline. Pure: props in, markup out.
+// Colour names agents only (dots); the two gates are Factory orange, as on the Factory boards. Under each
+// stage, the tested script that decides there (policy as code) and, from ops/factory.json, the stage's
+// model and time limit. Pure: props in, markup out.
 import { LOOP_AGENTS, TEAMS } from "@/src/domain/agents";
 import type { FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
@@ -10,7 +12,9 @@ import { ageLabel } from "@/src/domain/mission-control";
 import type { Pipeline, PipelineStage } from "@/src/domain/pipeline";
 import { agentColor } from "@/src/domain/stage-color";
 import { HoldReasonChip } from "../mission-control/hold-reason-chip";
-import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, NEUTRAL_DOT, SWATCH } from "../mission-control/ui";
+import { queueFileUrl } from "@/src/config/github";
+import { policyState, STAGE_KEY, STAGE_POLICY, type FactoryConfig } from "@/src/domain/guardrails";
+import { AgentChip, Badge, GATE_CARD, GATE_TEXT, linkClass, NEUTRAL_DOT, SWATCH } from "../mission-control/ui";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -51,16 +55,31 @@ function Bar({ share }: { share: number }) {
   );
 }
 
-function Stage({ s, last }: { s: PipelineStage; last: boolean }) {
+/** The script that decides at this stage, as a dark policy-as-code tile; dashed when it is switched off. */
+function Policy({ stage, config }: { stage: FloorStage; config: FactoryConfig | null }) {
+  const p = STAGE_POLICY[stage];
+  const state = policyState(stage, config);
+  const key = STAGE_KEY[stage];
+  const sc = key && config ? config.stages[key] : undefined;
+  return (
+    <div data-policy={p.script} data-policy-state={state ?? "unknown"} className={`mt-auto rounded-lg px-2 py-1.5 font-mono text-[0.6875rem] ${state === "off" ? "border border-dashed border-line-strong bg-surface text-ink-2" : "bg-ink text-canvas"}`}>
+      <a href={queueFileUrl(p.path)} className="underline decoration-current/40 underline-offset-2 hover:decoration-current">{p.script}</a>
+      <span className="block opacity-80">{p.decides}{state === "off" ? " · off" : state === null ? " · state unknown" : ""}</span>
+      {sc && <span className="block opacity-80">{sc.model} · {sc.timeLimitMin} min limit</span>}
+    </div>
+  );
+}
+
+function Stage({ s, last, config }: { s: PipelineStage; last: boolean; config: FactoryConfig | null }) {
   return (
     <li
       data-stage={s.stage}
       data-gate={s.gate || undefined}
-      className={`relative flex min-w-0 flex-col gap-2 rounded-xl bg-surface p-3 ${s.gate ? COMMANDER_OUTLINE : "border border-line-strong"}`}
+      className={`relative flex min-w-0 flex-col gap-2 rounded-xl p-3 ${s.gate ? GATE_CARD : "border border-line-strong bg-surface"}`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm text-ink"><span className="mr-1 font-mono text-xs text-ink-3">0{s.n}</span>{s.label}</h3>
-        {s.gate && <Badge tone="commander">gate · you</Badge>}
+        <h3 className="text-sm text-ink"><span className={`mr-1 font-mono text-xs ${s.gate ? GATE_TEXT : "text-ink-3"}`}>0{s.n}</span>{s.label}</h3>
+        {s.gate && <span className={`font-mono text-[0.6875rem] uppercase ${GATE_TEXT}`}>gate · you</span>}
       </div>
       <p className="font-mono text-[0.6875rem] text-ink-3">{DOES[s.stage]}</p>
       <p className="flex items-baseline gap-2">
@@ -84,6 +103,7 @@ function Stage({ s, last }: { s: PipelineStage; last: boolean }) {
           {s.more > 0 && <li className="font-mono text-xs text-ink-3">+{s.more} more</li>}
         </ul>
       )}
+      <Policy stage={s.stage} config={config} />
       {!last && (
         <span aria-hidden="true" className="absolute -right-2.5 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-surface font-mono text-xs text-ink-2 lg:flex">
           →
@@ -123,7 +143,7 @@ function HappeningNow({ p, now }: { p: Pipeline; now: Date }) {
   );
 }
 
-export function PipelineView({ pipeline: p, now }: { pipeline: Pipeline; now: Date }) {
+export function PipelineView({ pipeline: p, now, config = null }: { pipeline: Pipeline; now: Date; config?: FactoryConfig | null }) {
   return (
     <div className="flex flex-col gap-4">
       <dl className="flex flex-wrap gap-x-6 gap-y-2" aria-label={`${p.project} at a glance`}>
@@ -147,7 +167,7 @@ export function PipelineView({ pipeline: p, now }: { pipeline: Pipeline; now: Da
         {`The pipeline runs Plan, Approve, Build, Review, Merge, Done. You decide at Approve and Merge. Review sends fixes back to Build for up to 3 rounds. Overwatch dispatches every 20 minutes and watches every stage.`}
       </p>
       <ol aria-label="Pipeline" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:gap-4">
-        {p.stages.map((s, i) => <Stage key={s.stage} s={s} last={i === p.stages.length - 1} />)}
+        {p.stages.map((s, i) => <Stage key={s.stage} s={s} last={i === p.stages.length - 1} config={config} />)}
       </ol>
       <div aria-hidden="true" className="hidden font-mono text-xs text-ink-2 lg:grid lg:grid-cols-6 lg:gap-4">
         <span className="col-start-3 col-end-5 rounded-md border border-dashed border-line-strong px-2 py-1 text-center">

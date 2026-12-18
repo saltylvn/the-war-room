@@ -42,6 +42,17 @@ const data: DashboardData = {
   merged: { status: "ok", data: { status: "ok", total: 44 } },
   history: { status: "ok", data: { prs: [], unreadable: [] } },
   runs: { status: "ok", data: { runs: [], unreadable: 0, truncated: false } },
+  config: {
+    status: "ok",
+    data: {
+      mergeGateEnabled: false,
+      identityMode: "legacy",
+      normalCaps: { dailyBreacher: 6, dailyActions: 20, runBreacher: 2, runActions: 5 },
+      sprint: null,
+      stages: { plan: { agent: "planner", model: "opus", timeLimitMin: 30 }, build: { agent: "breacher", model: "sonnet", timeLimitMin: 60 }, review: { agent: "sentinel", model: "opus", timeLimitMin: 30 }, dispatch: { agent: "overwatch", model: "haiku", timeLimitMin: 20 } },
+      risky: [{ category: "rails", globs: 40 }, { category: "ci", globs: 12 }],
+    },
+  },
   held: { status: "ok", data: [] },
 };
 

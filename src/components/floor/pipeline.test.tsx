@@ -4,6 +4,8 @@ import { groupByProject } from "@/src/domain/floor";
 import { buildLoop } from "@/src/domain/loop";
 import { pipelineOf } from "@/src/domain/pipeline";
 import { BACKLOG, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, review, TODO } from "@/src/domain/__fixtures__/builders";
+import { FACTORY_CONFIG_FILES } from "@/src/adapters/github/__fixtures__/factory-config";
+import { parseFactoryConfig } from "@/src/domain/guardrails";
 import { PipelineView } from "./pipeline";
 
 const frisco = (id: string, state: [string, string], over = {}) => mission(id, state, { project: "frisco", ...over });
@@ -23,10 +25,10 @@ describe("PipelineView", () => {
     frisco("GH-213", NEEDS_COMMANDER),
   );
 
-  it("draws six stages, the gates outlined in Commander green", () => {
+  it("draws six stages, the gates in Factory orange", () => {
     expect([...html.matchAll(/<li data-stage=/g)]).toHaveLength(6);
     expect(stage(html, "green_light")).toContain('data-gate="true"');
-    expect(stage(html, "green_light")).toContain("border-2 border-green");
+    expect(stage(html, "green_light")).toContain("border-2 border-orange bg-orange-tint");
     expect(stage(html, "decide")).toContain("gate · you");
     expect(stage(html, "build")).not.toContain("data-gate");
   });
@@ -64,5 +66,19 @@ describe("PipelineView", () => {
     const h = render(frisco("GH-9", IN_PROGRESS, { title: "<img src=x onerror=alert(1)>" }));
     expect(h).not.toContain("<img");
     expect(h).toContain("&lt;img");
+  });
+
+  it("puts the deciding script under each stage, with the stage's model, the merge gate dashed while off", () => {
+    const parsed = parseFactoryConfig(FACTORY_CONFIG_FILES, NOW);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const lanes = buildLoop([frisco("GH-211", IN_PROGRESS)], [], NOW);
+    const row = groupByProject(lanes).find((r) => r.project === "frisco")!;
+    const h = renderToStaticMarkup(<PipelineView pipeline={pipelineOf(row)} now={NOW} config={parsed.config} />);
+    expect(stage(h, "build")).toContain('data-policy="agent-guard.sh" data-policy-state="live"');
+    expect(stage(h, "build")).toContain("sonnet · 60 min limit");
+    expect(stage(h, "decide")).toContain('data-policy="merge-gate.sh" data-policy-state="off"');
+    expect(stage(h, "decide")).toContain("border-dashed");
+    expect(stage(h, "decide")).toContain('href="https://github.com/saltylvn/the-factory/blob/main/skills/dispatch/scripts/merge-gate.sh"');
+    expect(html).toContain('data-policy-state="unknown"');
   });
 });
