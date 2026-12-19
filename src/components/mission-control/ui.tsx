@@ -3,14 +3,14 @@
 import { agentColor } from "@/src/domain/stage-color";
 import { GATE_TEXT, NEUTRAL_DOT, SWATCH, TONE, type Tone } from "./palette";
 
-export { ATTENTION_DOT, COMMANDER_OUTLINE, GATE_CARD, GATE_TEXT, NEUTRAL_DOT, SENTINEL_TEXT, SWATCH, type Tone } from "./palette";
+export { ATTENTION_DOT, COMMANDER_OUTLINE, GATE_CARD, GATE_TEXT, NEUTRAL_DOT, PROJECT_TEXT, SENTINEL_TEXT, SWATCH, type Tone } from "./palette";
 
 const time = (iso: string) => `${iso.slice(11, 16)} UTC`;
 export const Time = ({ iso }: { iso: string }) => <time dateTime={iso}>{time(iso)}</time>;
 
 /** A titled card region; the heading labels it for assistive tech. */
 /** `n` numbers the section in Factory orange ("01"), outside the heading so its name stays the title. */
-export function Region({ id, title, n, className = "", children }: { id: string; title: string; n?: number; className?: string; children: React.ReactNode }) {
+export function Region({ id, title, n, className = "", children }: { id: string; title: React.ReactNode; n?: number; className?: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className={`card min-w-0 p-4 ${className}`}>
       <div className="flex items-baseline gap-2">

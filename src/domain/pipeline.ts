@@ -2,7 +2,7 @@
 // the two Commander gates, and what is moving right now. Built from a floor row, so it shows exactly
 // the tickets the floor shows. Pure: no I/O, `now` passed in.
 import type { FloorRow, FloorStage } from "./floor";
-import { FLOOR_STAGES } from "./floor";
+import { FLOOR_STAGES, splitByHold } from "./floor";
 import { STAGE_LABELS, type LoopCard } from "./loop";
 
 /** The stages where the Commander decides: Approve (Backlog → Todo) and Merge. */
@@ -90,3 +90,18 @@ export function pipelineOf(row: FloorRow): Pipeline {
 
 /** Six counts in loop order, for a project's mini funnel in the focus bar. */
 export const stageCounts = (row: FloorRow): number[] => FLOOR_STAGES.map((s) => row.cells[s].length);
+
+/** The project name of the all-projects pipeline at the top of the overview. */
+export const ALL_PROJECTS = "All projects";
+
+/**
+ * Every project not on hold as one floor row, so the overview's pipeline counts what the floor counts
+ * (floorCounts). Each stage's tickets are newest move first across projects.
+ */
+export function allProjectsRow(rows: FloorRow[]): FloorRow {
+  const active = splitByHold(rows).active;
+  const cells = Object.fromEntries(
+    FLOOR_STAGES.map((s) => [s, active.flatMap((r) => r.cells[s]).sort(newestFirst)]),
+  ) as unknown as FloorRow["cells"];
+  return { project: ALL_PROJECTS, repo: null, url: null, cells, total: active.reduce((n, r) => n + r.total, 0), hold: "active" };
+}

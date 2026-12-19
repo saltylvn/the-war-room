@@ -156,17 +156,23 @@ describe("Dashboard: layout and semantics", () => {
       expect(i, s).toBeGreaterThanOrEqual(0);
       return i;
     };
-    const order = ["<header", 'aria-labelledby="build-loop"', 'aria-labelledby="projects"', 'aria-labelledby="agents"', 'aria-labelledby="activity"'].map(at);
+    const order = ["<header", 'aria-labelledby="pipeline"', 'aria-labelledby="agents"', 'aria-labelledby="guardrails"', 'aria-labelledby="projects"', 'aria-labelledby="activity"'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("the build loop comes first, with live counts from the tickets and the need-you badge", () => {
-    const loop = /aria-labelledby="build-loop"[\s\S]*?<\/ol>/.exec(html)![0];
-    expect(loop).toMatch(/<ol[^>]*aria-label="Build loop"/);
+  it("the six stages come first, left to right across every project, with live counts", () => {
+    const loop = /aria-labelledby="pipeline"[\s\S]*?<\/ol>/.exec(html)![0];
+    expect(loop).toContain("Factory pipeline · all projects");
+    expect(loop).toMatch(/<ol[^>]*aria-label="Pipeline"/);
+    expect([...loop.matchAll(/<li data-stage=/g)]).toHaveLength(6);
     expect(loop).toMatch(/data-stage="build"[\s\S]*?data-count="1"/);
     expect(loop).toMatch(/data-stage="review"[\s\S]*?data-count="2"/);
     expect(loop).toMatch(/data-stage="decide"[\s\S]*?data-count="1"/);
-    expect(loop).toContain("1 need you");
+    expect(loop).toMatch(/data-ticket-project="true" class="[^"]*text-orange-ink[^"]*">War Room</);
+  });
+
+  it("project names read in Factory orange on the floor", () => {
+    expect(projectRow(html, "War Room")).toMatch(/<h3 id="project-[^"]+" class="font-medium text-orange-ink">War Room<\/h3>/);
   });
 
   it("no dangerouslySetInnerHTML anywhere in the view", () => {
@@ -238,7 +244,7 @@ describe("Dashboard: degraded sources", () => {
 
   it("tickets down: inline notices and unknown counts", () => {
     const h = render({ ...data, tickets: { status: "unavailable", reason: "token missing or rejected" } });
-    for (const id of ["build-loop", "projects", "activity"]) expect(h).toMatch(new RegExp(`aria-labelledby="${id}"[\\s\\S]*?Tickets unavailable: token missing or rejected`));
+    for (const id of ["pipeline", "projects", "activity"]) expect(h).toMatch(new RegExp(`aria-labelledby="${id}"[\\s\\S]*?Tickets unavailable: token missing or rejected`));
     expect(count(h, "Active agents")).toContain("unknown");
     expect(count(h, "Needs Commander")).toContain("unknown");
     expect(count(h, "Open PRs")).toBe("2");
@@ -308,17 +314,17 @@ describe("Dashboard: kill switch, stale data and settings", () => {
 
   it("open tickets the queue rules left off are noted in Projects", () => {
     const withSkipped = render({ ...data, tickets: { status: "ok", data: { ...(data.tickets.status === "ok" ? data.tickets.data : { missions: [], activity: [], truncated: false }), skipped: 2 } } });
-    expect(between(withSkipped, "projects", "agents")).toContain("2 open tickets not shown");
-    expect(between(html, "projects", "agents")).not.toContain("not shown");
+    expect(between(withSkipped, "projects", "settings")).toContain("2 open tickets not shown");
+    expect(between(html, "projects", "settings")).not.toContain("not shown");
   });
 });
 
 describe("Dashboard: projects on hold", () => {
-  it("a held project moves to Projects on hold and leaves the build loop counts", () => {
+  it("a held project moves to Projects on hold and leaves the pipeline counts", () => {
     const h = render({ ...data, held: { status: "ok", data: ["saltylvn/the-war-room"] } });
     expect(h).toMatch(/<details[^>]*data-section="on-hold"[\s\S]*data-held="War Room"/);
     expect(h).not.toMatch(/<section[^>]*data-project="War Room"/);
-    const loop = /aria-labelledby="build-loop"[\s\S]*?<\/ol>/.exec(h)![0];
+    const loop = /aria-labelledby="pipeline"[\s\S]*?<\/ol>/.exec(h)![0];
     expect(loop).toMatch(/data-stage="build"[\s\S]*?data-count="0"/);
   });
 
@@ -346,18 +352,19 @@ describe("Dashboard: project focus", () => {
   const focusOn = (project: string, repo: string) =>
     renderToStaticMarkup(<Dashboard data={data} now={NOW} focus={{ kind: "project", project, repo }} />);
 
-  it("unfocused: a focus bar, no pipeline, every project on the floor", () => {
+  it("unfocused: a focus bar, the all-projects pipeline, every project on the floor", () => {
     const html = render(data);
     expect(html).toContain('<nav aria-label="Focus on a project">');
-    expect(html).not.toContain('id="pipeline"');
+    expect(html).toContain("Factory pipeline · all projects");
     expect([...html.matchAll(/<section[^>]*data-project="/g)].length).toBeGreaterThan(1);
   });
 
-  it("focused: the live pipeline comes first, and the loop and floor count only that project", () => {
+  it("focused: the live pipeline comes first, and the floor counts only that project", () => {
     const html = focusOn("War Room", "saltylvn/the-war-room");
-    expect(html.indexOf('id="pipeline"')).toBeLessThan(html.indexOf('id="build-loop"'));
-    expect(html).toContain("Live pipeline · War Room");
-    expect(html).toContain("Build loop · War Room");
+    expect(html.indexOf('id="pipeline"')).toBeLessThan(html.indexOf('id="projects"'));
+    expect(html).toMatch(/Live pipeline · <span class="text-orange-ink">War Room<\/span>/);
+    expect(html).not.toContain('id="build-loop"');
+    expect(html).not.toContain("data-ticket-project");
     expect([...html.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1])).toEqual(["War Room"]);
     expect(region(html, "projects")).not.toContain("focus →");
   });
@@ -371,7 +378,7 @@ describe("Dashboard: project focus", () => {
   it("an unknown focus link says so and shows every project", () => {
     const html = renderToStaticMarkup(<Dashboard data={data} now={NOW} focus={{ kind: "unknown" }} />);
     expect(html).toContain("No project matches that link");
-    expect(html).not.toContain('id="pipeline"');
+    expect(html).toContain("Factory pipeline · all projects");
   });
 
   it("each project row can be minimised: a native disclosure, open by default", () => {

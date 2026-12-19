@@ -19,6 +19,8 @@ export const COMMANDER_OUTLINE = "border-2 border-orange";
 export const GATE_CARD = "border-2 border-orange bg-orange-tint";
 /** Orange as text (gate labels, section numbers, the headline accent): orange-ink keeps AA. */
 export const GATE_TEXT = "text-orange-ink";
+/** A project's name, in Factory orange so each project is easy to spot (Tyler, 2026-12-19). */
+export const PROJECT_TEXT = "text-orange-ink";
 /** Sentinel red as text (red CI counts): red-ink keeps AA contrast; fills are never text. */
 export const SENTINEL_TEXT = "text-red-ink";
 /** The header's "needs attention" dot: Factory orange, it waits on you. */

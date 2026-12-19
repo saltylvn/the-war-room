@@ -1,5 +1,5 @@
-// Live pipeline for one focused project (`?project=frisco`): the six loop stages left to right as a
-// funnel, every agent that works each stage, the tickets sitting there now (each with the agent that
+// The Factory's six stages left to right: across every project at the top of the overview, or for one
+// focused project (`?project=frisco`). A funnel, every agent that works each stage, the tickets sitting there now (each with the agent that
 // holds it), the two Commander gates, the review loop back to Build, Overwatch across the whole run,
 // and a "happening now" list. Read-only like everything else: links go to GitHub, nothing acts.
 // Colour names agents only (dots); the two gates are Factory orange, as on the Factory boards. Under each
@@ -14,7 +14,7 @@ import { agentColor } from "@/src/domain/stage-color";
 import { HoldReasonChip } from "../mission-control/hold-reason-chip";
 import { queueFileUrl } from "@/src/config/github";
 import { policyState, STAGE_KEY, STAGE_POLICY, type FactoryConfig } from "@/src/domain/guardrails";
-import { AgentChip, Badge, GATE_CARD, GATE_TEXT, linkClass, NEUTRAL_DOT, SWATCH } from "../mission-control/ui";
+import { AgentChip, Badge, GATE_CARD, GATE_TEXT, linkClass, NEUTRAL_DOT, PROJECT_TEXT, SWATCH } from "../mission-control/ui";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -28,17 +28,32 @@ const DOES: Record<FloorStage, string> = {
   done: "closed, status reported",
 };
 
+/** The SDLC phase each stage carries out: the Factory's build loop is the software development life cycle. */
+export const SDLC_PHASE: Record<FloorStage, string> = {
+  plan: "Planning · Requirements · Design",
+  green_light: "Approval (sign-off)",
+  build: "Implementation",
+  review: "Testing · Code review",
+  decide: "Release (deploy)",
+  done: "Maintenance · Monitoring",
+};
+
 /** A dot in the holder's colour, or neutral when no agent has signed the ticket yet. */
 function HolderDot({ agent }: { agent: string | null }) {
   const swatch = agent ? SWATCH[agentColor(agent)] : NEUTRAL_DOT;
   return <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full border border-line-strong ${swatch}`} />;
 }
 
-function Ticket({ card }: { card: LoopCard }) {
+/** A ticket's project, in orange, on the all-projects pipeline (where tickets from every project share a stage). */
+const ProjectTag = ({ card }: { card: LoopCard }) =>
+  card.project ? <span data-ticket-project className={`shrink-0 whitespace-nowrap font-mono text-[0.6875rem] ${PROJECT_TEXT}`}>{card.project}</span> : null;
+
+function Ticket({ card, showProject }: { card: LoopCard; showProject: boolean }) {
   return (
     <li className="relative flex min-w-0 items-center gap-1.5">
       <HolderDot agent={card.agent} />
       <a href={card.url} title={card.title} className={`shrink-0 whitespace-nowrap font-mono text-xs ${linkClass} after:absolute after:inset-0`}>{card.id}</a>
+      {showProject && <ProjectTag card={card} />}
       <span className="truncate text-xs text-ink-3">{card.title}</span>
       {card.agent && <span className="sr-only">held by {card.agent}</span>}
     </li>
@@ -70,7 +85,7 @@ function Policy({ stage, config }: { stage: FloorStage; config: FactoryConfig | 
   );
 }
 
-function Stage({ s, last, config }: { s: PipelineStage; last: boolean; config: FactoryConfig | null }) {
+function Stage({ s, last, config, showProject }: { s: PipelineStage; last: boolean; config: FactoryConfig | null; showProject: boolean }) {
   return (
     <li
       data-stage={s.stage}
@@ -82,6 +97,7 @@ function Stage({ s, last, config }: { s: PipelineStage; last: boolean; config: F
         {s.gate && <span className={`font-mono text-[0.6875rem] uppercase ${GATE_TEXT}`}>gate · you</span>}
       </div>
       <p className="font-mono text-[0.6875rem] text-ink-3">{DOES[s.stage]}</p>
+      <p data-sdlc className="text-[0.6875rem] text-ink-2">{SDLC_PHASE[s.stage]}</p>
       <p className="flex items-baseline gap-2">
         <span aria-hidden="true" data-count={s.count} className="font-mono text-2xl text-ink">{s.count}</span>
         <span className="sr-only">{plural(s.count, "ticket")}</span>
@@ -99,7 +115,7 @@ function Stage({ s, last, config }: { s: PipelineStage; last: boolean; config: F
         <p className="text-xs text-ink-3">Nothing here</p>
       ) : (
         <ul aria-label={`${s.label}: tickets`} className="flex flex-col gap-1 border-t border-line pt-2">
-          {s.cards.map((c) => <Ticket key={c.id} card={c} />)}
+          {s.cards.map((c) => <Ticket key={c.id} card={c} showProject={showProject} />)}
           {s.more > 0 && <li className="font-mono text-xs text-ink-3">+{s.more} more</li>}
         </ul>
       )}
@@ -113,7 +129,7 @@ function Stage({ s, last, config }: { s: PipelineStage; last: boolean; config: F
   );
 }
 
-function HappeningNow({ p, now }: { p: Pipeline; now: Date }) {
+function HappeningNow({ p, now, showProject }: { p: Pipeline; now: Date; showProject: boolean }) {
   if (p.now.length === 0) {
     const next = p.stages.find((s) => s.stage === "green_light")!.count;
     const waiting = p.stages.find((s) => s.stage === "plan")!.count;
@@ -130,6 +146,7 @@ function HappeningNow({ p, now }: { p: Pipeline; now: Date }) {
         <li key={card.id} className="relative flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
           <span className="w-16 shrink-0 font-mono text-xs uppercase text-ink-3">{STAGE_LABELS[stage]}</span>
           <a href={card.url} className={`whitespace-nowrap font-mono text-xs ${linkClass} after:absolute after:inset-0`}>{card.id}</a>
+          {showProject && <ProjectTag card={card} />}
           <span className="min-w-0 flex-1 break-words text-ink">{card.title}</span>
           <span className="flex shrink-0 items-center gap-2">
             {stage === "decide" ? <Badge tone="commander">needs you</Badge> : card.agent ? <AgentChip agent={card.agent} /> : <span className="text-xs text-ink-3">unsigned</span>}
@@ -143,7 +160,8 @@ function HappeningNow({ p, now }: { p: Pipeline; now: Date }) {
   );
 }
 
-export function PipelineView({ pipeline: p, now, config = null }: { pipeline: Pipeline; now: Date; config?: FactoryConfig | null }) {
+/** `showProject` tags each ticket with its project (the all-projects pipeline at the top of the overview). */
+export function PipelineView({ pipeline: p, now, config = null, showProject = false }: { pipeline: Pipeline; now: Date; config?: FactoryConfig | null; showProject?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <dl className="flex flex-wrap gap-x-6 gap-y-2" aria-label={`${p.project} at a glance`}>
@@ -167,7 +185,7 @@ export function PipelineView({ pipeline: p, now, config = null }: { pipeline: Pi
         {`The pipeline runs Plan, Approve, Build, Review, Merge, Done. You decide at Approve and Merge. Review sends fixes back to Build for up to 3 rounds. Overwatch dispatches every 20 minutes and watches every stage.`}
       </p>
       <ol aria-label="Pipeline" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:gap-4">
-        {p.stages.map((s, i) => <Stage key={s.stage} s={s} last={i === p.stages.length - 1} config={config} />)}
+        {p.stages.map((s, i) => <Stage key={s.stage} s={s} last={i === p.stages.length - 1} config={config} showProject={showProject} />)}
       </ol>
       <div aria-hidden="true" className="hidden font-mono text-xs text-ink-2 lg:grid lg:grid-cols-6 lg:gap-4">
         <span className="col-start-3 col-end-5 rounded-md border border-dashed border-line-strong px-2 py-1 text-center">
@@ -183,7 +201,7 @@ export function PipelineView({ pipeline: p, now, config = null }: { pipeline: Pi
       </div>
       <section aria-labelledby="happening-now">
         <h3 id="happening-now" className="eyebrow mb-1">Happening now</h3>
-        <HappeningNow p={p} now={now} />
+        <HappeningNow p={p} now={now} showProject={showProject} />
       </section>
     </div>
   );

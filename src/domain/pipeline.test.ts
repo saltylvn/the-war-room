@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BACKLOG, DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, TODO } from "./__fixtures__/builders";
 import { groupByProject } from "./floor";
 import { buildLoop } from "./loop";
-import { NOW_CAP, pipelineOf, STAGE_CARD_CAP, stageCounts } from "./pipeline";
+import { ALL_PROJECTS, allProjectsRow, NOW_CAP, pipelineOf, STAGE_CARD_CAP, stageCounts } from "./pipeline";
 
 const frisco = (id: string, state: [string, string], over = {}) =>
   mission(id, state, { project: "frisco", projectUrl: "https://github.com/saltylvn/frisco", ...over });
@@ -64,5 +64,27 @@ describe("pipelineOf", () => {
 
   it("stageCounts gives the six counts for the focus bar's mini funnel", () => {
     expect(stageCounts(row)).toEqual([8, 1, 1, 1, 1, 1]);
+  });
+});
+
+describe("allProjectsRow", () => {
+  const lanes = buildLoop(
+    [
+      frisco("GH-300", IN_PROGRESS, { updatedAt: hoursAgo(4) }),
+      mission("GH-301", IN_PROGRESS, { project: "atlas", updatedAt: hoursAgo(1) }),
+      mission("GH-302", BACKLOG, { project: "atlas" }),
+      mission("GH-303", IN_PROGRESS, { project: "benchmark" }),
+    ],
+    [],
+    NOW,
+  );
+
+  it("merges every project not on hold, newest move first in each stage", () => {
+    const rows = groupByProject(lanes, { status: "ok", data: ["saltylvn/benchmark"] });
+    const all = allProjectsRow(rows);
+    expect(all.project).toBe(ALL_PROJECTS);
+    expect(all.cells.build.map((c) => c.id)).toEqual(["GH-301", "GH-300"]);
+    expect(all.cells.plan.map((c) => c.id)).toEqual(["GH-302"]);
+    expect(pipelineOf(all).open).toBe(3);
   });
 });

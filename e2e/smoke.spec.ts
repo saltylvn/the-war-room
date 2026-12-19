@@ -13,12 +13,12 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
 
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "War Room" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Build loop · SDLC" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Factory pipeline · all projects" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Projects", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "War Room" })).toBeVisible();
   // Payoff: fixture history has 6 Factory and 6 before PRs on war-room, so the comparison renders.
   await expect(page.getByRole("region", { name: "Payoff · is the Factory faster?" }).getByRole("table").first()).toBeVisible();
-  await expect(page.getByRole("list", { name: "Agents" }).locator("> li")).toHaveCount(8);
+  await expect(page.getByRole("list", { name: "Agents", exact: true }).locator("> li")).toHaveCount(8);
   // Fixture search answers 3 merged PRs per watched repo (8 repos), less the 5 on hold in the settings fixture.
   await expect(page.getByText("PRs merged", { exact: true })).toBeVisible();
   await expect(page.locator("footer dd").first()).toHaveText("9");
@@ -39,8 +39,8 @@ test("War Room loads with its landmarks and no console errors", async ({ page })
   await expect(settings.getByText("On hold (5)")).toBeVisible();
   await expect(settings.getByRole("link", { name: "ops/factory-settings.md" })).toBeVisible();
   await expect(settings.locator("form, input, button, select, textarea")).toHaveCount(0);
-  // Fixture data, not the "unavailable" notice: the loop lists its six stages.
-  await expect(page.getByRole("list", { name: "Build loop" }).locator("> li")).toHaveCount(6);
+  // Fixture data, not the "unavailable" notice: the pipeline lists its six stages, left to right.
+  await expect(page.getByRole("list", { name: "Pipeline" }).locator("> li")).toHaveCount(6);
   await expect(page.getByText(/unavailable/)).toHaveCount(0);
 
   await page.waitForLoadState("networkidle");
@@ -52,7 +52,7 @@ test("focus on one project: the live pipeline, the floor narrowed, and rows that
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto("/");
   // The Factory's own row comes last: the products it builds come first.
-  const rows = page.getByRole("region", { name: "Projects" }).locator("section[data-project]");
+  const rows = page.getByRole("region", { name: "Projects", exact: true }).locator("section[data-project]");
   await expect(rows.last()).toHaveAttribute("data-project", "Factory");
   // Minimise a row with its summary, then open it again.
   const first = rows.first().locator("details");
@@ -66,5 +66,6 @@ test("focus on one project: the live pipeline, the floor narrowed, and rows that
   await expect(page.getByRole("region", { name: "Project · Factory" }).locator("section[data-project]")).toHaveCount(1);
   await page.getByRole("link", { name: "All projects" }).click();
   await expect(page.getByRole("region", { name: /Live pipeline/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Factory pipeline · all projects" })).toBeVisible();
   expect(errors).toEqual([]);
 });

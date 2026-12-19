@@ -6,17 +6,18 @@
 // comes first, and the build loop and floor count only its tickets. Agents, settings, metrics and Payoff
 // stay Factory-wide.
 //
-// Layout. DOM order is the mobile and keyboard order: header, focus bar, (pipeline,) build loop, the
+// Layout. DOM order is the mobile and keyboard order: header, focus bar, the six-stage pipeline, agent cards
+// (right under the stages, Tyler 2026-12-19), the
 // Guardrails panel (policy as code, from the Factory's own config files), project rows (the factory floor:
-// tickets by project × stage, each repo with its PRs and CI), agent cards, the read-only Settings panel, run metrics, Activity folded in a <details>, the Payoff panel (Factory vs
+// tickets by project × stage, each repo with its PRs and CI), the read-only Settings panel, run metrics, Activity folded in a <details>, the Payoff panel (Factory vs
 // before), then the footer (merged PRs, rules).
 import Link from "next/link";
 import { repoOf } from "@/src/config/projects";
 import type { DashboardData } from "@/src/data/load-dashboard";
 import { agentStatus } from "@/src/domain/agents";
-import { countRows, floorCounts, groupByProject } from "@/src/domain/floor";
+import { groupByProject } from "@/src/domain/floor";
 import { ALL, type Focus } from "@/src/domain/focus";
-import { pipelineOf } from "@/src/domain/pipeline";
+import { allProjectsRow, pipelineOf } from "@/src/domain/pipeline";
 import { buildLoop } from "@/src/domain/loop";
 import { headerCounts } from "@/src/domain/mission-control";
 import { prHealth, repoPrs } from "@/src/domain/pr-health";
@@ -27,12 +28,14 @@ import { FloorFooter } from "./floor/footer";
 import { PayoffPanel } from "./floor/payoff";
 import { ProjectRows } from "./floor/project-rows";
 import { RunMetricsPanel } from "./floor/run-metrics";
-import { StageLoop } from "./floor/stage-loop";
 import { Activity } from "./mission-control/activity";
 import { Header } from "./mission-control/header";
-import { Notice, Region } from "./mission-control/ui";
+import { Notice, PROJECT_TEXT, Region } from "./mission-control/ui";
 import { GuardrailsPanel } from "./guardrails/guardrails-panel";
 import { SettingsPanel } from "./settings/settings-panel";
+
+/** A project's name in Factory orange, so it is easy to spot. */
+const Project = ({ name }: { name: string }) => <span className={PROJECT_TEXT}>{name}</span>;
 
 export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data: DashboardData; now: Date; sampleData?: boolean; focus?: Focus }) {
   const board = data.tickets.status === "ok" ? data.tickets.data : null;
@@ -65,24 +68,24 @@ export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data
             No project matches that link, so every project is shown. <Link href="/" className="underline underline-offset-2">Clear the focus</Link>
           </p>
         )}
-        {focusRow && (
-          <Region id="pipeline" title={`Live pipeline · ${focusRow.project}`} n={next()}>
-            <PipelineView pipeline={pipelineOf(focusRow)} now={now} config={config} />
-          </Region>
-        )}
-        <Region id="build-loop" title={focusRow ? `Build loop · ${focusRow.project}` : "Build loop · SDLC"} n={next()}>
-          {rows ? <StageLoop counts={focusRow ? countRows([focusRow]) : floorCounts(rows)} /> : ticketsDown(true)}
+        {/* The Factory's six stages, left to right, first on the page: every project, or the focused one. */}
+        <Region id="pipeline" title={focusRow ? <>Live pipeline · <Project name={focusRow.project} /></> : "Factory pipeline · all projects"} n={next()}>
+          {rows ? (
+            <PipelineView pipeline={pipelineOf(focusRow ?? allProjectsRow(rows))} now={now} config={config} showProject={focusRow === null} />
+          ) : (
+            ticketsDown(true)
+          )}
+        </Region>
+        <Region id="agents" title="Agents" n={next()}>
+          <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
         </Region>
         <GuardrailsPanel config={data.config} killSwitch={data.killSwitch} settings={data.settings} buildsToday={data.buildsToday} n={next()} />
-        <Region id="projects" title={focusRow ? `Project · ${focusRow.project}` : "Projects"} n={next()}>
+        <Region id="projects" title={focusRow ? <>Project · <Project name={focusRow.project} /></> : "Projects"} n={next()}>
           {board && shownRows ? (
             <ProjectRows rows={shownRows} prs={prs} now={now} truncated={board.truncated} skipped={focusRow ? 0 : board.skipped} focused={focusRow !== null} />
           ) : (
             ticketsDown()
           )}
-        </Region>
-        <Region id="agents" title="Agents" n={next()}>
-          <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
         </Region>
         <SettingsPanel settings={data.settings} buildsToday={data.buildsToday} n={next()} />
         <RunMetricsPanel runs={data.runs} now={now} n={next()} />
