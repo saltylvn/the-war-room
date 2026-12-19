@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { DashboardData } from "@/src/data/load-dashboard";
 import { KILL_SWITCH_UNKNOWN } from "@/src/domain/model";
 import { DONE, hoursAgo, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, pr, TODO } from "@/src/domain/__fixtures__/builders";
-import { logoSvg } from "@/lib/logo";
+import { FACTORY_INK, FACTORY_ORANGE, logoSvg } from "@/lib/logo";
 import { Dashboard } from "./dashboard";
 
 const settings = { version: 1 as const, mode: "guarded" as const, repos: { "saltylvn/the-war-room": "express" as const, "saltylvn/benchmark": "off" as const }, updatedAt: "2026-12-10T00:00:00Z" };
@@ -42,6 +42,17 @@ const data: DashboardData = {
   merged: { status: "ok", data: { status: "ok", total: 44 } },
   history: { status: "ok", data: { prs: [], unreadable: [] } },
   runs: { status: "ok", data: { runs: [], unreadable: 0, truncated: false } },
+  config: {
+    status: "ok",
+    data: {
+      mergeGateEnabled: false,
+      identityMode: "legacy",
+      normalCaps: { dailyBreacher: 6, dailyActions: 20, runBreacher: 2, runActions: 5 },
+      sprint: null,
+      stages: { plan: { agent: "planner", model: "opus", timeLimitMin: 30 }, build: { agent: "breacher", model: "sonnet", timeLimitMin: 60 }, review: { agent: "sentinel", model: "opus", timeLimitMin: 30 }, dispatch: { agent: "overwatch", model: "haiku", timeLimitMin: 20 } },
+      risky: [{ category: "rails", globs: 40 }, { category: "ci", globs: 12 }],
+    },
+  },
   held: { status: "ok", data: [] },
 };
 
@@ -110,17 +121,17 @@ describe("Dashboard: header", () => {
     expect(header(html)).not.toMatch(/bg-red|text-red-ink[^"]*">Needs attention/);
   });
 
-  it("header shows the Loop mark left of the h1, hidden from screen readers, same arcs as the tab icon", () => {
+  it("header shows the Factory mark left of the h1, hidden from screen readers, same shapes as the tab icon", () => {
     const hd = header(html);
-    const mark = /<svg[^>]*data-logo="loop"[^>]*>[\s\S]*?<\/svg>/.exec(hd)?.[0];
+    const mark = /<svg[^>]*data-logo="factory"[^>]*>[\s\S]*?<\/svg>/.exec(hd)?.[0];
     expect(mark).toBeDefined();
     expect(mark).toMatch(/^<svg[^>]*aria-hidden="true"/);
-    expect(mark).toMatch(/width="24" height="24"/);
-    expect(hd.indexOf('data-logo="loop"')).toBeLessThan(hd.indexOf("<h1"));
+    expect(mark).toMatch(/width="28" height="28"/);
+    expect(hd.indexOf('data-logo="factory"')).toBeLessThan(hd.indexOf("<h1"));
     const d = (svg: string) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
     expect(d(mark!)).toEqual(d(logoSvg("icon")));
-    expect(mark).toMatch(/stroke="var\(--yellow\)"[\s\S]*stroke="var\(--blue\)"[\s\S]*stroke="var\(--red\)"[\s\S]*stroke="var\(--ink\)"/);
-    expect(mark).toMatch(/<circle[^>]*fill="var\(--green\)"/);
+    expect(mark).toContain(`fill="${FACTORY_INK}"`);
+    expect(mark).toContain(`fill="${FACTORY_ORANGE}"`);
   });
 
   it("all clear when nothing waits", () => {
@@ -328,5 +339,42 @@ describe("Dashboard: run metrics source", () => {
 
   it("an empty but loaded log says so, never a silently empty panel", () => {
     expect(region(render(data), "run-metrics")).toContain("No dispatch runs in the last 7 days.");
+  });
+});
+
+describe("Dashboard: project focus", () => {
+  const focusOn = (project: string, repo: string) =>
+    renderToStaticMarkup(<Dashboard data={data} now={NOW} focus={{ kind: "project", project, repo }} />);
+
+  it("unfocused: a focus bar, no pipeline, every project on the floor", () => {
+    const html = render(data);
+    expect(html).toContain('<nav aria-label="Focus on a project">');
+    expect(html).not.toContain('id="pipeline"');
+    expect([...html.matchAll(/<section[^>]*data-project="/g)].length).toBeGreaterThan(1);
+  });
+
+  it("focused: the live pipeline comes first, and the loop and floor count only that project", () => {
+    const html = focusOn("War Room", "saltylvn/the-war-room");
+    expect(html.indexOf('id="pipeline"')).toBeLessThan(html.indexOf('id="build-loop"'));
+    expect(html).toContain("Live pipeline · War Room");
+    expect(html).toContain("Build loop · War Room");
+    expect([...html.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1])).toEqual(["War Room"]);
+    expect(region(html, "projects")).not.toContain("focus →");
+  });
+
+  it("a held project can still be focused and watched", () => {
+    const html = focusOn("benchmark", "saltylvn/benchmark");
+    expect([...html.matchAll(/<section[^>]*data-project="([^"]+)"/g)].map((m) => m[1])).toEqual(["benchmark"]);
+    expect(html).not.toContain('data-section="on-hold"');
+  });
+
+  it("an unknown focus link says so and shows every project", () => {
+    const html = renderToStaticMarkup(<Dashboard data={data} now={NOW} focus={{ kind: "unknown" }} />);
+    expect(html).toContain("No project matches that link");
+    expect(html).not.toContain('id="pipeline"');
+  });
+
+  it("each project row can be minimised: a native disclosure, open by default", () => {
+    expect(region(render(data), "projects")).toMatch(/<section[^>]*data-project="War Room"[^>]*><details open=""/);
   });
 });

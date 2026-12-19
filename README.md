@@ -1,4 +1,4 @@
-# War Room
+<h1><img src="app/icon.svg" width="40" height="40" alt="" align="top"> War Room</h1>
 
 **The Factory is the real build: a private system I designed where AI agents build software under my direction. War Room is its mission control, and this repo is the public window into it.**
 
@@ -76,6 +76,10 @@ flowchart LR
 </picture>
 
 Every agent card ends with its limit ("Never touches main", "Never edits what it reviews", "Never installs anything"). Those limits are the design: each role is allowed to do one job.
+
+### Watch one project being built
+
+Add `?project=<name>` to the URL (for example `?project=frisco`), or pick a project in the focus bar at the top of the page. The page then opens with that project's **live pipeline**: the six stages left to right as a funnel, every agent that works each stage (Teams included), the tickets sitting in each stage with the agent holding them, your two gates outlined, the review loop back to Build, Overwatch across the whole run, and a "happening now" list of what moved most recently. The build loop and the floor count only that project. Any project row can be minimised with its header. The Factory's own row comes last, because the products it builds come first. The parameter only ever selects a registry project, and an unknown one shows every project with a notice.
 
 ## How War Room is built
 
@@ -174,6 +178,7 @@ Everything comes from GitHub, through one read-only client (`src/adapters/github
 - **The work queue is GitHub Issues on `saltylvn/the-factory`** (a private repo). A ticket is an issue, shown as `GH-<n>`. Its state is a `state:*` label (`backlog`, `todo`, `in-progress`, `in-review`, `needs-commander`), its project a `project:<name>` label, its priority an optional `priority:urgent|high|medium|low` label. An open issue that breaks these rules (no state, two states, no project, a bad or second priority) is left off and counted in a short note under Projects, as the Factory's own `queue-github.sh` skips it.
 - **Three log issues are not tickets:** #188 the dispatch log (run metrics, builds today), #189 the decision log (the kill switch's last report), #190 the eval log.
 - **Factory settings** are `ops/factory-settings.md` in the same repo, read from the default branch. The Settings panel only shows them; they change by a pull request in the Factory repo.
+- **Guardrails** come from four Factory config files on the default branch: `ops/dispatch.env` (merge gate, identity mode), `ops/factory.json` (caps, each stage's model and time limit), `ops/sprint.env` (sprint caps and their end date) and `ops/risky-paths.txt` (the risky-change list). The Guardrails panel and the policy tile under each pipeline stage show what those files say today and link to them; if any file can't be read or parsed, the rails it sets read "unknown", never a guess.
 - **PRs, CI and merged history** come from the watched repos (`src/config/repos.ts`).
 - **If GitHub can't be reached** (network error, rate limit or a 5xx) the page keeps the last good board in server memory and says "Stale: GitHub unreachable since ...". With no good board yet, or after a restart, it shows the "unavailable" notice.
 

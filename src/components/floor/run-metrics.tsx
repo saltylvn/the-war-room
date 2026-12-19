@@ -67,9 +67,9 @@ function Body({ log, now }: { log: DispatchLog; now: Date }) {
 }
 
 /** The rows, or an inline notice when the log couldn't be read (never silently empty). */
-export function RunMetricsPanel({ runs, now }: { runs: Source<DispatchLog>; now: Date }) {
+export function RunMetricsPanel({ runs, now, n }: { runs: Source<DispatchLog>; now: Date; n?: number }) {
   return (
-    <Region id="run-metrics" title="Run metrics">
+    <Region id="run-metrics" title="Run metrics" n={n}>
       {runs.status === "ok" ? <Body log={runs.data} now={now} /> : <Notice source="Dispatch log" reason={runs.reason} announce={false} />}
     </Region>
   );

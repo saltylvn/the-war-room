@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const REPO = new URL("../..", import.meta.url).pathname;
 const SCANNED = ["src/components", "app"].map((d) => join(REPO, d));
 const PALETTE = join(REPO, "src/components/mission-control/palette.ts");
-const RAW = /\b(?:bg|text|border|ring|fill|stroke|decoration|outline)-(?:yellow|blue|red|green|purple|pink)(?:-ink|-tint)?\b/g;
+const RAW = /\b(?:bg|text|border|ring|fill|stroke|decoration|outline)-(?:yellow|blue|red|green|purple|pink|orange)(?:-ink|-tint)?\b/g;
 
 const sources = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => {

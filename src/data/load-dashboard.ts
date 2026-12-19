@@ -8,7 +8,8 @@
 // 401, 403 or 404 is a configuration error and is never hidden behind old data.
 import "server-only";
 import { getBoard } from "@/src/adapters/github/board";
-import { getBuildsToday, getDispatchLog, getKillSwitch, getSettings } from "@/src/adapters/github/factory-log";
+import { getBuildsToday, getDispatchLog, getFactoryConfig, getKillSwitch, getSettings } from "@/src/adapters/github/factory-log";
+import type { FactoryConfig } from "@/src/domain/guardrails";
 import { GitHubAdapter, GitHubError, type MergedCount, type MergedHistory, type RepoPullRequests } from "@/src/adapters/github/github-adapter";
 import { GitHubHttp, GitHubHttpError } from "@/src/adapters/github/http";
 import { fixtureFlags } from "@/src/config/env";
@@ -41,6 +42,8 @@ export interface DashboardData {
   history: Source<MergedHistory>;
   /** Dispatch log for the run metrics panel. */
   runs: Source<DispatchLog>;
+  /** The Factory's guardrail config (caps, merge gate, identity, risky paths, stage models), for the Guardrails panel. */
+  config: Source<FactoryConfig>;
   fetchedAt: string;
 }
 
@@ -102,6 +105,8 @@ interface LoaderDeps {
   history: () => Promise<MergedHistory>;
   /** The dispatch log (run metrics panel). */
   runs: () => Promise<DispatchLog>;
+  /** The guardrail config files. */
+  config: () => Promise<FactoryConfig>;
   now?: () => number;
   ttlMs?: number;
   /** History changes slowly and costs the most: its own, longer cache. */
@@ -109,7 +114,7 @@ interface LoaderDeps {
   log?: (line: string) => void;
 }
 
-export function createLoader({ tickets, github, merged, settings, buildsToday, killSwitch, history, runs, now = Date.now, ttlMs = 60_000, historyTtlMs = 15 * 60_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
+export function createLoader({ tickets, github, merged, settings, buildsToday, killSwitch, history, runs, config, now = Date.now, ttlMs = 60_000, historyTtlMs = 15 * 60_000, log = (l) => console.error(`[war-room] ${l}`) }: LoaderDeps) {
   async function settle<T>(name: string, fn: () => Promise<T>): Promise<Source<T>> {
     try {
       return { status: "ok", data: await fn() };
@@ -175,8 +180,8 @@ export function createLoader({ tickets, github, merged, settings, buildsToday, k
     const settingsSource = settle("settings", settings);
     const held = settingsSource.then((s): Source<readonly string[]> => (s.status === "ok" ? { status: "ok", data: heldRepos(s.data) } : s));
     const mergedCount = held.then((h) => settle("merged", () => merged(h.status === "ok" ? h.data : [])));
-    const data = Promise.all([ticketsSource(t), killSwitchSource(), settle("github", github), mergedCount, held, settingsSource, buildsTodaySource(), historySource(t), settle("runs", runs)]).then(
-      ([tk, ks, g, m, h, s, builds, hist, r]): DashboardData => ({
+    const data = Promise.all([ticketsSource(t), killSwitchSource(), settle("github", github), mergedCount, held, settingsSource, buildsTodaySource(), historySource(t), settle("runs", runs), settle("config", config)]).then(
+      ([tk, ks, g, m, h, s, builds, hist, r, c]): DashboardData => ({
         tickets: tk.source,
         ...(tk.staleSince !== undefined ? { staleSince: tk.staleSince } : {}),
         killSwitch: ks,
@@ -187,6 +192,7 @@ export function createLoader({ tickets, github, merged, settings, buildsToday, k
         buildsToday: builds,
         history: hist,
         runs: r,
+        config: c,
         fetchedAt: new Date(t).toISOString(),
       }),
     );
@@ -210,5 +216,6 @@ export const loadDashboard = createLoader(
         killSwitch: () => getKillSwitch({ http, log: (l) => console.error(`[war-room] ${l}`) }),
         history: () => new GitHubAdapter().getMergedHistory(),
         runs: () => getDispatchLog({ http }),
+        config: () => getFactoryConfig({ http }),
       },
 );
