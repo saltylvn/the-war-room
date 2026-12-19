@@ -6,6 +6,7 @@ import { FLOOR_STAGES, type FloorRow } from "@/src/domain/floor";
 import { focusHref, type Focus } from "@/src/domain/focus";
 import { STAGE_LABELS } from "@/src/domain/loop";
 import { stageCounts } from "@/src/domain/pipeline";
+import { PROJECT_TEXT } from "../mission-control/ui";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -40,7 +41,7 @@ export function FocusBar({ rows, focus }: { rows: FloorRow[]; focus: Focus }) {
           return (
             <li key={r.project} data-focus={r.project}>
               <Link href={focusHref(r.project)} aria-current={current === r.project ? "page" : undefined} aria-label={label} className={pill(current === r.project)}>
-                <span className={r.hold === "held" && current !== r.project ? "text-ink-3" : undefined}>{r.project}</span>
+                <span className={current === r.project ? undefined : r.hold === "held" ? "text-ink-3" : PROJECT_TEXT}>{r.project}</span>
                 <span className="font-mono text-xs opacity-80">{open}</span>
                 <MiniFunnel counts={counts} />
               </Link>

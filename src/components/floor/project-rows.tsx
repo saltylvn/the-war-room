@@ -12,7 +12,7 @@ import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
 import type { RepoPrs } from "@/src/domain/pr-health";
 import { HoldReasonChip } from "../mission-control/hold-reason-chip";
-import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, Notice, type Tone } from "../mission-control/ui";
+import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, Notice, PROJECT_TEXT, type Tone } from "../mission-control/ui";
 
 /** Cards shown per cell before "+n more". */
 export const CELL_CAP = 5;
@@ -107,7 +107,7 @@ function ProjectRow({ row, prs, now, anchor, focused }: { row: FloorRow; prs: Re
      <details open className="group">
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="font-mono text-xs text-ink-3 group-open:rotate-90 inline-block transition-transform">▸</span>
-        <h3 id={id} className="font-medium text-ink">{row.project}</h3>
+        <h3 id={id} className={`font-medium ${PROJECT_TEXT}`}>{row.project}</h3>
         {row.repo && <a href={`https://github.com/${row.repo}`} className={`font-mono text-xs ${linkClass}`}>{row.repo}</a>}
         <span className="font-mono text-xs text-ink-2">{plural(open, "open ticket")}</span>
         <RepoStatus prs={prs} />
@@ -158,7 +158,7 @@ export function ProjectRows({ rows, prs, now, truncated, skipped = 0, focused = 
   const prsOf = (r: FloorRow) => (r.repo && byRepo ? byRepo.get(r.repo) : undefined);
   // Focused: the one row is drawn as a full row even when it is on hold, so you can watch it.
   const { active, held, holdUnknown } = focused ? { active: rows, held: [], holdUnknown: rows.some((r) => r.hold === "unknown") } : splitByHold(rows);
-  // #stage-merge (header, build-loop and Commander-card links) lands on the first Merge cell with
+  // #stage-merge (header, pipeline and Commander-card links) lands on the first Merge cell with
   // tickets; with none waiting, the first row's Merge cell; with no active rows, the Merge column header.
   const anchorRow = active.find((r) => r.cells.decide.length > 0) ?? active[0];
   const draw = (r: FloorRow) => <ProjectRow key={r.project} row={r} prs={prsOf(r)} now={now} anchor={r === anchorRow} focused={focused} />;

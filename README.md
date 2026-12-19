@@ -7,8 +7,8 @@
 **[Open the live demo](https://war-room-demo-salty17.vercel.app)**: no sign-in, nothing to install. It runs on sample data and says so on the page.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/build-loop-dark.png">
-  <img alt="The Factory's build loop: Plan, Approve, Build, Review, Merge, Done, with the agent working each stage" src="docs/screenshots/build-loop-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pipeline-dark.png">
+  <img alt="The Factory pipeline across all projects: Plan, Approve, Build, Review, Merge, Done left to right, with the agents, tickets and deciding script at each stage" src="docs/screenshots/pipeline-light.png">
 </picture>
 
 <sub>Sample data from the built-in fixture mode.</sub>
